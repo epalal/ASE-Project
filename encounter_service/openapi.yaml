@@ -137,8 +137,11 @@ paths:
       summary: The challenges a player can take (US-17)
       description: |-
         One challenge for each of the 16 species in the Monster Service's catalogue,
-        with the same IDs. The wild monster's stats are read from the catalogue when
-        an encounter opens.
+        with the same IDs. The species IDs are fixed and never reused, so they are the
+        only link between the two services. The challenges are made from the
+        catalogue the first time they are needed; if the Monster Service is down at
+        that moment, the answer is 502 and the next request tries again. The wild
+        monster's stats are read from the catalogue when an encounter opens.
       operationId: listChallenges
       responses:
         '200':
@@ -155,6 +158,10 @@ paths:
                     wild_species_id: 12
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '502':
+          $ref: '#/components/responses/MonsterServiceUnavailable'
+        '504':
+          $ref: '#/components/responses/MonsterServiceTimeout'
 
   /encounters:
     get:

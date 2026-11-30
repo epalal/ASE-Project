@@ -1,5 +1,7 @@
 from .models import db, MonsterCatalog
 
+# These IDs are fixed: the Encounter Service's challenges and rewards use them.
+# Never renumber an ID or reuse it for another monster.
 INITIAL_MONSTERS = [
     {"id": 1, "name": "Sproutpaw", "element": "Grass", "power": 2, "hp": 2, "image_url": "/assets/monsters/Monster%20collection_1.jpeg"},
     {"id": 2, "name": "Vineclaw", "element": "Grass", "power": 4, "hp": 3, "image_url": "/assets/monsters/Monster%20collection_2.jpeg"},

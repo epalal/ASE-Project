@@ -1,0 +1,4 @@
+name: integration
+variables:
+  - name: gatewayUrl
+    value: https://localhost:5005

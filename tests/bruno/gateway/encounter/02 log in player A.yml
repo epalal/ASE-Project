@@ -1,0 +1,27 @@
+info:
+  name: log in player A
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{gatewayUrl}}/login"
+  body:
+    type: json
+    data: |-
+      {"username": "{{usernameA}}", "password": "{{passwordA}}"}
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("tokenA", res.body.token);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.token
+      operator: isString
+
+settings:
+  encodeUrl: true

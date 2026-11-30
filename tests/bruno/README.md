@@ -9,8 +9,9 @@ of running them.
 | `encounter` | The Encounter Service's answers: team, challenges, encounters, every error | `encounter-component` |
 | `encounter-stub` | What the Encounter Service asks the Monster Service, and what happens when it fails or refuses | `encounter-component` (component tests only) |
 | `encounter-security` | Hostile input (Lab 8): a body over 10 KB, control characters, `NaN`, huge numbers, text that is not JSON. Forged and expired login tokens (Lab 10): no signature (`alg: none`), signed with another key, expired. Each one must be refused | `encounter-component` |
+| `gateway/encounter` | Integration: the Encounter Service's paths through the gateway, on the whole stack with the real Player and Monster services | `integration` |
 
-Each folder starts by getting login tokens from the Player Service stub, so a folder
+Each component folder starts by getting login tokens from the Player Service stub, so a folder
 can run on its own and nothing secret is stored here. The two forged tokens in
 `encounter-security` are fake on purpose: one has no signature, and the other was
 signed with a key that was thrown away right after.
@@ -55,6 +56,35 @@ docker run --rm --network encounter-component_default -v "$PWD/tests/bruno:/brun
 ```
 
 Exit code 0 means every test passed.
+
+## Integration tests through the gateway
+
+`gateway/encounter` uses no stubs. It makes two new players with random names and
+passwords, logs them in, reads their starters from `/collection`, and then saves a
+team and plays through the gateway. Every run makes new players, so it can run
+again on the same databases. An attack uses a real random roll here, so that test
+accepts a win or a loss.
+
+```
+cp .env.example .env                                   # once, then set the values
+docker compose up --build -d --wait
+docker compose cp gateway:/certs/ca.pem tests/bruno/ca.pem
+cd tests/bruno
+bru run gateway -r --env integration --cacert ca.pem
+```
+
+Every request in `gateway` is in a subfolder, and the Bruno CLI only goes into
+subfolders with `-r`. In the Bruno app, choose the environment `integration` and run
+the folder `gateway`.
+
+Without Node, the same folder in a container on the stack's network (the network
+is named after the repository folder, here `ase-project`):
+
+```
+docker run --rm --network ase-project_default -v "$PWD/tests/bruno:/bruno" -w /bruno \
+  node:22-alpine npx -y @usebruno/cli@4.3.0 run gateway/encounter --env integration \
+  --env-var gatewayUrl=https://gateway:5005 --cacert ca.pem
+```
 
 ## The stubs' special players
 

@@ -8,6 +8,7 @@ Elena	Palandri - e.palandri1@studenti.unipi.it
 
 Monster Tamers is a web game built as microservices for the Advanced Software Engineering course. Players collect monsters, build a team of three and take on challenges against wild monsters: in each encounter they attack, try to capture the wild monster or escape.
 
+Final report: https://docs.google.com/document/d/10YjBH_y9rScUEVnfK8wCnw4OUDXKQEFp2CdtwUJVclc/edit?tab=ta0#heading=h.bcayrqpijqqe
 
 # Architecture diagram
 

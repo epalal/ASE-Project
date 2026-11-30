@@ -85,6 +85,11 @@ class FakeMonsterService:
             interruption()
         self.rewards.append(reward)
 
+    def rename_species(self, species_id, new_name):
+        """Change a name in the catalogue, as if Elena renamed a monster."""
+        species = self._catalogue[species_id]
+        self._catalogue[species_id] = Species(species.id, new_name, species.type, species.atk, species.hp)
+
     def go_down(self):
         self._down = True
 
@@ -120,6 +125,10 @@ class FakeMonsterService:
     def get_species(self, species_id):
         self._answer()
         return self._catalogue[species_id]
+
+    def list_species(self):
+        self._answer()
+        return [self._catalogue[species_id] for species_id in sorted(self._catalogue)]
 
     def grant_stats(self, encounter_id, player_id, owned_monster_ids, atk_bonus, hp_bonus):
         self._reward_received(

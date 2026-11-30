@@ -45,7 +45,7 @@ Only the gateway is published to the host. The three services and the three data
 | API Gateway | Routing of public URLs to services | Player, Monster, Encounter |
 | Player Service | Accounts and credentials; signs JWTs | Nobody |
 | Monster Service | Monster catalogue, owned monsters with their own ATK/HP, applied rewards | Nobody |
-| Encounter Service | Current team, challenges, encounter resolution, encounter history | Monster (its `/internal` calls, plus the public catalogue `GET /monsters/{id}` for a wild monster's base stats) |
+| Encounter Service | Current team, challenges, encounter resolution, encounter history | Monster (its `/internal` calls, plus the public catalogue: `GET /monsters` once, to make the challenges, and `GET /monsters/{id}` for a wild monster's base stats) |
 
 Calls go one way. The Encounter Service is the only service that calls another one, and it only calls the Monster Service.
 
@@ -175,12 +175,12 @@ When the player saves a team, the Encounter Service asks the Monster Service for
 
 The team lives here because it only exists to prepare encounters (US-14: "so that I can prepare for an encounter"). The same person builds the team stories (US-14, 15, 16) and the encounter stories, so nobody waits on a handoff. Elena suggested the move.
 
-`challenge`: encounters a player can choose, 16 rows, one per monster
+`challenge`: encounters a player can choose, 16 rows, one per monster. They are made from the Monster Service's catalogue (`GET /monsters`) the first time they are needed, so nothing is copied by hand.
 
 | Column | Rule | Why |
 |---|---|---|
-| `id` | primary key | |
-| `name`, `description` | not null | Shown in the challenge list (US-17) |
+| `id` | primary key, the species' catalogue ID | |
+| `name`, `description` | not null | Shown in the challenge list (US-17); the name is "Wild" plus the catalogue name |
 | `wild_species_id` | not null, unique | The monster faced; its stats are read from the Monster Service when the encounter opens, so the catalogue has a single owner. Challenges differ by this monster's type and stats; there is no separate difficulty level |
 
 `encounter`: one row per encounter
@@ -235,7 +235,7 @@ Team power = 8, challenge power = 3 × 2.5 = 7.5, so P(win) ≈ 57% and P(captur
 
 ### How an encounter runs
 
-There are 16 challenges, one for each monster.
+There are 16 challenges, one for each monster. The species' catalogue ID is the only link between a challenge and the Monster Service: species IDs 1 to 16 are fixed and are never renumbered or reused for another monster. The first time the challenges are needed (the challenge list or opening an encounter), the Encounter Service reads the catalogue and makes them. If the Monster Service is down at that moment, the answer is 502 and the next request tries again. Once made, the challenges do not change; if the catalogue ever changes, deleting the encounter-db volume (`docker compose down -v`) makes them again.
 
 1. The player opens an encounter by choosing a challenge. The Encounter Service reads the player's team, gets the current stats of those three monsters from the Monster Service, and saves them with the wild monster as they are at that moment. It then computes P(win) and P(capture). Capture is offered only if the player does not own that monster yet. If the player has not saved a valid team, the encounter does not open (409). A player can have one open encounter; opening a new one closes the old one as `escaped`.
 2. The player picks one action. For attack and capture, the Encounter Service draws a random number between 0 and 1 with a secure generator, and the action succeeds if the number is lower than its chance.

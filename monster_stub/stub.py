@@ -4,6 +4,7 @@ It answers the calls the Encounter Service makes to the Monster Service with
 canned data, in the same JSON format as Elena's real Monster Service:
   C9   GET  /internal/players/<player_id>/monsters  (needs the internal secret;
             same body as Elena's /collection)
+  C3   GET  /monsters                                (Elena's whole catalogue, for the challenges)
   C3   GET  /monsters/<species_id>                   (Elena's catalogue entry)
   C10  POST /internal/rewards                       (needs the internal secret)
 
@@ -117,6 +118,11 @@ def create_stub(internal_secret=None, slow_seconds=None):
             return failure
         collection = [owned_monster(player_id, species_id) for species_id in STARTERS]
         return jsonify(player_id=player_id, count=len(collection), collection=collection)
+
+    @app.get("/monsters")
+    def catalogue():
+        """Like Elena's GET /monsters: every catalogue entry, in ID order."""
+        return jsonify([catalogue_entry(species_id) for species_id in sorted(ROSTER)])
 
     @app.get("/monsters/<int:species_id>")
     def species(species_id):

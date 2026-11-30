@@ -11,6 +11,7 @@ from flask import Blueprint, current_app, g, jsonify, request
 
 from . import rules
 from .auth import require_player
+from .challenges import load_challenges
 from .errors import error
 from .models import Challenge, Encounter, db
 from .monster_client import MonsterServiceUnavailable, RewardRefused
@@ -81,6 +82,7 @@ def open_encounter():
     challenge_id = _challenge_id_from(request.get_json(silent=True))
     if challenge_id is None:
         return error("invalid_input", 'Send {"challenge_id": <challenge number>}.', 400)
+    load_challenges()
     challenge = db.session.get(Challenge, challenge_id)
     if challenge is None:
         return error("challenge_not_found", "There is no challenge with this ID.", 404)

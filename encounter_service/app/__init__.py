@@ -90,12 +90,9 @@ def create_app(test_config=None, monster_client=None, draw=None, clock=None):
     app.extensions["fernet"] = Fernet(app.config["DATA_KEY"])
     register_error_handlers(app)
 
-    from .challenges import load_challenges
-
     db.init_app(app)
     with app.app_context():
-        db.create_all()
-        load_challenges()
+        db.create_all()  # the challenges come later, from the catalogue, when first needed
         if not app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite"):
             db.engine.dispose()
 

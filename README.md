@@ -265,8 +265,9 @@ docker compose -f compose.player.yaml down -v
   frontend must not call internal endpoints directly.
 - Each service owns its database and schema. Cross-service relationships use
   service APIs rather than database foreign keys.
-- The Encounter Service retries transient reward failures, while the Monster
-  Service makes reward application idempotent by encounter ID.
+- The Encounter Service sends a reward that could not be delivered again every
+  30 seconds in the background, while the Monster Service makes reward
+  application idempotent by encounter ID.
 - The frontend runs in a separate standalone Docker container outside the backend Compose network and communicates exclusively with the API Gateway on `https://localhost:5005`.
 
 ## Documents

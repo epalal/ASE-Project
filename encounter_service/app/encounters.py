@@ -3,6 +3,7 @@ POST /encounters/{id}/action plays it with attack, capture or escape (US-19, US-
 GET /encounters and GET /encounters/{id} are the player's history (US-23, US-24)."""
 
 import uuid
+from collections import Counter
 from dataclasses import asdict
 from datetime import timedelta, timezone
 
@@ -20,6 +21,7 @@ encounters_bp = Blueprint("encounters", __name__)
 MAX_DB_INTEGER = 2**31 - 1  # the largest integer the database column stores
 INVALID_ACTION = 'Send {"action": "attack"}, {"action": "capture"} or {"action": "escape"}.'
 HISTORY_LIMIT = 50  # the newest encounters only, so the answer stays small after thousands of games
+RETRY_BATCH = 50  # pending rewards sent in one background round, so a round stays short
 ENCOUNTERS_PER_MINUTE = 10  # far more than a person plays; a script gets 429
 
 
@@ -216,9 +218,10 @@ def choose_action(encounter_id):
 
 def _grant_reward(encounter):
     """Ask the Monster Service for the reward (C10). If it cannot be reached, the
-    result still counts and the reward stays pending, to be retried before the next
-    encounter; retrying is safe because the Monster Service rewards each encounter
-    once. If it refuses, the reward is marked failed and not retried."""
+    result still counts and the reward stays pending, to be sent again by the
+    background retry (reward_retry.py) and before the player's next encounter;
+    retrying is safe because the Monster Service rewards each encounter once. If it
+    refuses, the reward is marked failed and not retried."""
     monster_client = current_app.extensions["monster_client"]
     try:
         if encounter.result == "win":
@@ -240,3 +243,20 @@ def _grant_reward(encounter):
         encounter.reward_status = "failed"
         return
     encounter.reward_status = "applied"
+
+
+def retry_pending_rewards(app):
+    """One round of the background retry: send the pending rewards again, oldest
+    first and at most RETRY_BATCH, so a reward does not wait for the player's next
+    encounter. Returns how many ended up applied, still pending and failed."""
+    with app.app_context():
+        oldest_first = (
+            Encounter.query.filter_by(reward_status="pending")
+            .order_by(Encounter.created_at)
+            .limit(RETRY_BATCH)
+            .all()
+        )
+        for waiting in oldest_first:
+            _grant_reward(waiting)
+        db.session.commit()
+        return Counter(waiting.reward_status for waiting in oldest_first)

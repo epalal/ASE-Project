@@ -75,7 +75,7 @@ The client only chooses a challenge and then an action. The Encounter Service re
 
 So the client can never submit an outcome, and a double click or a retry cannot reward twice. Before asking for the reward, the Encounter Service closes the encounter with one update that only succeeds while it is still open, and saves it. A second request for the same encounter, even one that arrives at the same instant, finds it closed and gets 409.
 
-If the Monster Service cannot be reached, the result still counts and the encounter keeps `reward_status = pending`; the reward is sent again before the player's next encounter, so that fight already uses the new stats. If the Monster Service refuses the reward, it is marked `failed` and not retried, because asking again would get the same answer. The requirements ask us to document how contingencies like these are handled.
+If the Monster Service cannot be reached, the result still counts and the encounter keeps `reward_status = pending`. A background thread in the Encounter Service sends pending rewards again every 30 seconds (`REWARD_RETRY_SECONDS`), oldest first and at most 50 a round, so a reward never waits for the player to come back. Opening an encounter also sends that player's pending rewards first, so that fight already uses the new stats. Sending a reward twice is safe, because the Monster Service rewards each encounter only once. After each round the service logs how many rewards it delivered and how many are still pending, with no player IDs, so a stopped Monster Service shows up in `docker compose logs`. If the Monster Service refuses the reward, it is marked `failed` and not retried, because asking again would get the same answer. The requirements ask us to document how contingencies like these are handled.
 
 ### 5. No circular calls
 
@@ -199,7 +199,7 @@ The team lives here because it only exists to prepare encounters (US-14: "so tha
 | `action` | `attack`, `capture` or `escape`; empty while open | What the player chose (US-21, US-22) |
 | `roll` | nullable | The random number; empty while open and for an escape |
 | `result` | `win`, `loss`, `captured`, `failed` or `escaped`; empty while open | |
-| `reward_status` | `none`, `pending`, `applied` or `failed` | `pending`: not delivered yet, sent again before the player's next encounter. `failed`: the Monster Service refused it |
+| `reward_status` | `none`, `pending`, `applied` or `failed` | `pending`: not delivered yet, sent again every 30 seconds and before the player's next encounter. `failed`: the Monster Service refused it |
 | `created_at`, `closed_at` | timestamp | |
 
 The two snapshots are encrypted at rest (Lab 8). The Encounter Service encrypts them with Fernet before saving and decrypts them when reading, so the API answers are unchanged. A copy of the database files or of a backup shows only Fernet tokens. tls-init makes the key once and stores it in `encounter-service/data.key`, in the volume that only the Encounter Service mounts. encounter-db never sees the key, and it is never in git. The other columns stay readable because the database works with them: it searches by `player_id`, sorts by `created_at`, allows one open encounter per player, and checks the allowed values of `action`, `result` and `reward_status`. Fernet gives a different token each time, so the database could not compare encrypted values. Without the key the snapshots cannot be read, so tls-init never replaces an existing key; `docker compose down -v` deletes the key and the data together.

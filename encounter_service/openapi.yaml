@@ -362,9 +362,11 @@ paths:
         The encounter is closed and saved before the Monster Service is asked for the
         reward, so two requests can never reward the same encounter twice. If the
         Monster Service cannot be reached, the result still counts and
-        `reward_status` is `pending`: the reward is sent again before the player's
-        next encounter. If the Monster Service refuses the reward, `reward_status` is
-        `failed`. This endpoint never answers 502 or 504.
+        `reward_status` is `pending`. The service sends the reward again every 30
+        seconds until the Monster Service answers, without waiting for the player,
+        and also before the player's next encounter, so that fight uses the new
+        stats. If the Monster Service refuses the reward, `reward_status` is `failed`
+        and it is not sent again. This endpoint never answers 502 or 504.
       operationId: chooseAction
       parameters:
         - name: encounter_id
@@ -707,7 +709,7 @@ components:
           enum: [none, pending, applied, failed]
           description: |-
             - `none`: no reward (still open, a loss, a failed capture or an escape)
-            - `pending`: the Monster Service could not be reached; sent again before the next encounter
+            - `pending`: the Monster Service could not be reached; sent again every 30 seconds, and before the player's next encounter
             - `applied`: the Monster Service applied the reward
             - `failed`: the Monster Service refused the reward; it is not sent again
         created_at:

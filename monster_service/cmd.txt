@@ -9,6 +9,9 @@ Useful cmd for teminal
 # To start tests (must be in venv + folder monster_service)
 >> python -m pytest -v                                 
 
-# To start Docker and Bruno
->> docker compose -f docker-compose.yaml down
->> docker compose -f docker-compose.yaml up -d --wait
+# To start the component test stack and run Bruno (from the repository root)
+>> docker compose -f compose.monster.yaml up --build -d --wait
+>> docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem monster_service/tests/bruno/ca.pem
+>> python3 monster_service/tests/bruno/make_environment.py
+>> cd monster_service/tests/bruno; bru run --env local-component --cacert ca.pem
+>> docker compose -f compose.monster.yaml down -v

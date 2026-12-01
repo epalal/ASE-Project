@@ -1,0 +1,50 @@
+# Component tests of the Monster Service (Lab 6): the real service and its own
+# PostgreSQL TLS database, exactly as in the full stack (monster_service/compose.yaml),
+# with the certificates from tls-init. Only the ports the tests need are published,
+# and only on this computer.
+#
+#   cp .env.example .env        then set the values
+#   docker compose -f compose.monster.yaml up --build -d --wait
+#   Bruno: monster_service/tests/bruno (see monster_service/README.md)
+#   docker compose -f compose.monster.yaml down -v     (-v also deletes the data and certificates)
+name: monster-component
+
+include:
+  - tls_init/compose.yaml
+
+x-certificate-group: &certificate-group
+  group_add: ["10000"]  # to read its own key from tls-init (see tls_init/compose.yaml)
+
+services:
+  monster-db:
+    extends:
+      file: monster_service/compose.yaml
+      service: monster-db
+
+  monster-service:
+    extends:
+      file: monster_service/compose.yaml
+      service: monster-service
+    ports:
+      - "127.0.0.1:5002:5002"  # only here, for the tests; in the full stack the gateway is the way in
+
+  # The Player Service stub signs login tokens with the Player Service's key, so the
+  # tests get real tokens (POST /__tokens) and no key ever leaves Docker.
+  player-service:
+    build: ./player_stub
+    <<: *certificate-group
+    volumes:
+      - player-service-certs:/certs:ro
+    ports:
+      - "127.0.0.1:5001:5001"  # monster_service/tests/bruno/make_environment.py asks POST /__tokens
+    depends_on:
+      tls-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://localhost:5001/health', context=ssl.create_default_context(cafile='/certs/ca.pem'), timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  monster-db-data:

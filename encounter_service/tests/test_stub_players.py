@@ -17,12 +17,12 @@ CINDRAKE = 11  # the strongest wild monster
 
 
 @pytest.fixture
-def client_with_stub(stub_url, player_service_keys, database_uri):
+def client_with_stub(stub_url, player_service_keys):
     _, public_pem = player_service_keys
     app = create_app(
         {
             "TESTING": True,
-            "SQLALCHEMY_DATABASE_URI": database_uri,
+            "SQLALCHEMY_DATABASE_URI": "sqlite://",
             "JWT_PUBLIC_KEY": public_pem,
             "DATA_KEY": Fernet.generate_key(),
         },

@@ -6,42 +6,55 @@ Status: written by Hatem, waiting for the team to agree.
 
 ## Overview
 
+<!-- Keep this diagram the same as the one in README.md, and docs/architecture.png (slide 10) showing the same content. -->
 ```mermaid
-flowchart TB
-    FE["Web Frontend<br/>HTML · CSS · JavaScript<br/>(runs outside Docker)"]
+flowchart LR
+    B(["Player's browser"])
 
-    subgraph compose["Docker Compose"]
-        GW["API Gateway<br/>Python / Flask<br/>only public entry point"]
+    subgraph FEP["Frontend"]
+        FE["Frontend · Python, Flask<br/>serves the game (Godot web export)<br/>outside the backend network<br/>self-signed certificate made at start"]
+    end
 
-        subgraph services["Application layer"]
-            PS["Player Service<br/>registration, login<br/>issues JWT"]
-            MS["Monster Service<br/>catalogue, owned monsters,<br/>rewards"]
-            ES["Encounter Service<br/>team, challenges,<br/>resolution, history"]
+    subgraph BE["Backend"]
+        TI["tls-init · one-shot container<br/>certificates and keys<br/>for every backend container"]
+        GW["API Gateway · Python, Flask<br/>only public entry point<br/>rate limits · audit log"]
+        RL[("rate-limit-store<br/>Redis, internal network")]
+
+        subgraph SV["Services"]
+            PS["Player Service<br/>accounts · login<br/>signs the JWT"]
+            MS["Monster Service<br/>catalogue · collections<br/>rewards"]
+            ES["Encounter Service<br/>team · challenges<br/>encounters · history"]
         end
 
-        subgraph data["Data layer (one database per service)"]
-            PDB[("player-db<br/>PostgreSQL")]
-            MDB[("monster-db<br/>PostgreSQL")]
-            EDB[("encounter-db<br/>PostgreSQL")]
+        subgraph DB["Databases (PostgreSQL)"]
+            PDB[("player-db")]
+            MDB[("monster-db")]
+            EDB[("encounter-db")]
         end
     end
 
-    FE -- "HTTPS · REST/JSON" --> GW
+    B -- "HTTPS 127.0.0.1:8080<br/>loads the game" --> FE
+    B -- "HTTPS 127.0.0.1:5005<br/>REST/JSON + JWT" --> GW
+    GW --- RL
     GW -- HTTPS --> PS
     GW -- HTTPS --> MS
     GW -- HTTPS --> ES
-    ES -- "HTTPS /internal<br/>get monsters · apply reward" --> MS
+    ES -- "HTTPS /internal<br/>owned monsters · rewards" --> MS
     PS -- TLS --> PDB
     MS -- TLS --> MDB
     ES -- TLS --> EDB
+    TI -.-> GW
 ```
 
-Only the gateway is published to the host. The three services and the three databases can only be reached inside the Docker network.
+`docker compose up` starts the backend. Only the gateway is published to the host, on `127.0.0.1:5005`. The three services and the three databases can only be reached inside the Docker network, and the rate-limit store only from the gateway, on a network of their own. tls-init runs once at each start: it makes whatever is missing (our development certificate authority, a certificate for each service and database, the login-token key pair and the data keys) and stops.
+
+The frontend is a separate container, started on its own (README, step 3) and outside the backend network, on `127.0.0.1:8080`. It only serves the game files over HTTPS, with a self-signed certificate it makes when it first starts. The game then runs in the browser and calls only the gateway.
 
 ## Services
 
 | Service | Owns | Calls |
 |---|---|---|
+| Frontend | The game files (Godot web export), served over HTTPS | Nobody: the game in the browser calls the gateway |
 | API Gateway | Routing of public URLs to services | Player, Monster, Encounter |
 | Player Service | Accounts and credentials; signs JWTs | Nobody |
 | Monster Service | Monster catalogue, owned monsters with their own ATK/HP, applied rewards | Nobody |
@@ -115,15 +128,55 @@ The player IDs stored in the Monster and Encounter databases are copied from the
 
 Whoever builds a service also builds its database: Elisa builds player-db, Elena builds monster-db and Hatem builds encounter-db. The person who writes the code is the one who knows which tables and rules it needs, and nobody has to wait for someone else's tables before starting.
 
+The tables of the three databases and how they are linked. A solid line is a foreign key inside one database; a dotted line is the same ID used by another service, through its API only. `docs/databases.png` (slide 12) shows the same tables and links, for slides.
+
+```mermaid
+---
+config:
+  flowchart:
+    wrappingWidth: 330
+---
+flowchart LR
+    subgraph P["Player Service"]
+        pdb[("player-db")]
+        users["<b>users</b><br/>id · the player ID (UUID)<br/>username (unique)<br/>password_hashed (bcrypt)<br/>created_at"]
+    end
+
+    subgraph M["Monster Service"]
+        mdb[("monster-db")]
+        catalog["<b>monster_catalog</b><br/>id · species ID, fixed 1 to 16<br/>name · element<br/>power (base ATK) · hp<br/>image_url"]
+        owned["<b>player_monsters</b> (collections)<br/>id · ownership ID<br/>player_id · keyed hash of the player ID<br/>secret_notes · the player ID, encrypted<br/>monster_id · species ID<br/>atk · hp (base + rewards, at most +3)<br/>acquired_at"]
+        applied["<b>applied_rewards</b><br/>encounter_id · each reward only once<br/>applied_at"]
+    end
+
+    subgraph E["Encounter Service"]
+        edb[("encounter-db")]
+        challenge["<b>challenge</b><br/>id = wild_species_id (species ID)<br/>name · description"]
+        team["<b>team_member</b><br/>player_id + slot (1 to 3)<br/>owned_monster_id · an ownership ID"]
+        enc["<b>encounter</b> (history)<br/>id (UUID) · player_id · challenge_id<br/>team and wild snapshots (encrypted)<br/>team_power · challenge_power<br/>p_win · p_capture · action · roll<br/>result · reward_status<br/>created_at · closed_at"]
+    end
+
+    owned -- "foreign key" --> catalog
+    enc -- "foreign key" --> challenge
+    users -. "player ID" .-> owned
+    users -. "player ID" .-> team
+    users -. "player ID" .-> enc
+    catalog -. "species ID" .-> challenge
+    owned -. "ownership ID" .-> team
+    enc -. "encounter ID" .-> applied
+
+    key["One database, login and volume per service.<br/>Solid line: a foreign key inside one database.<br/>Dotted line: the same ID used by another service,<br/>through its API only, with no foreign key."]
+```
+
 ### player-db (Player Service)
 
-`player`
+`users`
 
 | Column | Rule | Why |
 |---|---|---|
 | `id` | UUID, primary key | Opaque IDs (Lab 3) cannot be guessed the way 1, 2, 3 can |
 | `username` | unique, not null | The database rejects duplicates even if two sign-ups arrive at once |
-| `password_hash` | not null | bcrypt hash only; a leaked database does not reveal passwords |
+| `password_hashed` | not null | bcrypt hash only; a leaked database does not reveal passwords |
 | `created_at` | timestamp | Record keeping |
 
 There is no session or token table, because a JWT carries its own expiry. We store no other personal data (email, real name), so there is less to protect.

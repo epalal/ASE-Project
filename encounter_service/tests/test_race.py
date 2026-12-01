@@ -9,6 +9,13 @@ SPROUTPAW, DRIFIN, EMBERBUN = 1, 5, 9
 EXAMPLE_TEAM, EXAMPLE_WILD = [SPROUTPAW, DRIFIN, EMBERBUN], EMBERBUN  # P(win) about 57%
 
 
+@pytest.fixture
+def database_uri(tmp_path):
+    """A real database file: each request gets its own connection, as with
+    several server workers in production."""
+    return f"sqlite:///{tmp_path / 'encounter.db'}"
+
+
 def in_another_worker(request):
     """Run a request in its own thread, so it gets its own database session and
     connection, like a second server worker would."""

@@ -1,3 +1,4 @@
+import logging
 import os
 import secrets
 from datetime import datetime, timezone
@@ -7,6 +8,8 @@ from flask import Flask, jsonify
 
 from .errors import register_error_handlers
 from .models import db
+
+DEFAULT_RETRY_SECONDS = 30.0  # how often the real service sends pending rewards again
 
 
 class StartupError(RuntimeError):
@@ -31,6 +34,8 @@ def _settings_from_environment():
         "MONSTER_SERVICE_URL": env.get("MONSTER_SERVICE_URL"),
         "INTERNAL_SERVICE_SECRET": env.get("INTERNAL_SERVICE_SECRET"),
         "CA_CERT_PATH": env.get("CA_CERT_PATH"),
+        # How often pending rewards are sent again; only the real service has it.
+        "REWARD_RETRY_SECONDS": float(env.get("REWARD_RETRY_SECONDS") or DEFAULT_RETRY_SECONDS),
     }
     if env.get("JWT_ISSUER"):
         settings["JWT_ISSUER"] = env["JWT_ISSUER"]
@@ -85,13 +90,17 @@ def create_app(test_config=None, monster_client=None, draw=None, clock=None):
     app.extensions["fernet"] = Fernet(app.config["DATA_KEY"])
     register_error_handlers(app)
 
-    from .challenges import load_challenges
-
     db.init_app(app)
     with app.app_context():
-        db.create_all()
-        load_challenges()
-        db.engine.dispose()
+        db.create_all()  # the challenges come later, from the catalogue, when first needed
+        if not app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite"):
+            db.engine.dispose()
+
+    if "REWARD_RETRY_SECONDS" in app.config:  # only the real service: tests send rewards themselves
+        from .reward_retry import RewardRetry
+
+        app.logger.setLevel(logging.INFO)  # so "Reward retry: 1 delivered..." reaches docker compose logs
+        app.extensions["reward_retry"] = RewardRetry(app, app.config["REWARD_RETRY_SECONDS"]).start()
 
     @app.get("/health")
     def health():

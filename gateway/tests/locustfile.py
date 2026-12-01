@@ -21,10 +21,10 @@ class GatewayServiceUser(HttpUser):
             "password": self.password
         }, name="/account")
 
-        response = self.client.post("/auth", json={
+        response = self.client.post("/login", json={
             "username": self.username,
             "password": self.password
-        }, name="/auth")
+        }, name="/login")
 
         if response.status_code == 200:
             data = response.json()
@@ -37,10 +37,10 @@ class GatewayServiceUser(HttpUser):
 
     @task(1)
     def test_auth_endpoint(self):
-        self.client.post("/auth", json={
+        self.client.post("/login", json={
             "username": self.username,
             "password": self.password
-        }, name="/auth (Task)")
+        }, name="/login (Task)")
 
     @task(1)
     def test_account_creation(self):

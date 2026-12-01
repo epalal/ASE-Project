@@ -21,14 +21,12 @@ def player_stub(tls):
     return create_stub((tls / "player-service" / "jwt_private.pem").read_bytes()).test_client()
 
 
-def test_a_token_from_the_player_stub_is_accepted_by_the_encounter_service(
-    tls, player_stub, monster_service, database_uri
-):
+def test_a_token_from_the_player_stub_is_accepted_by_the_encounter_service(tls, player_stub, monster_service):
     tokens = player_stub.post("/__tokens", json={"player_ids": ["tamer-a"]}).get_json()["tokens"]
     encounter_service = create_app(
         {
             "TESTING": True,
-            "SQLALCHEMY_DATABASE_URI": database_uri,
+            "SQLALCHEMY_DATABASE_URI": "sqlite://",
             "JWT_PUBLIC_KEY": (tls / "encounter-service" / "jwt_public.pem").read_text(),
             "DATA_KEY": Fernet.generate_key(),
         },
@@ -41,14 +39,14 @@ def test_a_token_from_the_player_stub_is_accepted_by_the_encounter_service(
 
 
 def test_the_player_stub_can_give_an_expired_token_that_the_encounter_service_refuses(
-    tls, player_stub, monster_service, database_uri
+    tls, player_stub, monster_service
 ):
     # Lab 10: Bruno cannot sign tokens, so the expired-token test asks the stub for one.
     tokens = player_stub.post("/__tokens", json={"player_ids": ["tamer-a"], "expired": True}).get_json()["tokens"]
     encounter_service = create_app(
         {
             "TESTING": True,
-            "SQLALCHEMY_DATABASE_URI": database_uri,
+            "SQLALCHEMY_DATABASE_URI": "sqlite://",
             "JWT_PUBLIC_KEY": (tls / "encounter-service" / "jwt_public.pem").read_text(),
             "DATA_KEY": Fernet.generate_key(),
         },

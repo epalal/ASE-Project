@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: https://localhost:5005/auth
+  url: https://localhost:5005/login
   body:
     type: json
     data: |-
@@ -14,6 +14,12 @@ http:
         "password": "securepassword_too_long000000000000000000000000000000000000000000000000000000000000000000"
       }
   auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
 
 settings:
   encodeUrl: true

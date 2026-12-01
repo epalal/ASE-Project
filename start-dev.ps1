@@ -145,8 +145,8 @@ if ($runExit -ne 0) {
 }
 
 Write-Host "`nAll services are up and running:" -ForegroundColor Green
-Write-Host "  - Frontend:    http://localhost:8080"
+Write-Host "  - Frontend:    https://localhost:8080"
 Write-Host "  - API Gateway: https://localhost:5005"
-Write-Host "`nTip: if your browser warns about the local self-signed CA certificate,"
-Write-Host "visit https://127.0.0.1:5005/health once and accept it before playing."
+Write-Host "`nTip: both use local development certificates. If your browser warns about them,"
+Write-Host "visit https://127.0.0.1:5005/health and https://localhost:8080 once and accept them."
 Write-Host "To stop everything: .\start-dev.ps1 -Stop"

@@ -14,6 +14,12 @@ http:
       }
   auth: inherit
 
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
+
 settings:
   encodeUrl: true
   timeout: 0

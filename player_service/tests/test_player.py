@@ -4,8 +4,8 @@ import os
 import uuid
 
 import jwt
-from sqlalchemy import create_engine
-from sqlalchemy.exc import OperationalError
+from sqlalchemy import URL, create_engine
+from sqlalchemy.exc import OperationalError, ProgrammingError
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 import datetime, pytest, requests
@@ -14,7 +14,7 @@ from cryptography.x509.oid import NameOID
 from cryptography.hazmat.primitives import hashes, serialization
 
 from app import create_app
-from db.db import db
+from db.db import User, db
 
 @pytest.fixture(scope="session")
 def rsa_key_pair():
@@ -87,7 +87,7 @@ def test_auth_issues_valid_rs256_jwt(client, rsa_key_pair):
     _, public_pem = rsa_key_pair
     created = client.post("/account", json={"username": "tamer_bob", "password": "securepassword"}).get_json()
 
-    res = client.post("/auth", json={"username": "tamer_bob", "password": "securepassword"})
+    res = client.post("/login", json={"username": "tamer_bob", "password": "securepassword"})
     assert res.status_code == 200
     data = res.get_json()
     assert data["id"] == created["id"]
@@ -106,7 +106,7 @@ def test_auth_issues_valid_rs256_jwt(client, rsa_key_pair):
 
 def test_auth_rejects_wrong_credentials(client):
     client.post("/account", json={"username": "tamer_bob", "password": "securepassword"})
-    res = client.post("/auth", json={"username": "tamer_bob", "password": "wrongpassword"})
+    res = client.post("/login", json={"username": "tamer_bob", "password": "wrongpassword"})
     assert res.status_code == 401
     assert res.get_json()["error"] == "unauthorized"
 
@@ -147,7 +147,7 @@ def test_errors_always_return_json(client):
     assert "error" in not_found.get_json()
     assert "message" in not_found.get_json()
 
-    bad_method = client.delete("/auth")
+    bad_method = client.delete("/login")
     assert bad_method.status_code == 405
     assert bad_method.get_json()["error"] == "method_not_allowed"
 
@@ -155,7 +155,7 @@ def test_audit_log_never_leaks_passwords_or_tokens(client, caplog):
     caplog.set_level(logging.INFO, logger="audit")
     secret_pw = "MySuperSecretPw123"
     client.post("/account", json={"username": "audit_user", "password": secret_pw})
-    auth_res = client.post("/auth", json={"username": "audit_user", "password": secret_pw})
+    auth_res = client.post("/login", json={"username": "audit_user", "password": secret_pw})
     token = auth_res.get_json()["token"]
 
     assert secret_pw not in caplog.text
@@ -180,51 +180,50 @@ def test_auth_missing_keys_returns_500(tmp_path, database_uri):
         db.create_all()
     with app.test_client() as test_client:
         test_client.post("/account", json={"username": "nokey_user", "password": "securepassword"})
-        res = test_client.post("/auth", json={"username": "nokey_user", "password": "securepassword"})
+        res = test_client.post("/login", json={"username": "nokey_user", "password": "securepassword"})
 
     assert res.status_code == 500
     assert res.get_json() == {"error": "server_error", "message": "JWT signing keys not available"}
 
 def test_sql_injection(client):
     client.post("/account", json={"username": "tamer_bob", "password": "securepassword"})
-    res = client.post("/auth", json={"username": "'OR'1'='1", "password": "securepassword"})
+    res = client.post("/login", json={"username": "'OR'1'='1", "password": "securepassword"})
     assert res.status_code == 401
     assert res.get_json()["error"] == "unauthorized"
 
-def test_database_least_privilege_grants(database_uri):
-    engine = create_engine(database_uri)
-    with engine.begin() as connection:
-        result = connection.exec_driver_sql(
-            """
-            SELECT privilege_type 
-            FROM information_schema.table_privileges 
-            WHERE table_name = 'users' 
-              AND grantee = current_user
-            """
-        ).fetchall()
-        
-        privileges = {row[0].upper() for row in result}
+# --- Stack tests ---------------------------------------------------------------------
+# They need the real player-db (TLS, pg_hba.conf, the player_app login that
+# db/01-app-user.sh makes) and the running Player Service, so they run against
+# compose.player.yaml: the Player component job in CI runs them with `pytest -m stack`.
+# Anywhere else they are skipped (see conftest.py).
 
-        current_user_name = connection.exec_driver_sql("SELECT current_user").scalar()
-        
-        if current_user_name == "player_app":
-            allowed_privileges = {"SELECT", "INSERT"}
-            assert privileges.issubset(allowed_privileges), (
-                f"User player_app has not authorized privileges on users table: {privileges}"
-            )
-            assert "SELECT" in privileges, "A needed privilege is missing."
-            assert "INSERT" in privileges, "A needed privilege is missing."
-        else:
-            assert len(privileges) > 0, "No privilege is found."
 
-def test_database_tls_enforcement_rejects_insecure_connection():
-    insecure_url = "postgresql+psycopg2://test_user:test_password@127.0.0.1:55432/player_test?sslmode=verify-full&sslrootcert=non_existent_ca.pem"
-    
-    engine = create_engine(insecure_url)
-    
-    with pytest.raises((OperationalError, Exception)):
-        with engine.begin():
-            pass
+def stack_db_url(user, password, **query):
+    """A connection to the stack's player-db, over TLS checked with our CA."""
+    params = {"sslmode": "verify-full", "sslrootcert": os.environ["PLAYER_STACK_CA"]}
+    params.update(query)
+    return URL.create(
+        "postgresql+psycopg2",
+        username=user,
+        password=password,
+        host="localhost",  # the name in player-db's certificate
+        port=int(os.environ.get("PLAYER_STACK_DB_PORT", "55432")),
+        database="player_db",
+        query=params,
+    )
+
+
+def admin_url(**query):
+    return stack_db_url("player_admin", os.environ["PLAYER_DB_ADMIN_PASSWORD"], **query)
+
+
+@pytest.fixture
+def player_app_engine():
+    """The Player Service's own login, the way the service uses it."""
+    engine = create_engine(stack_db_url("player_app", os.environ["PLAYER_DB_PASSWORD"]))
+    yield engine
+    engine.dispose()
+
 
 @pytest.fixture
 def other_ca(tmp_path):
@@ -240,26 +239,51 @@ def other_ca(tmp_path):
     path.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
     return path
 
-def test_db_certificate_from_another_ca_is_refused(database_uri, other_ca):
-    url = make_url(database_uri).update_query_dict({"sslrootcert": str(other_ca)})
-    with pytest.raises(OperationalError, match="certificate verify failed"):
-        create_engine(url).connect()
 
-def test_player_service_certificate_from_another_ca_is_refused(other_ca):
-    with pytest.raises(requests.exceptions.SSLError):
-        requests.get("https://localhost:5001/health", verify=str(other_ca))
+@pytest.mark.stack
+def test_database_least_privilege_grants():
+    with create_engine(admin_url()).begin() as connection:
+        rows = connection.exec_driver_sql(
+            "SELECT privilege_type FROM information_schema.table_privileges "
+            "WHERE table_name = 'users' AND grantee = 'player_app'"
+        ).fetchall()
+    assert {row[0] for row in rows} == {"SELECT", "INSERT"}
 
-def test_database_refuses_connections_without_tls(database_uri):
-    url = make_url(database_uri).update_query_dict({"sslmode": "disable"})
-    with pytest.raises(OperationalError, match="no pg_hba.conf entry"):
-        create_engine(url).connect()
 
+@pytest.mark.stack
 def test_player_app_can_only_select_and_insert(player_app_engine):
     with player_app_engine.begin() as c:
         c.exec_driver_sql("SELECT 1 FROM users LIMIT 1")
     for sql in ["UPDATE users SET username='x'", "DELETE FROM users", "CREATE TABLE t(i int)"]:
         with pytest.raises(ProgrammingError), player_app_engine.begin() as c:
             c.exec_driver_sql(sql)
+
+
+@pytest.mark.stack
+def test_database_tls_enforcement_rejects_insecure_connection():
+    """The client does not connect when it cannot check the database's certificate."""
+    with pytest.raises(OperationalError):
+        create_engine(admin_url(sslrootcert="non_existent_ca.pem")).connect()
+
+
+@pytest.mark.stack
+def test_db_certificate_from_another_ca_is_refused(other_ca):
+    with pytest.raises(OperationalError, match="certificate verify failed"):
+        create_engine(admin_url(sslrootcert=str(other_ca))).connect()
+
+
+@pytest.mark.stack
+def test_database_refuses_connections_without_tls():
+    with pytest.raises(OperationalError, match="no pg_hba.conf entry"):
+        create_engine(admin_url(sslmode="disable")).connect()
+
+
+@pytest.mark.stack
+def test_player_service_certificate_from_another_ca_is_refused(other_ca):
+    url = os.environ.get("PLAYER_STACK_URL", "https://localhost:5001")
+    with pytest.raises(requests.exceptions.SSLError):
+        requests.get(f"{url}/health", verify=str(other_ca), timeout=5)
+
 
 def test_password_is_stored_as_bcrypt(client):
     client.post("/account", json={"username": "ada", "password": "password-1"})

@@ -35,6 +35,16 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      # The Player tests count failed logins in a real Redis (player_service/tests/conftest.py).
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 56379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     strategy:
       fail-fast: false
       matrix:
@@ -124,11 +134,25 @@ jobs:
         run: docker compose -f compose.player.yaml up --build -d --wait
 
       - name: Trust our certificate authority
-        run: docker compose -f compose.player.yaml cp player-service:/certs/ca.pem tests/bruno/player/ca.pem
+        run: docker compose -f compose.player.yaml cp player-service:/certs/ca.pem tests/bruno/ca.pem
 
       - name: Run Player Bruno tests
         working-directory: tests/bruno
-        run: bru run player --cacert ca.pem
+        run: bru run player -r --cacert ca.pem  # -r: every request is in a subfolder
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # The tests that need the real stack: TLS on player-db, the player_app login,
+      # the service's certificate (pytest -m stack, see player_service/tests/conftest.py).
+      - name: Stack tests of the Player Service
+        working-directory: player_service
+        run: |
+          pip install -r requirements-dev.txt
+          set -a; . ../.env; set +a
+          PLAYER_STACK_CA="$GITHUB_WORKSPACE/tests/bruno/ca.pem" python -m pytest -m stack -q
 
       - name: Show logs on failure
         if: failure()
@@ -226,18 +250,13 @@ jobs:
             echo "$name=$(openssl rand -hex 16)"
           done > .env
 
-      - name: Trust our certificate authority
-        run: docker compose cp gateway:/certs/ca.pem tests/bruno/ca.pem
-
-      - name: Run Gateway Bruno tests
-        working-directory: tests/bruno
-        run: bru run gateway -r --env integration --cacert ca.pem
-
       - name: Start full backend stack and standalone frontend
         run: |
           docker compose up --build -d --wait
           docker build -t monster-tamer-frontend ./frontend_service
           docker run -d --name monster-tamer-frontend -p 127.0.0.1:8080:8080 monster-tamer-frontend
+          # The frontend makes its own HTTPS certificate when it starts; wait until it answers.
+          for i in $(seq 30); do curl -skf https://localhost:8080/health >/dev/null && break; sleep 1; done
 
       - name: Verify all containers run as non-root
         run: |
@@ -250,6 +269,7 @@ jobs:
       - name: Verify end-to-end gameplay flow through Gateway
         run: |
           docker compose cp gateway:/certs/ca.pem /tmp/mt_ca.pem
+          docker cp monster-tamer-frontend:/home/appuser/tls/server.pem /tmp/mt_frontend.pem
           python3 - <<'PY'
           import uuid, requests
 
@@ -259,7 +279,12 @@ jobs:
           pw = "SecurePass123!"
 
           assert requests.get(f"{gw}/health", verify=ca, timeout=5).status_code == 200
-          fe = requests.get("https://localhost:8080/", timeout=5)
+          try:  # without our certificate authority, the gateway is not trusted
+              requests.get(f"{gw}/health", timeout=5)
+              raise AssertionError("the gateway was trusted without our CA")
+          except requests.exceptions.SSLError:
+              pass
+          fe = requests.get("https://localhost:8080/", verify="/tmp/mt_frontend.pem", timeout=5)
           assert fe.status_code == 200 and "Monster Tamer" in fe.text
 
           assert requests.get(f"{gw}/internal/players/x/monsters", verify=ca, timeout=5).status_code == 404
@@ -284,6 +309,23 @@ jobs:
           assert requests.get(f"{gw}/encounters", headers=hdrs, verify=ca, timeout=5).json()["encounters"][0]["id"] == eid
           PY
 
+      # Integration tests with Bruno through the gateway (tests/bruno/gateway); every
+      # request is in a subfolder, so the Bruno CLI needs -r.
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install the Bruno CLI
+        run: npm install -g @usebruno/cli@4.3.0
+
+      - name: Trust our certificate authority
+        run: docker compose cp gateway:/certs/ca.pem tests/bruno/ca.pem
+
+      - name: Gateway Bruno tests
+        working-directory: tests/bruno
+        run: bru run gateway -r --env integration --cacert ca.pem
+
       - name: Show logs on failure
         if: failure()
         run: docker compose logs
@@ -301,7 +343,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        folder: [encounter_service, player_service, monster_service, gateway, tls_init, monster_stub, player_stub]
+        folder: [encounter_service, player_service, monster_service, gateway, tls_init, monster_stub, player_stub, frontend_service]
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7

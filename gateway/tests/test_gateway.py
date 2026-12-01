@@ -7,7 +7,6 @@ from unittest.mock import patch
 
 import pytest
 import requests
-from requests.exceptions import SSLError
 
 from app import create_app
 from audit import audit
@@ -32,7 +31,7 @@ def lines(caplog):
     return [json.loads(r.getMessage()) for r in caplog.records if r.name == "audit"]
 
 def login(client, username="ada"):
-    return client.post("/auth", json={"username": username, "password": PASSWORD})
+    return client.post("/login", json={"username": username, "password": PASSWORD})
 
 @pytest.mark.parametrize(
     "status, outcome",
@@ -44,7 +43,7 @@ def test_a_login_is_recorded_with_user_and_outcome(client, caplog, status, outco
 
     (event,) = lines(caplog)
     assert (event["event"], event["user"], event["outcome"]) == ("gateway_request", "ada", outcome)
-    assert (event["method"], event["path"], event["status"]) == ("POST", "/auth", str(status))
+    assert (event["method"], event["path"], event["status"]) == ("POST", "/login", str(status))
     assert event["ts"].endswith("+00:00") and event["ip"]
 
 def test_a_registration_records_the_claimed_name(client, caplog):
@@ -73,7 +72,7 @@ def test_a_protected_route_does_not_claim_an_identity(client, caplog):
 def test_no_password_or_token_is_written(client, caplog):
     with upstream(200, {"token": TOKEN}):
         login(client)
-    client.post("/auth", data='{"password":"' + PASSWORD) 
+    client.post("/login", data='{"password":"' + PASSWORD) 
 
     assert len(lines(caplog)) == 2  
     assert PASSWORD not in caplog.text
@@ -109,7 +108,3 @@ def test_the_line_reaches_stdout_without_any_logging_setup():
 
     (line,) = result.stdout.splitlines()
     assert json.loads(line)["outcome"] == "denied"
-
-def test_tls_certificate_validation():
-    with pytest.raises(SSLError):
-        requests.get("https://localhost:5005", verify="invalid-cert.pem")

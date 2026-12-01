@@ -1,11 +1,27 @@
-"""Stub of the Player Service, based on app.py. For tests only.
+"""Stubs of the Player Service. For tests only. Two apps live in this file:
 
-Differences from app.py:
+create_stub(): what the Encounter Service's component tests need (compose.encounter.yaml,
+tests/bruno/encounter*). The Encounter Service never calls the Player Service: it only
+checks the login tokens the Player Service signs. This stub signs them the same way, with
+the key that tls-init makes for the Player Service, so a Bruno test can log in as any player:
+
+  POST /__tokens  {"player_ids": ["tamer-a", ...]}  ->  {"tokens": {"tamer-a": "<token>", ...}}
+  GET  /health
+
+  Each token lasts 15 minutes and carries exp, sub, aud and iss, like a real one. With
+  "expired": true in the body, the tokens have already expired (for the expired-token tests).
+  The Docker image runs this one.
+
+create_app(): an in-memory copy of the Player Service (POST /account, POST /login), based
+on app.py and checked against it by player_service/tests/test_stub_contract.py.
+
+Differences of create_app() from app.py:
 - users are kept in memory instead of PostgreSQL;
 - failed logins are counted in memory instead of Redis (same limits);
 - JWTs are signed with a throwaway key generated at startup;
 - no audit log.
 """
+import datetime as dt
 import json
 import math
 import os
@@ -13,7 +29,6 @@ import threading
 import time
 import uuid
 
-from bcrypt import checkpw, gensalt, hashpw
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from flask import Flask, current_app, jsonify, request
@@ -113,6 +128,10 @@ def _generate_private_key() -> str:
     ).decode("utf-8")
 
 def create_app(test_config=None):
+    # Imported here: only this app hashes passwords, so create_stub() (and the
+    # Encounter Service's tests that use it) do not need bcrypt.
+    from bcrypt import checkpw, gensalt, hashpw
+
     app = Flask(__name__)
     app.config.from_mapping(
         MAX_CONTENT_LENGTH=MAX_BODY_BYTES,
@@ -170,8 +189,8 @@ def create_app(test_config=None):
             201,
         )
 
-    @app.post("/auth")
-    def auth():
+    @app.post("/login")
+    def login():
         try:
             body = _require_json_object()
             username, password = _validate_credentials(body)
@@ -235,6 +254,65 @@ def create_app(test_config=None):
         return jsonify(status="healthy"), 200
 
     return app
+
+# --- create_stub(): login tokens for the Encounter Service's component tests ---
+
+TOKEN_LIFETIME = dt.timedelta(minutes=15)
+MAX_PLAYERS = 20
+MAX_ID_LENGTH = 64
+
+
+def _player_ids_from(body):
+    """Accept only {"player_ids": [1 to 20 non-empty texts]}; anything else is None."""
+    if not isinstance(body, dict):
+        return None
+    player_ids = body.get("player_ids")
+    if not isinstance(player_ids, list) or not 0 < len(player_ids) <= MAX_PLAYERS:
+        return None
+    if not all(isinstance(i, str) and 0 < len(i) <= MAX_ID_LENGTH for i in player_ids):
+        return None
+    return player_ids
+
+
+def create_stub(private_key=None):
+    """Without a key, it reads the one tls-init put in this service's volume."""
+    if private_key is None:
+        with open(os.environ.get("JWT_PRIVATE_KEY_PATH", "/certs/jwt_private.pem"), "rb") as key_file:
+            private_key = key_file.read()
+    app = Flask(__name__)
+
+    @app.get("/health")
+    def health():
+        return jsonify(status="ok", service="player_stub")
+
+    @app.post("/__tokens")
+    def tokens():
+        player_ids = _player_ids_from(request.get_json(silent=True))
+        if player_ids is None:
+            return jsonify(error="invalid_input", message='Send {"player_ids": ["<player ID>", ...]}.'), 400
+        now = dt.datetime.now(dt.timezone.utc)
+        if request.get_json(silent=True).get("expired") is True:
+            # For the expired-token tests (Lab 10): issued and expired in the past.
+            now -= TOKEN_LIFETIME + dt.timedelta(minutes=1)
+        return jsonify(
+            tokens={
+                player_id: jwt.encode(
+                    {
+                        "sub": player_id,
+                        "iat": now,
+                        "exp": now + TOKEN_LIFETIME,
+                        "aud": JWT_AUDIENCE,
+                        "iss": JWT_ISSUER,
+                    },
+                    private_key,
+                    algorithm="RS256",
+                )
+                for player_id in player_ids
+            }
+        )
+
+    return app
+
 
 if __name__ == "__main__":
     create_app().run(

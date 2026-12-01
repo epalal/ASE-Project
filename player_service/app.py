@@ -211,8 +211,8 @@ def create_app(test_config=None):
             201,
         )
 
-    @app.post("/auth")
-    def auth():
+    @app.post("/login")
+    def login():
         try:
             body = _require_json_object()
             username, password = _validate_credentials(body)

@@ -117,6 +117,7 @@ class Encounter(db.Model):
             "one_open_encounter_per_player",
             "player_id",
             unique=True,
+            sqlite_where=db.text("status = 'open'"),
             postgresql_where=db.text("status = 'open'"),
         ),
     )

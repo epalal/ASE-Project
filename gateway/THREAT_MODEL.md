@@ -29,7 +29,7 @@ flowchart LR
 
     u -->|"1 HTTPS: credentials or Bearer JWT"| gw
     gw -.->|"2 HTTPS response, JWT after login"| u
-    gw -->|"3 HTTPS, CA verified: /account, /auth"| svc
+    gw -->|"3 HTTPS, CA verified: /account, /login"| svc
     gw -->|"4 HTTPS, JWT forwarded"| enc
     gw -->|"5 HTTPS: catalog, assets, collection"| mon
     gw -->|"6 rate-limit counters, no TLS"| redis
@@ -58,7 +58,7 @@ flowchart LR
 
 | ID | Surface |
 |---|---|
-| AS1 | `POST /account` and `POST /auth` (no authentication) |
+| AS1 | `POST /account` and `POST /login` (no authentication) |
 | AS2 | Other routes: team, challenges, encounters, monsters, assets, collection |
 | AS3 | Health route and unknown paths |
 | AS4 | Redis, from the rate-limit network |
@@ -84,18 +84,18 @@ Tests marked **(G)** are in `tests/test_gateway_audit.py`. No other gateway test
 
 | # | STRIDE | Where | Threat | Control (and limit) | Test | Status |
 |---|---|---|---|---|---|---|
-| 1 | S | Flows 1 and 3 | An attacker guesses or reuses passwords and logs in as a player (A1, A3). | `/auth` is limited to 20 per minute per source address. No per-account limit. Password checks belong to the Player Service. | (G) `test_a_rate_limited_request_is_recorded_as_denied` expects 429; not run with the real Flask-Limiter | Partial |
+| 1 | S | Flows 1 and 3 | An attacker guesses or reuses passwords and logs in as a player (A1, A3). | `/login` is limited to 20 per minute per source address. No per-account limit. Password checks belong to the Player Service. | (G) `test_a_rate_limited_request_is_recorded_as_denied` expects 429; not run with the real Flask-Limiter | Partial |
 | 2 | T, I | Flows 1 to 5 | An attacker on the network reads or changes credentials and tokens (A2, A3). | The gateway serves TLS and verifies internal certificates with the CA. Client-side certificate checking is unverified. | none found | Partial |
 | 3 | T | Flow 1 | A client sends malformed or hostile input to break the gateway or reach the services (A5). | JSON object required, `NaN` rejected. In local runs, 9999 `[` returns 500 and the number `1e999` returns 502. | none found | Partial |
 | 4 | T | gateway | An attacker who gets code execution rewrites the application files (A7). | none: the `Dockerfile` gives `appuser` ownership of the code. | none | GAP |
 | 5 | T | TB4 | A compromised or vulnerable package or base image enters the service (A7). | Direct dependencies pinned. Base images (`python:3.12-slim`, `redis:7-alpine`) are not pinned by digest, transitive dependencies are not locked, no scan or pipeline reviewed. The image installs database, JWT and test packages that `app.py` does not import. | none found | Partial |
-| 6 | R | gateway | A client denies a request, or an attack on any route leaves no evidence of who did what (A6). | **Audit log:** `audit.py` writes one JSON line to stdout after every request except the health route. `/account` and `/auth` record the **claimed** username; other routes record `-`, because the gateway does not verify the token. | (G) `test_a_login_is_recorded_with_user_and_outcome`, `test_the_line_reaches_stdout_without_any_logging_setup` | **Covered** (was GAP) |
+| 6 | R | gateway | A client denies a request, or an attack on any route leaves no evidence of who did what (A6). | **Audit log:** `audit.py` writes one JSON line to stdout after every request except the health route. `/account` and `/login` record the **claimed** username; other routes record `-`, because the gateway does not verify the token. | (G) `test_a_login_is_recorded_with_user_and_outcome`, `test_the_line_reaches_stdout_without_any_logging_setup` | **Covered** (was GAP) |
 | 7 | T, R | AS1, AS2, logs | An attacker puts a newline or a very long value in a field to forge or flood a log line (A6). | `json.dumps` with ASCII escaping; every value cut to 64 characters. The cut has no gateway test. | (G) `test_a_newline_cannot_forge_a_second_line` | Partial |
 | 8 | T, R | Log store | Someone with control of the host or container runtime edits or deletes the audit lines (A6). | none: logs stay with the container runtime; no external collector or retention rule. | none | GAP |
 | 9 | I | Flow 8 | A reader of the audit log obtains passwords or tokens (A2, A3). | Only selected fields are logged, never bodies or headers; a badly formed username is recorded as `?`. A secret typed as a username or placed in a URL path would be logged (cut to 64 characters). | (G) `test_no_password_or_token_is_written`, `test_a_name_that_does_not_look_like_a_name_is_hidden` | Partial |
 | 10 | I | AS5 | Another process or container reads the gateway TLS key (A4). | A dedicated certificate volume, mounted read-only. The container joins group 10000; permissions inside the volume are unverified. | none found | Partial |
 | 11 | D | Flow 1 | A client sends a huge body to use up memory (A5). | `MAX_CONTENT_LENGTH` of 10 000 bytes. | none found for the gateway | Partial |
-| 12 | D | Flows 1 and 3 | A script floods registration or login through the gateway and exhausts its threads or the Player Service behind it (A5). | `/account` and `/auth` are limited to 20 per minute per source address, each. No global limit; direct calls from the network skip it. | (G) `test_a_rate_limited_request_is_recorded_as_denied` (`/auth` only; not run with the real Flask-Limiter) | Partial |
+| 12 | D | Flows 1 and 3 | A script floods registration or login through the gateway and exhausts its threads or the Player Service behind it (A5). | `/account` and `/login` are limited to 20 per minute per source address, each. No global limit; direct calls from the network skip it. | (G) `test_a_rate_limited_request_is_recorded_as_denied` (`/login` only; not run with the real Flask-Limiter) | Partial |
 | 13 | D | Flows 1 and 3 | A script creates unlimited accounts through the gateway and fills the database (A5, A1). | `/account` is limited to 20 per minute per source address. This still allows many accounts per day; no quota. | none found | Partial |
 | 14 | E | gateway | An attacker with code execution gains root in the container or on the host (A7). | The process runs as `appuser`. No `cap_drop`, `no-new-privileges`, read-only filesystem or resource limits. | none found | Partial |
 | 15 | S, E | Flows 1 and 4 | Someone who steals a token keeps acting as the player (A3). | The gateway only forwards the token; it has no revocation or check of its own. Expiry depends on the downstream services. | none found | Partial |

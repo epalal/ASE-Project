@@ -1,1 +1,4 @@
 -r requirements.txt
+# Only for the tests: checks that openapi.yaml is a valid OpenAPI file
+openapi-spec-validator==0.9.0
+PyYAML==6.0.3

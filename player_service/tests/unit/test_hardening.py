@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 
@@ -34,15 +35,15 @@ def audit_lines(capsys):
 
 def test_a_locked_out_attempt_is_recorded_as_denied(client, capsys):
     for _ in range(5):
-        client.post("/auth", json=GOOD)
+        client.post("/login", json=GOOD)
     capsys.readouterr()
-    assert client.post("/auth", json=GOOD).status_code == 429
+    assert client.post("/login", json=GOOD).status_code == 429
     assert [(r["event"], r["user"], r["outcome"]) for r in audit_lines(capsys)] == [
         ("login", "ada", "denied"),
         ("request", "ada", "denied"),
     ]
 
-@pytest.mark.parametrize("path", ["/account", "/auth"])
+@pytest.mark.parametrize("path", ["/account", "/login"])
 def test_very_deep_json_is_refused_with_400(client, path):
     res = client.post(path, data="[" * 9_999)
     assert res.status_code == 400
@@ -58,7 +59,7 @@ def test_an_unexpected_error_does_not_reveal_its_text(client, monkeypatch):
         raise RuntimeError("internal-secret-detail")
 
     monkeypatch.setattr(player_app, "_reserve_login_attempt", broken)
-    res = client.post("/auth", json=GOOD)
+    res = client.post("/login", json=GOOD)
     assert res.status_code == 500
     assert "internal-secret-detail" not in res.get_data(as_text=True)
 
@@ -70,7 +71,7 @@ def test_an_unknown_user_also_costs_a_password_check(client, monkeypatch):
         return False
 
     monkeypatch.setattr(player_app, "checkpw", spy)
-    assert client.post("/auth", json=GOOD).status_code == 401
+    assert client.post("/login", json=GOOD).status_code == 401
     assert checked == [player_app.DUMMY_PASSWORD_HASH]
 
 @pytest.mark.parametrize("ttl", [0, 901])
@@ -86,34 +87,19 @@ def test_without_redis_no_password_is_checked(client, monkeypatch):
         "redis_client",
         player_app.redis.StrictRedis(host="127.0.0.1", port=1, socket_connect_timeout=1),
     )
-    res = client.post("/auth", json=GOOD)
+    res = client.post("/login", json=GOOD)
     assert res.status_code == 500
     assert checked == []
 
+@pytest.mark.stack
 def test_redis_authentication_and_connection():
-    redis_host = os.environ.get("REDIS_HOST", "127.0.0.1")
-    redis_port = int(os.environ.get("REDIS_PORT", 6379))
-    redis_password = os.environ.get("PLAYER_REDIS_PASSWORD", "S3cret-pw-do-not-log")
-
-    assert redis_password, "Redis password is not defined."
+    """player-redis, which counts failed logins, refuses a client without its password.
+    Runs against compose.player.yaml (pytest -m stack), which publishes it for tests only."""
+    host = os.environ.get("PLAYER_STACK_REDIS_HOST", "127.0.0.1")
+    port = int(os.environ.get("PLAYER_STACK_REDIS_PORT", "56380"))
 
     with pytest.raises(redis.exceptions.AuthenticationError):
-        bad_client = redis.Redis(
-            host=redis_host, 
-            port=redis_port, 
-            password="wrong_password", 
-            socket_timeout=2
-        )
-        bad_client.ping()
+        redis.Redis(host=host, port=port, password="wrong_password", socket_timeout=2).ping()
 
-    try:
-        good_client = redis.Redis(
-            host=redis_host, 
-            port=redis_port, 
-            password=redis_password, 
-            socket_timeout=2
-        )
-        if good_client.ping():
-            assert True
-    except (redis.exceptions.ConnectionError, redis.exceptions.TimeoutError):
-        pytest.skip("Redis server is not reachable in this test setting.")
+    right = redis.Redis(host=host, port=port, password=os.environ["PLAYER_REDIS_PASSWORD"], socket_timeout=2)
+    assert right.ping()

@@ -1,5 +1,4 @@
 import datetime as dt
-import os
 import threading
 
 import jwt
@@ -7,7 +6,6 @@ import pytest
 from cryptography.fernet import Fernet
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
-from sqlalchemy import create_engine
 from werkzeug.serving import make_server
 
 from app import create_app
@@ -87,6 +85,11 @@ class FakeMonsterService:
             interruption()
         self.rewards.append(reward)
 
+    def rename_species(self, species_id, new_name):
+        """Change a name in the catalogue, as if Elena renamed a monster."""
+        species = self._catalogue[species_id]
+        self._catalogue[species_id] = Species(species.id, new_name, species.type, species.atk, species.hp)
+
     def go_down(self):
         self._down = True
 
@@ -122,6 +125,10 @@ class FakeMonsterService:
     def get_species(self, species_id):
         self._answer()
         return self._catalogue[species_id]
+
+    def list_species(self):
+        self._answer()
+        return [self._catalogue[species_id] for species_id in sorted(self._catalogue)]
 
     def grant_stats(self, encounter_id, player_id, owned_monster_ids, atk_bonus, hp_bonus):
         self._reward_received(
@@ -277,20 +284,8 @@ def token_for(player_service_keys):
 
 @pytest.fixture
 def database_uri():
-    """Reset the isolated PostgreSQL test database around each test."""
-    url = os.environ.get(
-        "TEST_DATABASE_URL",
-        "postgresql+psycopg2://test_user:test_password@127.0.0.1:55432/encounter_test",
-    )
-    engine = create_engine(url)
-    with engine.begin() as connection:
-        connection.exec_driver_sql("DROP SCHEMA public CASCADE")
-        connection.exec_driver_sql("CREATE SCHEMA public AUTHORIZATION CURRENT_USER")
-    yield url
-    with engine.begin() as connection:
-        connection.exec_driver_sql("DROP SCHEMA public CASCADE")
-        connection.exec_driver_sql("CREATE SCHEMA public AUTHORIZATION CURRENT_USER")
-    engine.dispose()
+    """An in-memory database by default; a test module can override this."""
+    return "sqlite://"
 
 
 @pytest.fixture

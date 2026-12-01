@@ -59,6 +59,10 @@ class MonsterClient(Protocol):
         """C3: GET /monsters/{id}, the catalogue entry with base stats."""
         ...
 
+    def list_species(self) -> list[Species]:
+        """C3: GET /monsters, the whole catalogue. Its species IDs are fixed."""
+        ...
+
     def grant_stats(
         self, encounter_id: str, player_id: str, owned_monster_ids: list[str], atk_bonus: int, hp_bonus: int
     ) -> None:

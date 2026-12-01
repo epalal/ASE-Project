@@ -41,14 +41,14 @@ def test_the_service_refuses_to_start_without_its_settings(empty_environment):
 
 
 def test_with_its_settings_it_talks_to_the_monster_service_over_http(
-    empty_environment, monkeypatch, tmp_path, stub_url, database_uri, player_service_keys, token_for
+    empty_environment, monkeypatch, tmp_path, stub_url, player_service_keys, token_for
 ):
     _, public_pem = player_service_keys
     key_file = tmp_path / "jwt_public.pem"
     key_file.write_text(public_pem)
     data_key_file = tmp_path / "data.key"
     data_key_file.write_bytes(Fernet.generate_key() + b"\n")  # a file made by a tool ends with a newline
-    monkeypatch.setenv("DATABASE_URL", database_uri)
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'encounter.db'}")
     monkeypatch.setenv("JWT_PUBLIC_KEY_PATH", str(key_file))
     monkeypatch.setenv("DATA_KEY_PATH", str(data_key_file))
     monkeypatch.setenv("MONSTER_SERVICE_URL", stub_url)

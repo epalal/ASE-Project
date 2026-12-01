@@ -266,6 +266,32 @@ jobs:
             test "$uid" != "0"
           done
 
+      # Player threat model row 18: the Player Service is only on networks it shares with
+      # the gateway and its own database and Redis, and it publishes no port.
+      - name: Verify that only the gateway can reach the Player Service
+        run: |
+          probe='import ssl, urllib.request; urllib.request.urlopen("https://player-service:5001/health", context=ssl.create_default_context(cafile="/certs/ca.pem"), timeout=3)'
+          docker compose exec -T gateway python -c "$probe"
+          for other in monster-service encounter-service; do
+            if docker compose exec -T "$other" python -c "$probe" 2>/dev/null; then
+              echo "$other can reach the Player Service"; exit 1
+            fi
+          done
+          test -z "$(docker port "$(docker compose ps -q player-service)")"  # no published port
+
+      # Gateway and Player threat models: a process that is taken over cannot change the
+      # code, write to the filesystem, use Linux capabilities or gain privileges.
+      - name: Verify the gateway and Player Service containers are locked down
+        run: |
+          for svc in gateway:/gateway/app.py player-service:/player_service/app.py; do
+            name=${svc%%:*}; code=${svc#*:}; c=$(docker compose ps -q "$name")
+            test "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$c")" = true
+            docker inspect -f '{{.HostConfig.CapDrop}}' "$c" | grep -q ALL
+            docker inspect -f '{{.HostConfig.SecurityOpt}}' "$c" | grep -q no-new-privileges
+            docker compose exec -T "$name" sh -c "test ! -w $code"
+            echo "$name is locked down"
+          done
+
       - name: Verify end-to-end gameplay flow through Gateway
         run: |
           docker compose cp gateway:/certs/ca.pem /tmp/mt_ca.pem

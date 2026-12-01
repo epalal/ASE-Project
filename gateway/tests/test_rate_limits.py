@@ -73,6 +73,40 @@ def test_gateway_rejects_nan_oversized_and_path_traversal(monkeypatch):
     assert "message" in not_found.get_json()
 
 
+def test_account_creation_is_limited_per_ip(monkeypatch):
+    app = create_app({"TESTING": True, "RATELIMIT_STORAGE_URI": "memory://"})
+    monkeypatch.setattr("gateway.app.forward", lambda *args, **kwargs: ({}, None))
+    client = app.test_client()
+    body = {"username": "someone", "password": "password-1"}
+
+    for _ in range(20):
+        assert client.post("/account", json=body).status_code == 201
+
+    response = client.post("/account", json=body)
+    assert response.status_code == 429
+    assert response.get_json()["error"] == "rate_limit_exceeded"
+    assert client.post("/account", json=body, environ_base={"REMOTE_ADDR": "192.0.2.10"}).status_code == 201
+
+
+def test_a_single_dot_is_not_a_valid_id_or_file_name(monkeypatch):
+    """"." in a URL means "this folder": /encounters/. would reach the list route."""
+    forwarded = []
+    monkeypatch.setattr("gateway.app.forward", lambda *args, **kwargs: (forwarded.append(args), ({}, None))[1])
+    monkeypatch.setattr("gateway.app.requests.get", lambda *args, **kwargs: forwarded.append(args))
+    client = create_app({"TESTING": True, "RATELIMIT_STORAGE_URI": "memory://"}).test_client()
+
+    answers = [
+        client.get("/encounters/."),
+        client.get("/encounters/%2e"),
+        client.post("/encounters/./action", json={"action": "escape"}),
+        client.get("/assets/monsters/."),
+    ]
+
+    assert [answer.status_code for answer in answers] == [400, 400, 400, 400]
+    assert all(answer.get_json()["error"] == "invalid_request" for answer in answers)
+    assert forwarded == []
+
+
 def test_gateway_proxies_monster_assets(monkeypatch):
     class FakeAssetResponse:
         status_code = 200

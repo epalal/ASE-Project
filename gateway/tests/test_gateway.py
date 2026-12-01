@@ -97,6 +97,21 @@ def test_a_newline_cannot_forge_a_second_line(client, caplog):
     (record,) = [r for r in caplog.records if r.name == "audit"]
     assert "\n" not in record.getMessage() and "\r" not in record.getMessage()
 
+def test_a_long_value_is_cut_in_the_audit_line(client, caplog):
+    audit("gateway_request", "success", user="a" * 500, path="/" + "b" * 500)
+
+    (line,) = lines(caplog)
+    assert all(len(value) <= 64 for value in line.values())
+
+
+def test_very_deep_json_is_refused_without_reaching_a_service(client, caplog):
+    with patch("requests.request", side_effect=AssertionError("forwarded")):
+        response = client.post("/login", data="[" * 9999, content_type="application/json")
+
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "invalid_request"
+
+
 def test_the_line_reaches_stdout_without_any_logging_setup():
     result = subprocess.run(
         [sys.executable, "-c", "from audit import audit; audit('gateway_request', 'denied')"],
@@ -108,3 +123,10 @@ def test_the_line_reaches_stdout_without_any_logging_setup():
 
     (line,) = result.stdout.splitlines()
     assert json.loads(line)["outcome"] == "denied"
+
+
+@pytest.mark.parametrize("setting", ["AUTH_URL", "MONSTER_URL", "ENCOUNTER_URL"])
+def test_the_gateway_does_not_start_with_a_plain_http_service_url(setting):
+    """Passwords and tokens go to these services: a URL without TLS stops the start-up."""
+    with pytest.raises(RuntimeError, match=setting):
+        create_app({"TESTING": True, "RATELIMIT_STORAGE_URI": "memory://", setting: "http://service:5001"})

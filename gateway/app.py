@@ -58,6 +58,7 @@ def _safe_path_segment(value: str) -> str | None:
         or "/" in value
         or "\\" in value
         or ".." in value
+        or value == "."  # "this folder": /encounters/. would reach the list route
     ):
         return None
     return quote(value, safe="")
@@ -244,6 +245,10 @@ def create_app(test_config=None):
     )
     if test_config:
         app.config.update(test_config)
+    # Passwords and tokens go to these services, so they must be reached over TLS.
+    for setting in ("AUTH_URL", "MONSTER_URL", "ENCOUNTER_URL"):
+        if not app.config[setting].startswith("https://"):
+            raise RuntimeError(f"{setting} must be an https:// URL")
 
     limiter.init_app(app)
     app.register_blueprint(gateway_bp)

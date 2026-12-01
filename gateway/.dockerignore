@@ -1,0 +1,8 @@
+# Only the gateway code goes into the image: no tests, caches, keys or local secrets.
+tests/
+__pycache__/
+*.pyc
+*.pem
+*.key
+.env
+THREAT_MODEL.md

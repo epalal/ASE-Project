@@ -28,6 +28,13 @@ services:
       RATELIMIT_STORAGE_URI: redis://rate-limit-store:6379/0
     volumes:
       - gateway-certs:/certs:ro
+    # Like the Player Service: no Linux capabilities, no privilege gain, and a
+    # read-only filesystem (gunicorn only writes its worker files in /tmp).
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp
     networks:
       - default
       - gateway-rate-limit

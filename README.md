@@ -13,37 +13,47 @@ Final report: https://docs.google.com/document/d/10YjBH_y9rScUEVnfK8wCnw4OUDXKQE
 # Architecture diagram
 
 
+<!-- Keep this diagram the same as the one in docs/architecture.md. docs/architecture.png is drawn from it. -->
 ```mermaid
-flowchart TB
-    FE["Web Frontend<br/>HTML · CSS · JavaScript<br/>(runs outside Docker)"]
+flowchart LR
+    B(["Player's browser"])
 
-    subgraph compose["Docker Compose"]
-        GW["API Gateway<br/>Python / Flask<br/>only public entry point"]
+    subgraph FEP["Frontend"]
+        FE["Frontend · Python, Flask<br/>serves the game (Godot web export)<br/>outside the backend network<br/>self-signed certificate made at start"]
+    end
 
-        subgraph services["Application layer"]
-            PS["Player Service<br/>registration, login<br/>issues JWT"]
-            MS["Monster Service<br/>catalogue, owned monsters,<br/>rewards"]
-            ES["Encounter Service<br/>team, challenges,<br/>resolution, history"]
+    subgraph BE["Backend"]
+        TI["tls-init · one-shot container<br/>certificates and keys<br/>for every backend container"]
+        GW["API Gateway · Python, Flask<br/>only public entry point<br/>rate limits · audit log"]
+        RL[("rate-limit-store<br/>Redis, internal network")]
+
+        subgraph SV["Services"]
+            PS["Player Service<br/>accounts · login<br/>signs the JWT"]
+            MS["Monster Service<br/>catalogue · collections<br/>rewards"]
+            ES["Encounter Service<br/>team · challenges<br/>encounters · history"]
         end
 
-        subgraph data["Data layer (one database per service)"]
-            PDB[("player-db<br/>PostgreSQL")]
-            MDB[("monster-db<br/>PostgreSQL")]
-            EDB[("encounter-db<br/>PostgreSQL")]
+        subgraph DB["Databases (PostgreSQL)"]
+            PDB[("player-db")]
+            MDB[("monster-db")]
+            EDB[("encounter-db")]
         end
     end
 
-    FE -- "HTTPS · REST/JSON" --> GW
+    B -- "HTTPS 127.0.0.1:8080<br/>loads the game" --> FE
+    B -- "HTTPS 127.0.0.1:5005<br/>REST/JSON + JWT" --> GW
+    GW --- RL
     GW -- HTTPS --> PS
     GW -- HTTPS --> MS
     GW -- HTTPS --> ES
-    ES -- "HTTPS /internal<br/>get monsters · apply reward" --> MS
+    ES -- "HTTPS /internal<br/>owned monsters · rewards" --> MS
     PS -- TLS --> PDB
     MS -- TLS --> MDB
     ES -- TLS --> EDB
+    TI -.-> GW
 ```
 
-![Architecture Diagram](doc/architecture.png)
+The same diagram as an image, for slides and printing: [docs/architecture.png](docs/architecture.png). More detail, with the reason for each choice, is in [docs/architecture.md](docs/architecture.md).
 
 ## OpenAPI specifications
 

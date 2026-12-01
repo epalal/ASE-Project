@@ -64,6 +64,10 @@ passwords, logs them in, reads their starters from `/collection`, and then saves
 team and plays through the gateway. Every run makes new players, so it can run
 again on the same databases. An attack uses a real random roll here, so that test
 accepts a win or a loss.
+Requests 24 and 25 then check that the reward arrived, the whole journey the
+professor asked for: after a win, each team monster in `/collection` has 1 more
+ATK and HP and the history says `applied`; after a loss nothing changed and the
+history says `none`.
 
 ```
 cp .env.example .env                                   # once, then set the values

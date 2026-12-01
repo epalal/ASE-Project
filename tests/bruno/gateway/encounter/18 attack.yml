@@ -15,6 +15,10 @@ http:
     token: "{{tokenA}}"
 
 runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("attackResult", res.body.result);
   assertions:
     - expression: res.status
       operator: eq

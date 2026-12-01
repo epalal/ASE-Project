@@ -92,19 +92,6 @@ if [[ "$secrets_updated" -eq 1 ]]; then
 fi
 
 echo ""
-echo "Generating TLS certificates..."
-python3 tls_init/make_certs.py
-
-if [[ ! -d tls/gateway ]]; then
-  echo "Gateway certificate directory was not created: tls/gateway" >&2
-  exit 1
-fi
-
-mkdir -p frontend_service/certs
-cp -R tls/gateway/. frontend_service/certs/
-
-
-echo ""
 echo "Starting backend microservices with Docker Compose..."
 docker compose up --build -d --wait
 
@@ -116,9 +103,9 @@ docker run -d --name monster-tamer-frontend -p 127.0.0.1:8080:8080 monster-tamer
 
 echo ""
 echo "All services are up and running:"
-echo "  - Frontend:    http://localhost:8080"
+echo "  - Frontend:    https://localhost:8080"
 echo "  - API Gateway: https://localhost:5005"
 echo ""
-echo "Tip: if your browser warns about the local self-signed CA certificate,"
-echo "visit https://127.0.0.1:5005/health once and accept it before playing."
-echo "To stop everything: ./.sh --stop"
+echo "Tip: both use local development certificates. If your browser warns about them,"
+echo "visit https://127.0.0.1:5005/health and https://localhost:8080 once and accept them."
+echo "To stop everything: ./start-dev.sh --stop"

@@ -1,35 +1,24 @@
-import logging
-import os
+"""The standalone frontend: serves the game (the Godot web export in files/) over HTTPS.
+The game runs in the browser and talks only to the API Gateway on https://localhost:5005."""
 
-from flask import Blueprint, Flask, jsonify, send_from_directory, send_file
+from flask import Flask, jsonify, send_from_directory
 
-gateway_bp = Blueprint("frontend", __name__)
-
-_audit_logger = logging.getLogger("audit")
-_audit_logger.setLevel(logging.INFO)
+GAME_FILES = "files"
 
 
-app = Flask(__name__)
-@app.get("/health")
-def health():
-    return jsonify(status="ok"), 200
+def create_app():
+    app = Flask(__name__, static_folder=None)
 
-@app.get("/")
-def index():
-    return send_file("files/index.html"), 200
+    @app.get("/health")
+    def health():
+        return jsonify(status="ok")
 
-@app.get("/<path:filename>")
-def serve_file(filename):
-    return send_from_directory("files", filename)
+    @app.get("/")
+    def index():
+        return send_from_directory(GAME_FILES, "index.html")
 
+    @app.get("/<path:filename>")
+    def game_file(filename):
+        return send_from_directory(GAME_FILES, filename)  # refuses any path outside files/
 
-def create_app(test_config=None): 
     return app
-
-
-if __name__ == "__main__":
-    create_app().run(
-        host=os.environ.get("HOST", "127.0.0.1"),
-        port=8080,
-        ssl_context=("/certs/server.pem", "/certs/server.key"),
-    )

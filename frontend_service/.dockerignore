@@ -1,0 +1,5 @@
+# Never copy a certificate or key into the image, even if one is lying in this folder.
+certs/
+*.pem
+*.key
+__pycache__/

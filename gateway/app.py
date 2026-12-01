@@ -28,7 +28,7 @@ def require_json_body() -> dict:
         raise ValueError("Request body must be a JSON object")
     try:
         body = json.loads(raw, parse_constant=_reject_json_constant)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:  # Python 3.12 raises RecursionError for very deep nesting
         raise ValueError("Request body must be a valid JSON object") from exc
     if not isinstance(body, dict):
         raise ValueError("Request body must be a JSON object")

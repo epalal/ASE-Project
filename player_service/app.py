@@ -1,8 +1,8 @@
-from datetime import datetime, timezone
+import hashlib
 import json
-import logging
 import os
 import time
+import redis
 
 from bcrypt import checkpw, gensalt, hashpw
 from flask import Flask, current_app, g, jsonify, request
@@ -10,39 +10,62 @@ import jwt
 from sqlalchemy.exc import IntegrityError
 from werkzeug.exceptions import HTTPException
 
+from audit import audit
 from db.db import User, db
 
 MAX_BODY_BYTES = 10_000
 MAX_USERNAME_LENGTH = 64
-MIN_PASSWORD_LENGTH = 4
-MAX_PASSWORD_BYTES = 72  # bcrypt silently truncates beyond 72 bytes
+MIN_PASSWORD_LENGTH = 8
+MAX_PASSWORD_BYTES = 72 
 TOKEN_TTL_SECONDS = 15 * 60
 JWT_ISSUER = "player-service"
 JWT_AUDIENCE = "monster-tamers"
+MAX_LOGIN_ATTEMPTS = 5
+LOCKOUT_TIME_SECONDS = 60
+# Checked when the username does not exist, so that both cases cost one bcrypt run.
+DUMMY_PASSWORD_HASH = hashpw(b"no-such-user", gensalt())
 
-_audit_logger = logging.getLogger("audit")
-_audit_logger.setLevel(logging.INFO)
+# Check and count in ONE atomic step, before the password is checked: parallel
+# requests cannot get more than MAX_LOGIN_ATTEMPTS password checks.
+# Returns {attempt number, 0} when allowed, {0, seconds to wait} when locked.
+RESERVE_LOGIN_ATTEMPT_SCRIPT = """
+local max_attempts = tonumber(ARGV[1])
+local lockout = tonumber(ARGV[2])
+local attempts = tonumber(redis.call('GET', KEYS[1]) or '0')
+if attempts >= max_attempts then
+    return {0, math.max(1, math.ceil(redis.call('PTTL', KEYS[1]) / 1000))}
+end
+attempts = redis.call('INCR', KEYS[1])
+if attempts == max_attempts then
+    redis.call('EXPIRE', KEYS[1], lockout)
+elseif attempts == 1 then
+    redis.call('EXPIRE', KEYS[1], lockout * 2)
+end
+return {attempts, 0}
+"""
 
+def _login_attempt_key(username: str) -> str:
+    username_hash = hashlib.sha256(username.encode("utf-8")).hexdigest()
+    return f"player-service:login-attempts:{username_hash}"
 
-def _audit(event: str, outcome: str, user: str = "-", **facts) -> None:
-    """Write a single-line JSON audit event without secrets or unescaped newlines."""
-    record = {
-        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "event": str(event)[:64],
-        "user": (str(user) if user else "-")[:64],
-        "outcome": str(outcome)[:64],
-    }
-    record.update({k: str(v)[:64] for k, v in facts.items()})
-    _audit_logger.info(json.dumps(record, ensure_ascii=True, separators=(",", ":")))
+def _reserve_login_attempt(username: str) -> tuple[int, int]:
+    attempt, wait_seconds = redis_client.eval(
+        RESERVE_LOGIN_ATTEMPT_SCRIPT,
+        1,
+        _login_attempt_key(username),
+        MAX_LOGIN_ATTEMPTS,
+        LOCKOUT_TIME_SECONDS,
+    )
+    return int(attempt), int(wait_seconds)
 
+def _clear_failed_logins(username: str) -> None:
+    redis_client.delete(_login_attempt_key(username))
 
 def error(code: str, message: str, status: int = 400):
     return jsonify(error=code, message=message), status
 
-
 def _reject_json_constant(constant: str):
     raise ValueError(f"Unsupported JSON constant: {constant}")
-
 
 def _require_json_object():
     raw = request.get_data(as_text=True)
@@ -50,12 +73,11 @@ def _require_json_object():
         raise ValueError("Request body must be a JSON object")
     try:
         body = json.loads(raw, parse_constant=_reject_json_constant)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:  # RecursionError: very deep nesting
         raise ValueError("Request body must be a valid JSON object") from exc
     if not isinstance(body, dict):
         raise ValueError("Request body must be a JSON object")
     return body
-
 
 def _validate_credentials(body: dict):
     username = body.get("username")
@@ -72,6 +94,9 @@ def _validate_credentials(body: dict):
         raise ValueError(
             "Username must be 1 to 64 printable characters with no spaces or control characters"
         )
+    # A lone surrogate cannot be encoded: answer with our own message, not the codec's.
+    if any("\ud800" <= ch <= "\udfff" for ch in password):
+        raise ValueError("Password must be valid text")
     if (
         len(password) < MIN_PASSWORD_LENGTH
         or len(password.encode("utf-8")) > MAX_PASSWORD_BYTES
@@ -82,7 +107,6 @@ def _validate_credentials(body: dict):
         )
     return username, password
 
-
 def _load_private_key(app_config) -> str | None:
     if app_config.get("JWT_PRIVATE_KEY"):
         return app_config["JWT_PRIVATE_KEY"]
@@ -92,6 +116,15 @@ def _load_private_key(app_config) -> str | None:
             return key_file.read()
     return None
 
+redis_client = redis.StrictRedis(
+    host=os.environ.get("REDIS_HOST", "localhost"),
+    port=int(os.environ.get("REDIS_PORT", 6379)),
+    db=int(os.environ.get("REDIS_DB", 0)),
+    password=os.environ.get("REDIS_PASSWORD") or None,
+    decode_responses=True,
+    socket_connect_timeout=1,
+    socket_timeout=1,
+)
 
 def create_app(test_config=None):
     app = Flask(__name__)
@@ -100,7 +133,7 @@ def create_app(test_config=None):
         raise RuntimeError("DATABASE_URL must be set before starting the Player Service")
 
     app.config.from_mapping(
-        SQLALCHEMY_DATABASE_URI=database_url or "sqlite:///:memory:",
+        SQLALCHEMY_DATABASE_URI=database_url,
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         MAX_CONTENT_LENGTH=MAX_BODY_BYTES,
         JWT_PRIVATE_KEY=os.environ.get("JWT_PRIVATE_KEY", "").replace("\\n", "\n") or None,
@@ -109,12 +142,11 @@ def create_app(test_config=None):
     )
     if test_config:
         app.config.update(test_config)
+    # The environment may shorten the token lifetime, never extend it.
+    if not 1 <= app.config["TOKEN_TTL_SECONDS"] <= TOKEN_TTL_SECONDS:
+        raise RuntimeError(f"TOKEN_TTL_SECONDS must be between 1 and {TOKEN_TTL_SECONDS}")
 
     db.init_app(app)
-    with app.app_context():
-        db.create_all()
-        if not app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite"):
-            db.engine.dispose()
 
     @app.errorhandler(HTTPException)
     def handle_http_error(exc):
@@ -127,23 +159,24 @@ def create_app(test_config=None):
 
     @app.after_request
     def audit_request(response):
-        if request.path == "/health":
+        if request.endpoint == "health":
             return response
         status = response.status_code
         outcome = (
             "success"
             if status < 400
             else "denied"
-            if status in (401, 403)
+            if status in (401, 403, 429)
             else "failure"
         )
-        _audit(
+        audit(
             "request",
             outcome,
-            user=getattr(g, "audit_user", "-"),
+            user=g.get("audit_user", "-"),
             method=request.method,
             path=request.path,
             status=status,
+            ip=request.remote_addr,
         )
         return response
 
@@ -178,23 +211,46 @@ def create_app(test_config=None):
             201,
         )
 
-    @app.post("/login")
-    def login():
+    @app.post("/auth")
+    def auth():
         try:
             body = _require_json_object()
             username, password = _validate_credentials(body)
         except ValueError as exc:
+            audit("login", "failure", user="?", ip=request.remote_addr)
             return error("invalid_input", str(exc), 400)
 
         g.audit_user = username
+
+        attempt, lockout_seconds = _reserve_login_attempt(username)
+        if lockout_seconds > 0:
+            audit("login", "denied", user=username, ip=request.remote_addr)
+            return error(
+                "too_many_attempts",
+                f"Too many failed login attempts. Try again in {lockout_seconds} seconds.",
+                429,
+            )
+
         user = User.query.filter_by(username=username).first()
-        if not user or not checkpw(
-            password.encode("utf-8"), user.password_hashed.encode("utf-8")
-        ):
+        stored_hash = (
+            user.password_hashed.encode("utf-8") if user else DUMMY_PASSWORD_HASH
+        )
+        password_ok = checkpw(password.encode("utf-8"), stored_hash)
+        if not user or not password_ok:
+            audit("login", "denied", user=username, ip=request.remote_addr)
+            if attempt >= MAX_LOGIN_ATTEMPTS:
+                return error(
+                    "too_many_attempts",
+                    "Too many failed login attempts. Please wait 1 minute before retrying.",
+                    429,
+                )
             return error("unauthorized", "Invalid username or password", 401)
+
+        _clear_failed_logins(username)
 
         private_key = _load_private_key(current_app.config)
         if not private_key:
+            audit("login", "failure", user=username, ip=request.remote_addr)
             return error("server_error", "JWT signing keys not available", 500)
 
         now = int(time.time())
@@ -212,7 +268,10 @@ def create_app(test_config=None):
             algorithm="RS256",
             headers={"alg": "RS256", "typ": "JWT"},
         )
-        g.audit_user = str(user.id)
+
+        audit(
+            "login", "success", user=username, user_id=user.id, ip=request.remote_addr
+        )
         return (
             jsonify(
                 message="Successful login",
@@ -228,7 +287,6 @@ def create_app(test_config=None):
         return jsonify(status="healthy"), 200
 
     return app
-
 
 if __name__ == "__main__":
     create_app().run(

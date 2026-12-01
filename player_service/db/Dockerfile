@@ -1,6 +1,6 @@
 FROM postgres:17.11-alpine
 
-RUN apk upgrade --no-cache && rm -f /usr/local/bin/gosu
+RUN apk upgrade --no-cache
 
 COPY pg_hba.conf /etc/postgresql/pg_hba.conf
 COPY 01-app-user.sh /docker-entrypoint-initdb.d/

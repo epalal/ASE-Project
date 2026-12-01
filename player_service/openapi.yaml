@@ -6,7 +6,7 @@ info:
   description: API for management of sign in and login operations.
 
 servers:
-  - url: http://localhost:5001
+  - url: https://localhost:5001
 
 paths:
   /account:
@@ -79,6 +79,20 @@ paths:
               example:
                 error: user_exists
                 message: Username already exists
+        '413':
+          description: Body larger than 10000 bytes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+              example:
+                error: request_entity_too_large
+                message: The data value transmitted exceeds the capacity limit.
         '500':
           description: Server error
           content:
@@ -94,11 +108,11 @@ paths:
                 error: server_error
                 message: Could not save user data
 
-  /login:
+  /auth:
     post:
-      summary: Log in to an existing account
-      description: This endpoint allows a user to log in to their account.
-      operationId: login
+      summary: Log in to an existing account and creation of a token 
+      description: This endpoint allows a user to log in to their account and in doing so creates also a JWT token.
+      operationId: auth
       requestBody:
         required: true
         content:
@@ -120,7 +134,7 @@ paths:
               password: test_password
       responses:
         '200':
-          description: Login successful
+          description: Successful authentication
           content:
             application/json:
               schema:
@@ -167,6 +181,34 @@ paths:
               example:
                 error: unauthorized
                 message: Invalid username or password
+        '413':
+          description: Body larger than 10000 bytes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+              example:
+                error: request_entity_too_large
+                message: The data value transmitted exceeds the capacity limit.
+        '429':
+          description: Too many failed logins for this username; wait before retrying
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+              example:
+                error: too_many_attempts
+                message: Too many failed login attempts. Try again in 60 seconds.
         '500':
           description: Server error
           content:

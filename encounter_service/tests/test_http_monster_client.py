@@ -46,17 +46,6 @@ def test_it_reads_a_wild_monsters_base_stats_from_the_catalogue(stub_url):
     assert monster_service.get_species(9) == Species(id=9, name="Emberbun", type="fire", atk=3, hp=2)
 
 
-def test_it_reads_the_whole_catalogue_for_the_challenges(stub_url):
-    monster_service = HttpMonsterClient(stub_url, internal_secret=SECRET)
-
-    catalogue = monster_service.list_species()
-
-    # The 16 monsters of the roster slide, with Elena's fixed IDs 1 to 16.
-    assert [species.id for species in catalogue] == list(range(1, 17))
-    assert catalogue[0] == Species(id=1, name="Sproutpaw", type="grass", atk=2, hp=2)
-    assert catalogue[11] == Species(id=12, name="Ashwing", type="fire", atk=3, hp=2)
-
-
 def last_call_received(stub_url):
     """What the stub received last, read from its /__calls like in Lab 6."""
     return requests.get(f"{stub_url}/__calls", timeout=3).json()[-1]

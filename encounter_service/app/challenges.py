@@ -1,41 +1,42 @@
 """Challenge list: GET /challenges (US-17)."""
 
-from flask import Blueprint, current_app, jsonify
-from sqlalchemy.exc import IntegrityError
+from flask import Blueprint, jsonify
 
 from .auth import require_player
 from .models import Challenge, db
 
 challenges_bp = Blueprint("challenges", __name__)
 
+# One challenge per monster. The IDs must match the Monster Service's
+# catalogue (Elena's initial_monsters.py), because a challenge only stores
+# the species ID and reads the stats from that catalogue.
+CATALOGUE = [
+    (1, "Sproutpaw"), (2, "Vineclaw"), (3, "Bramblebane"), (4, "Mossbear"),
+    (5, "Drifin"), (6, "Tideglider"), (7, "Dolwhale"), (8, "Frosthart"),
+    (9, "Emberbun"), (10, "Blazetiger"), (11, "Cindrake"), (12, "Ashwing"),
+    (13, "Duskpaka"), (14, "Colt"), (15, "Budbug"), (16, "Leaflark"),
+]  # fmt: skip
+
 
 def load_challenges():
-    """The first time the challenges are needed, make one per monster of the
-    Monster Service's catalogue (GET /monsters). A challenge keeps the species'
-    catalogue ID, which never changes, so nothing here is copied by hand.
-    If the catalogue cannot be read, MonsterServiceUnavailable goes up (502) and
-    the next request tries again."""
+    """Fill the challenge table on the first start only."""
     if Challenge.query.first() is not None:
         return
-    for species in current_app.extensions["monster_client"].list_species():
+    for species_id, name in CATALOGUE:
         db.session.add(
             Challenge(
-                id=species.id,
-                name=f"Wild {species.name}",
-                description=f"A wild {species.name} appears. Attack it, try to capture it or escape.",
-                wild_species_id=species.id,
+                id=species_id,
+                name=f"Wild {name}",
+                description=f"A wild {name} appears. Attack it, try to capture it or escape.",
+                wild_species_id=species_id,
             )
         )
-    try:
-        db.session.commit()
-    except IntegrityError:  # another request loaded them at the same moment
-        db.session.rollback()
+    db.session.commit()
 
 
 @challenges_bp.get("/challenges")
 @require_player
 def list_challenges():
-    load_challenges()
     challenges = Challenge.query.order_by(Challenge.id).all()
     return jsonify(
         challenges=[

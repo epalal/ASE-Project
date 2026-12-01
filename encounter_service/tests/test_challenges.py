@@ -24,55 +24,13 @@ def test_a_player_sees_one_challenge_for_each_of_the_16_monsters(client, token_f
     assert all(c["description"] for c in challenges)
 
 
-def test_the_challenge_names_come_from_the_monster_catalogue(client, token_for, monster_service):
-    monster_service.rename_species(12, "Cinderwing")  # Elena renamed Ashwing
-
-    challenges = client.get("/challenges", headers=token_for("player-1")).get_json()["challenges"]
-
-    ashwing_challenge = next(c for c in challenges if c["wild_species_id"] == 12)
-    assert ashwing_challenge["id"] == 12
-    assert ashwing_challenge["name"] == "Wild Cinderwing"
-
-
-def test_if_the_monster_service_is_down_at_first_the_challenges_come_once_it_is_back(
-    client, token_for, monster_service
-):
-    monster_service.go_down()
-    first = client.get("/challenges", headers=token_for("player-1"))
-    monster_service.come_back()
-    second = client.get("/challenges", headers=token_for("player-1"))
-
-    assert first.status_code == 502
-    assert first.get_json()["error"] == "monster_service_unavailable"
-    assert len(second.get_json()["challenges"]) == 16
-
-
-def test_opening_an_encounter_before_anyone_listed_the_challenges_works(game):
-    game.give_team("player-1", [1, 5, 9])
-
-    response = game.open("player-1", 12)  # nobody asked for /challenges before
-
-    assert response.status_code == 201
-    assert response.get_json()["wild"]["name"] == "Ashwing"
-
-
-def test_once_loaded_the_challenges_do_not_need_the_monster_service(client, token_for, monster_service):
-    client.get("/challenges", headers=token_for("player-1"))
-    monster_service.go_down()
-
-    response = client.get("/challenges", headers=token_for("player-1"))
-
-    assert response.status_code == 200
-    assert len(response.get_json()["challenges"]) == 16
-
-
 def test_restarting_the_service_does_not_load_the_challenges_twice(
-    tmp_path, player_service_keys, monster_service, token_for
+    database_uri, player_service_keys, monster_service, token_for
 ):
     _, public_pem = player_service_keys
     same_database = {
         "TESTING": True,
-        "SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'encounter.db'}",
+        "SQLALCHEMY_DATABASE_URI": database_uri,
         "JWT_PUBLIC_KEY": public_pem,
         "DATA_KEY": Fernet.generate_key(),
     }

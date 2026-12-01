@@ -22,13 +22,6 @@ REQUEST_TIMEOUT = 3  # seconds, as in Lab 6: never wait forever for another serv
 REFUSAL_CODES = {400, 404, 409}
 
 
-def _species(entry):
-    """One catalogue entry, in Elena's format (element "Fire", power = base ATK)."""
-    return Species(
-        id=entry["id"], name=entry["name"], type=entry["element"].lower(), atk=entry["power"], hp=entry["hp"]
-    )
-
-
 class HttpMonsterClient:
     def __init__(self, base_url, internal_secret, timeout=REQUEST_TIMEOUT, ca_cert_path=None):
         """`ca_cert_path` is our certificate authority: the Monster Service's HTTPS
@@ -56,11 +49,10 @@ class HttpMonsterClient:
 
     def get_species(self, species_id):
         """C3: the public catalogue entry, with the species' base stats."""
-        return _species(self._get(f"/monsters/{int(species_id)}"))
-
-    def list_species(self):
-        """C3: the whole public catalogue, for the challenges."""
-        return [_species(entry) for entry in self._get("/monsters")]
+        entry = self._get(f"/monsters/{int(species_id)}")
+        return Species(
+            id=entry["id"], name=entry["name"], type=entry["element"].lower(), atk=entry["power"], hp=entry["hp"]
+        )
 
     def grant_stats(self, encounter_id, player_id, owned_monster_ids, atk_bonus, hp_bonus):
         """C10, stats reward. The Monster Service's ownership IDs are numbers."""

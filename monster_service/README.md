@@ -59,49 +59,36 @@ The service does not issue JWTs and does not own player authentication.
 
 ### Docker Compose
 
-From the `monster_service` directory, ensure the required files exist under
-`certs/` (`ca.pem`, `server.pem`, `server.key`, `db_server.pem`,
-`db_server.key`, `db_password.txt`, `data_key.txt`, and `jwt_public.pem`).
-If the database certificate is missing, generate a self-signed certificate
-with the `monster_db` hostname. Set an internal secret before starting:
+The Monster Service runs with the rest of the game from the repository root
+(`docker compose up`, see the main README). For its component tests it also has
+its own stack, `compose.monster.yaml` at the repository root: the real service and
+its PostgreSQL database, built from `compose.yaml` here, with the certificates
+that tls-init makes, plus the Player Service stub that signs the test tokens.
+From the repository root:
 
 ```bash
-openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
-  -keyout certs/db_server.key -out certs/db_server.pem \
-  -subj "/CN=monster_db" -addext "subjectAltName=DNS:monster_db"
-export INTERNAL_SERVICE_SECRET='replace-with-a-random-secret'
-docker compose -f docker-compose.yaml up --build
+cp .env.example .env        # once, then set the values
+docker compose -f compose.monster.yaml up --build -d --wait
 ```
 
-The standalone stack publishes the API only on `127.0.0.1:5002`; the database
-is reachable only from the internal Compose network. Both API and database
-traffic use TLS, and the database certificate is verified by the service.
-
-Use `-f docker-compose.yaml` for teardown too:
+The stack publishes the API on `127.0.0.1:5002` and the Player stub on
+`127.0.0.1:5001`, only on this computer; the database is reachable only inside
+the Compose network. The API and the database use TLS with certificates from our
+development certificate authority, and the service verifies the database's.
 
 ```bash
-docker compose -f docker-compose.yaml down -v
+docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem ca.pem
+curl --cacert ca.pem https://localhost:5002/health
+curl --cacert ca.pem https://localhost:5002/monsters
 ```
 
-The `-v` option deletes this stack's database volume.
-
-This directory also contains `compose.yaml`, which is a fragment included by
-the repository-root stack and requires the root `.env`. Running bare
-`docker compose down -v` here may select that fragment instead of the standalone
-`docker-compose.yaml`. To stop the complete project stack, run its Compose
-commands from the repository root.
-
-The API is available at `https://localhost:5002`. Because the local
-certificate is self-signed, use `-k` with curl. The database connection is
-encrypted with TLS and verifies its self-signed certificate.
+The collection endpoint requires a valid JWT issued by the Player Service; internal
+endpoints require the `X-Internal-Secret` header. To stop the stack and delete its
+data and certificates:
 
 ```bash
-curl -k https://localhost:5002/health
-curl -k https://localhost:5002/monsters
+docker compose -f compose.monster.yaml down -v
 ```
-
-The collection endpoint requires a valid JWT issued by the Player/Auth
-Service; internal endpoints require the `X-Internal-Secret` header.
 
 ### Local Python process
 
@@ -136,10 +123,23 @@ project's main venv and run the tests directly without activating the venv:
 .\.venv\Scripts\python.exe -m pytest monster_service\tests -q
 ```
 
-The `tests/bruno` collection provides additional request-level checks for
-catalogue, collection, and reward workflows. Configure the local Bruno
-environment with the service URL and the internal secret before running those
-requests.
+The `tests/bruno` collection provides request-level checks for the catalogue,
+collection, reward and hostile-input cases, against the stack of
+`compose.monster.yaml` (see Docker Compose above). From the repository root, with
+the stack running:
+
+```bash
+docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem monster_service/tests/bruno/ca.pem
+python3 monster_service/tests/bruno/make_environment.py
+cd monster_service/tests/bruno
+bru run --env local-component --cacert ca.pem
+```
+
+`make_environment.py` writes `environments/local-component.bru` (not committed):
+the service URL, the internal secret from `.env`, and a valid and an expired login
+token from the Player stub. In the Bruno app, open `monster_service/tests/bruno`,
+choose the environment `local-component` and trust `ca.pem` in Preferences.
+CI runs the same steps in the job `component-monster`.
 
 ## Additional information
 
@@ -200,7 +200,6 @@ monster_service/
 │   ├── test_monsters.py         # Flask integration tests
 │   └── bruno/                   # Bruno API request collection
 ├── db/                          # PostgreSQL image with TLS startup
-├── docker-compose.yaml          # Docker Compose definition
 ├── Dockerfile                   # Production container image
 ├── openapi.yaml                 # OpenAPI 3.0 API description
 └── requirements.txt             # Python dependencies
@@ -446,65 +445,9 @@ manager rather than committing them to source control.
 
 ## Running with Docker Compose
 
-From this directory:
-
-```bash
-docker compose -f docker-compose.yaml up --build
-```
-
-The Compose file starts:
-
-- `monster_service`, exposed on `127.0.0.1:5002`;
-- `monster_db`, a PostgreSQL 15 instance with TLS enabled on the internal network.
-
-The container listens on port `5002` with Flask's HTTPS development server. The
-certificate and key are mounted as Docker secrets; the image does not generate
-them automatically. The Compose configuration uses the service name
-`monster_db` to connect to PostgreSQL.
-
-The Compose file expects these files to exist before startup:
-
-```text
-certs/ca.pem
-certs/server.pem
-certs/server.key
-certs/db_server.pem
-certs/db_server.key
-certs/db_password.txt
-certs/data_key.txt
-```
-
-The database password is read from `certs/db_password.txt`. Generate
-`db_server.pem` and `db_server.key` as a self-signed certificate for
-`monster_db`; the API verifies it when opening the PostgreSQL connection.
-
-To check the service after startup:
-
-```bash
-curl -k https://localhost:5002/health
-curl -k https://localhost:5002/monsters
-```
-
-The `-k` option is needed for the repository's self-signed certificate. A
-browser or frontend must either trust the configured CA certificate or use the
-gateway that terminates/proxies HTTPS.
-
-The public catalogue and image routes do not require a token. The collection
-route requires a JWT issued by the Player/Auth Service, while the
-`/internal/*` routes are for service-to-service calls only and require
-`X-Internal-Secret`. The frontend should not call the internal routes or send
-the internal secret.
-
-To build and run only this service, use the Compose file from this directory:
-
-```bash
-docker compose -f docker-compose.yaml up --build
-```
-
-Running only `docker build` followed by `docker run` is not sufficient unless
-the PostgreSQL database, HTTPS certificate/key, JWT public key, and internal
-secret are provided separately. The recommended standalone setup is therefore
-the provided Compose file.
+See [Docker Compose](#docker-compose) under Running instructions: the full game
+runs with `docker compose up` from the repository root, and the component tests
+use `compose.monster.yaml`.
 
 ## Running locally
 

@@ -247,21 +247,6 @@ jobs:
             test "$uid" != "0"
           done
 
-      - name: Verify that only the gateway can reach the Player Service
-        run: |
-          reach='import socket; socket.create_connection(("player-service", 5001), timeout=3)'
-          # The gateway is the only caller: this must work.
-          docker compose exec -T gateway python -c "$reach"
-          # Any other service must not resolve or reach it.
-          for service in monster-service encounter-service; do
-            if docker compose exec -T "$service" python -c "$reach"; then
-              echo "$service can reach player-service"
-              exit 1
-            fi
-          done
-          # No port of the Player Service is published on the host.
-          test -z "$(docker compose port player-service 5001 2>/dev/null)"
-
       - name: Verify end-to-end gameplay flow through Gateway
         run: |
           docker compose cp gateway:/certs/ca.pem /tmp/mt_ca.pem

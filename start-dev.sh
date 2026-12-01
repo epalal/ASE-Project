@@ -103,9 +103,9 @@ docker run -d --name monster-tamer-frontend -p 127.0.0.1:8080:8080 monster-tamer
 
 echo ""
 echo "All services are up and running:"
-echo "  - Frontend:    http://localhost:8080"
+echo "  - Frontend:    https://localhost:8080"
 echo "  - API Gateway: https://localhost:5005"
 echo ""
-echo "Tip: if your browser warns about the local self-signed CA certificate,"
-echo "visit https://127.0.0.1:5005/health once and accept it before playing."
-echo "To stop everything: ./.sh --stop"
+echo "Tip: both use local development certificates. If your browser warns about them,"
+echo "visit https://127.0.0.1:5005/health and https://localhost:8080 once and accept them."
+echo "To stop everything: ./start-dev.sh --stop"

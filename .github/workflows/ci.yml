@@ -210,6 +210,8 @@ jobs:
           docker compose up --build -d --wait
           docker build -t monster-tamer-frontend ./frontend_service
           docker run -d --name monster-tamer-frontend -p 127.0.0.1:8080:8080 monster-tamer-frontend
+          # The frontend makes its own HTTPS certificate when it starts; wait until it answers.
+          for i in $(seq 30); do curl -skf https://localhost:8080/health >/dev/null && break; sleep 1; done
 
       - name: Verify all containers run as non-root
         run: |
@@ -222,6 +224,7 @@ jobs:
       - name: Verify end-to-end gameplay flow through Gateway
         run: |
           docker compose cp gateway:/certs/ca.pem /tmp/mt_ca.pem
+          docker cp monster-tamer-frontend:/home/appuser/tls/server.pem /tmp/mt_frontend.pem
           python3 - <<'PY'
           import uuid, requests
 
@@ -231,7 +234,7 @@ jobs:
           pw = "SecurePass123!"
 
           assert requests.get(f"{gw}/health", verify=ca, timeout=5).status_code == 200
-          fe = requests.get("http://localhost:8080/", timeout=5)
+          fe = requests.get("https://localhost:8080/", verify="/tmp/mt_frontend.pem", timeout=5)
           assert fe.status_code == 200 and "Monster Tamer" in fe.text
 
           assert requests.get(f"{gw}/internal/players/x/monsters", verify=ca, timeout=5).status_code == 404
@@ -273,7 +276,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        folder: [encounter_service, player_service, monster_service, gateway, tls_init, monster_stub, player_stub]
+        folder: [encounter_service, player_service, monster_service, gateway, tls_init, monster_stub, player_stub, frontend_service]
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7

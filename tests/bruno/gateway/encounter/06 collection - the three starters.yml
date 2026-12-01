@@ -18,6 +18,8 @@ runtime:
         bru.setVar("monster1", String(owned[0].ownership_id));
         bru.setVar("monster2", String(owned[1].ownership_id));
         bru.setVar("monster3", String(owned[2].ownership_id));
+        // The stats before any reward, for "24 collection after the attack".
+        bru.setVar("statsBefore", JSON.stringify(owned.map((m) => [String(m.ownership_id), m.atk, m.hp])));
   assertions:
     - expression: res.status
       operator: eq

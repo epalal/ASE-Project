@@ -93,10 +93,12 @@ def test_gateway_allows_localhost_and_loopback_frontend_origins():
     app = create_app({"TESTING": True, "RATELIMIT_STORAGE_URI": "memory://"})
     client = app.test_client()
 
-    for origin in ("http://localhost:8080", "http://127.0.0.1:8080"):
+    # The frontend is served over HTTPS (frontend_service), so only its HTTPS origins are allowed.
+    for origin in ("https://localhost:8080", "https://127.0.0.1:8080"):
         res = client.get("/health", headers={"Origin": origin})
         assert res.status_code == 200
         assert res.headers["Access-Control-Allow-Origin"] == origin
 
-    other = client.get("/health", headers={"Origin": "https://evil.example"})
-    assert other.headers["Access-Control-Allow-Origin"] == "http://localhost:8080"
+    for other_origin in ("https://evil.example", "http://localhost:8080"):
+        other = client.get("/health", headers={"Origin": other_origin})
+        assert other.headers["Access-Control-Allow-Origin"] == "https://localhost:8080"

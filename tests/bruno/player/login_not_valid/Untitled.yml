@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: https://localhost:5001/login
+  url: https://localhost:5001/auth
   body:
     type: json
     data: |-

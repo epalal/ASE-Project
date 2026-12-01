@@ -5,12 +5,12 @@ info:
 
 http:
   method: POST
-  url: https://localhost:5005/login
+  url: https://localhost:5005/auth
   body:
     type: json
     data: |-
       {
-        "username": "test_Bruno",
+        "username": "test_Bruno_0",
         "password": "securepassword"
       }
   auth: inherit

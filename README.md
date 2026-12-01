@@ -13,7 +13,7 @@ Final report: https://docs.google.com/document/d/10YjBH_y9rScUEVnfK8wCnw4OUDXKQE
 # Architecture diagram
 
 
-<!-- Keep this diagram the same as the one in docs/architecture.md. docs/architecture.png is drawn from it. -->
+<!-- Keep this diagram the same as the one in docs/architecture.md, and docs/architecture.png (slide 10) showing the same content. -->
 ```mermaid
 flowchart LR
     B(["Player's browser"])

@@ -6,7 +6,7 @@ Status: written by Hatem, waiting for the team to agree.
 
 ## Overview
 
-<!-- Keep this diagram the same as the one in README.md. docs/architecture.png is drawn from it. -->
+<!-- Keep this diagram the same as the one in README.md, and docs/architecture.png (slide 10) showing the same content. -->
 ```mermaid
 flowchart LR
     B(["Player's browser"])
@@ -128,7 +128,7 @@ The player IDs stored in the Monster and Encounter databases are copied from the
 
 Whoever builds a service also builds its database: Elisa builds player-db, Elena builds monster-db and Hatem builds encounter-db. The person who writes the code is the one who knows which tables and rules it needs, and nobody has to wait for someone else's tables before starting.
 
-The tables of the three databases and how they are linked. A solid line is a foreign key inside one database; a dotted line is the same ID used by another service, through its API only. `docs/databases.png` is drawn from this diagram, for slides.
+The tables of the three databases and how they are linked. A solid line is a foreign key inside one database; a dotted line is the same ID used by another service, through its API only. `docs/databases.png` (slide 12) shows the same tables and links, for slides.
 
 ```mermaid
 ---

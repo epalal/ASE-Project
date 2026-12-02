@@ -9,8 +9,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN useradd -m -r appuser && \
-    chown -R appuser:appuser /player_service
+# The code stays owned by root: appuser can read it but not change it.
+RUN useradd -m -r appuser
+ENV PYTHONDONTWRITEBYTECODE=1
 
 USER appuser
 

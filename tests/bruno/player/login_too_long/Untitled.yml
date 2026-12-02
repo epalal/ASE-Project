@@ -1,7 +1,7 @@
 info:
-  name: login
+  name: Untitled
   type: http
-  seq: 3
+  seq: 1
 
 http:
   method: POST
@@ -10,8 +10,8 @@ http:
     type: json
     data: |-
       {
-        "username": "{{username}}",
-        "password": "securepassword"
+        "username": "test_Bruno_too_long000000000000000000000000000000000000000000000000000000000000000000",
+        "password": "securepassword_too_long000000000000000000000000000000000000000000000000000000000000000000"
       }
   auth: inherit
 
@@ -19,9 +19,7 @@ runtime:
   assertions:
     - expression: res.status
       operator: eq
-      value: "200"
-    - expression: res.body.token
-      operator: isString
+      value: "400"
 
 settings:
   encodeUrl: true

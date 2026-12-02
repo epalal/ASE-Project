@@ -11,9 +11,15 @@ http:
     data: |-
       {
         "username": "test_Bruno",
-        "password": "securepassword_too_long"
+        "password": "securepassword_too_long000000000000000000000000000000000000000000000000000000000000000000"
       }
   auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
 
 settings:
   encodeUrl: true

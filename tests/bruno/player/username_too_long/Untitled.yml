@@ -10,10 +10,16 @@ http:
     type: json
     data: |-
       {
-        "username": "test_Bruno_is_too_long_0",
+        "username": "test_Bruno_is_too_long_000000000000000000000000000000000000000000000000000000000000000000",
         "password": "securepassword"
       }
   auth: inherit
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "400"
 
 settings:
   encodeUrl: true

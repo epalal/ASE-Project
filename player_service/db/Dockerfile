@@ -1,5 +1,6 @@
 FROM postgres:17.11-alpine
 
+# gosu is not needed (the image runs as postgres) and has known vulnerabilities (Lab 9).
 RUN apk upgrade --no-cache && rm -f /usr/local/bin/gosu
 
 COPY pg_hba.conf /etc/postgresql/pg_hba.conf

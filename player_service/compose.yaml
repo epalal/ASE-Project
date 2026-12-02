@@ -2,6 +2,20 @@ x-certificate-group: &certificate-group
   group_add: ["10000"]
 
 services:
+  player-redis:
+    image: redis:7-alpine
+    user: redis
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--requirepass", "${PLAYER_REDIS_PASSWORD:?set it in .env}"]
+    environment:
+      REDISCLI_AUTH: ${PLAYER_REDIS_PASSWORD}  # used by the health check
+    networks:
+      - player-redis-net  # only the Player Service shares it
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
   player-db:
     build: ./db
     <<: *certificate-group
@@ -10,6 +24,9 @@ services:
       POSTGRES_PASSWORD: ${PLAYER_DB_ADMIN_PASSWORD:?set it in .env}
       POSTGRES_DB: player_db
       PLAYER_DB_PASSWORD: ${PLAYER_DB_PASSWORD:?set it in .env}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    networks:
+      - player-db-net  # only the Player Service shares it
     volumes:
       - player-db-certs:/certs:ro
       - player-db-data:/var/lib/postgresql/data
@@ -28,12 +45,26 @@ services:
     environment:
       DATABASE_URL: "postgresql://player_app:${PLAYER_DB_PASSWORD}@player-db:5432/player_db?sslmode=verify-full&sslrootcert=/certs/ca.pem"
       JWT_PRIVATE_KEY_PATH: /certs/jwt_private.pem
+      REDIS_HOST: player-redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${PLAYER_REDIS_PASSWORD}
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - gateway-player-net  # only the gateway shares it
+      - player-db-net
+      - player-redis-net
     volumes:
       - player-service-certs:/certs:ro
     depends_on:
       tls-init:
         condition: service_completed_successfully
       player-db:
+        condition: service_healthy
+      player-redis:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://localhost:5001/health', context=ssl.create_default_context(cafile='/certs/ca.pem'), timeout=2)"]
@@ -44,3 +75,12 @@ services:
 
 volumes:
   player-db-data:
+
+networks:
+  # Shared only by the gateway and the Player Service. Other services cannot reach it.
+  # Not "internal" so that the standalone component stack can still publish a port.
+  gateway-player-net:
+  player-db-net:
+    internal: true
+  player-redis-net:
+    internal: true

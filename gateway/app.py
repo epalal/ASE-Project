@@ -1,14 +1,14 @@
-from datetime import datetime, timezone
 import json
-import logging
 import os
 from urllib.parse import quote
 
-from flask import Blueprint, Flask, Response, current_app, jsonify, request
+from flask import Blueprint, Flask, Response, current_app, g, jsonify, request
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 import requests
 from werkzeug.exceptions import HTTPException
+
+from audit import audit
 
 gateway_bp = Blueprint("gateway", __name__)
 limiter = Limiter(key_func=get_remote_address, default_limits=[])
@@ -16,28 +16,11 @@ limiter = Limiter(key_func=get_remote_address, default_limits=[])
 MAX_BODY_BYTES = 10_000
 REQUEST_TIMEOUT = 3
 
-_audit_logger = logging.getLogger("audit")
-_audit_logger.setLevel(logging.INFO)
-
-
-def _audit(event: str, outcome: str, **facts) -> None:
-    """Write a single-line JSON audit event without secrets or unescaped newlines."""
-    record = {
-        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "event": str(event)[:64],
-        "outcome": str(outcome)[:64],
-    }
-    record.update({k: str(v)[:64] for k, v in facts.items()})
-    _audit_logger.info(json.dumps(record, ensure_ascii=True, separators=(",", ":")))
-
-
 def error(code: str, message: str, status: int = 400):
     return jsonify(error=code, message=message), status
 
-
 def _reject_json_constant(constant: str):
     raise ValueError(f"Unsupported JSON constant: {constant}")
-
 
 def require_json_body() -> dict:
     raw = request.get_data(as_text=True)
@@ -45,17 +28,27 @@ def require_json_body() -> dict:
         raise ValueError("Request body must be a JSON object")
     try:
         body = json.loads(raw, parse_constant=_reject_json_constant)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:  # Python 3.12 raises RecursionError for very deep nesting
         raise ValueError("Request body must be a valid JSON object") from exc
     if not isinstance(body, dict):
         raise ValueError("Request body must be a JSON object")
     return body
 
+def _claimed_username(body: dict) -> str:
+    """Name the caller claims to be, for the audit log only. It is NOT verified."""
+    username = body.get("username")
+    if (
+        isinstance(username, str)
+        and 1 <= len(username) <= 64
+        and username.isprintable()
+        and not any(ch.isspace() for ch in username)
+    ):
+        return username
+    return "?"
 
 def _auth_headers() -> dict:
     auth = request.headers.get("Authorization")
     return {"Authorization": auth} if auth else {}
-
 
 def _safe_path_segment(value: str) -> str | None:
     if (
@@ -65,10 +58,10 @@ def _safe_path_segment(value: str) -> str | None:
         or "/" in value
         or "\\" in value
         or ".." in value
+        or value == "."  # "this folder": /encounters/. would reach the list route
     ):
         return None
     return quote(value, safe="")
-
 
 def _downstream_failure(response: requests.Response):
     try:
@@ -78,7 +71,6 @@ def _downstream_failure(response: requests.Response):
         return jsonify(payload), response.status_code
     except ValueError:
         return error("upstream_error", "An internal service request failed", 502)
-
 
 def forward(method: str, url: str, **kwargs):
     timeout = current_app.config.get("REQUEST_TIMEOUT", REQUEST_TIMEOUT)
@@ -95,8 +87,14 @@ def forward(method: str, url: str, **kwargs):
     except (requests.RequestException, ValueError):
         return None, error("upstream_error", "An internal service request failed", 502)
 
-
-def _proxy_json(method: str, url: str, status: int = 200, with_body: bool = False, with_auth: bool = True):
+def _proxy_json(
+    method: str,
+    url: str,
+    status: int = 200,
+    with_body: bool = False,
+    with_auth: bool = True,
+    audit_username: bool = False,
+):
     kwargs = {}
     if with_auth:
         kwargs["headers"] = _auth_headers()
@@ -105,12 +103,13 @@ def _proxy_json(method: str, url: str, status: int = 200, with_body: bool = Fals
             kwargs["json"] = require_json_body()
         except ValueError as exc:
             return error("invalid_request", str(exc), 400)
+        if audit_username:
+            g.audit_user = _claimed_username(kwargs["json"])
 
     data, failure = forward(method, url, **kwargs)
     if failure is not None:
         return failure
     return jsonify(data), status
-
 
 @gateway_bp.post("/account")
 @limiter.limit("20 per minute")
@@ -121,8 +120,8 @@ def proxy_account():
         status=201,
         with_body=True,
         with_auth=False,
+        audit_username=True,
     )
-
 
 @gateway_bp.post("/login")
 @limiter.limit("20 per minute")
@@ -133,28 +132,24 @@ def proxy_login():
         status=200,
         with_body=True,
         with_auth=False,
+        audit_username=True,
     )
-
 
 @gateway_bp.get("/team")
 def proxy_get_team():
     return _proxy_json("GET", f"{current_app.config['ENCOUNTER_URL']}/team")
 
-
 @gateway_bp.put("/team")
 def proxy_put_team():
     return _proxy_json("PUT", f"{current_app.config['ENCOUNTER_URL']}/team", with_body=True)
-
 
 @gateway_bp.get("/challenges")
 def proxy_get_challenges():
     return _proxy_json("GET", f"{current_app.config['ENCOUNTER_URL']}/challenges")
 
-
 @gateway_bp.get("/encounters")
 def proxy_get_history():
     return _proxy_json("GET", f"{current_app.config['ENCOUNTER_URL']}/encounters")
-
 
 @gateway_bp.get("/encounters/<encounter_id>")
 def proxy_get_encounter(encounter_id):
@@ -162,7 +157,6 @@ def proxy_get_encounter(encounter_id):
     if safe_id is None:
         return error("invalid_request", "Invalid encounter ID", 400)
     return _proxy_json("GET", f"{current_app.config['ENCOUNTER_URL']}/encounters/{safe_id}")
-
 
 @gateway_bp.post("/encounters")
 def proxy_post_encounters():
@@ -172,7 +166,6 @@ def proxy_post_encounters():
         status=201,
         with_body=True,
     )
-
 
 @gateway_bp.post("/encounters/<encounter_id>/action")
 def proxy_post_encounter_action(encounter_id):
@@ -185,13 +178,11 @@ def proxy_post_encounter_action(encounter_id):
         with_body=True,
     )
 
-
 @gateway_bp.get("/monsters")
 @limiter.limit("30 per minute")
 def proxy_get_monsters():
     """Returns the complete catalog of the 16 monsters (US-10)."""
     return _proxy_json("GET", f"{current_app.config['MONSTER_URL']}/monsters", with_auth=False)
-
 
 @gateway_bp.get("/monsters/<int:monster_id>")
 def proxy_get_monster_details(monster_id):
@@ -201,7 +192,6 @@ def proxy_get_monster_details(monster_id):
         f"{current_app.config['MONSTER_URL']}/monsters/{monster_id}",
         with_auth=False,
     )
-
 
 @gateway_bp.get("/assets/monsters/<filename>")
 def proxy_get_monster_asset(filename):
@@ -227,18 +217,15 @@ def proxy_get_monster_asset(filename):
     except requests.RequestException:
         return error("upstream_error", "An internal service request failed", 502)
 
-
 @gateway_bp.get("/collection")
 @limiter.limit("30 per minute")
 def proxy_get_collection():
     """Returns the player's collection and performs Lazy Init on the first access (US-06, US-09)."""
     return _proxy_json("GET", f"{current_app.config['MONSTER_URL']}/collection")
 
-
 @gateway_bp.get("/health")
 def health():
     return jsonify(status="ok"), 200
-
 
 def create_app(test_config=None):
     app = Flask(__name__)
@@ -258,6 +245,10 @@ def create_app(test_config=None):
     )
     if test_config:
         app.config.update(test_config)
+    # Passwords and tokens go to these services, so they must be reached over TLS.
+    for setting in ("AUTH_URL", "MONSTER_URL", "ENCOUNTER_URL"):
+        if not app.config[setting].startswith("https://"):
+            raise RuntimeError(f"{setting} must be an https:// URL")
 
     limiter.init_app(app)
     app.register_blueprint(gateway_bp)
@@ -277,7 +268,7 @@ def create_app(test_config=None):
         response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, OPTIONS"
 
-        if request.path != "/health":
+        if request.endpoint != "gateway.health":
             status = response.status_code
             outcome = (
                 "success"
@@ -286,9 +277,10 @@ def create_app(test_config=None):
                 if status in (401, 403, 429)
                 else "failure"
             )
-            _audit(
+            audit(
                 "gateway_request",
                 outcome,
+                user=g.get("audit_user", "-"),
                 ip=request.remote_addr or "-",
                 method=request.method,
                 path=request.path,
@@ -309,7 +301,6 @@ def create_app(test_config=None):
         return error("server_error", "An unexpected error occurred", 500)
 
     return app
-
 
 if __name__ == "__main__":
     create_app().run(

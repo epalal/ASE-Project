@@ -19,6 +19,32 @@ jobs:
     name: Unit tests (${{ matrix.service }})
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg2://test_user:test_password@127.0.0.1:5432/test_db
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test_user -d test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      # The Player tests count failed logins in a real Redis (player_service/tests/conftest.py).
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 56379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     strategy:
       fail-fast: false
       matrix:
@@ -108,11 +134,25 @@ jobs:
         run: docker compose -f compose.player.yaml up --build -d --wait
 
       - name: Trust our certificate authority
-        run: docker compose -f compose.player.yaml cp player-service:/certs/ca.pem tests_player/bruno/ca.pem
+        run: docker compose -f compose.player.yaml cp player-service:/certs/ca.pem tests/bruno/ca.pem
 
       - name: Run Player Bruno tests
-        working-directory: tests_player/bruno
-        run: bru run health account login --cacert ca.pem
+        working-directory: tests/bruno
+        run: bru run player -r --cacert ca.pem  # -r: every request is in a subfolder
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # The tests that need the real stack: TLS on player-db, the player_app login,
+      # the service's certificate (pytest -m stack, see player_service/tests/conftest.py).
+      - name: Stack tests of the Player Service
+        working-directory: player_service
+        run: |
+          pip install -r requirements-dev.txt
+          set -a; . ../.env; set +a
+          PLAYER_STACK_CA="$GITHUB_WORKSPACE/tests/bruno/ca.pem" python -m pytest -m stack -q
 
       - name: Show logs on failure
         if: failure()
@@ -188,6 +228,11 @@ jobs:
       - name: Install requests
         run: pip install requests==2.33.0
 
+      - name: Check all four OpenAPIs
+        run: |
+            pip install openapi-spec-validator==0.9.0
+            openapi-spec-validator gateway/openapi.yaml player_service/openapi.yaml monster_service/openapi.yaml encounter_service/openapi.yaml
+
       - name: Make throwaway secrets for this run
         run: |
           grep -E '^[A-Z_]+=' .env.example | cut -d= -f1 | while read -r name; do
@@ -210,6 +255,32 @@ jobs:
             test "$uid" != "0"
           done
 
+      # Player threat model row 18: the Player Service is only on networks it shares with
+      # the gateway and its own database and Redis, and it publishes no port.
+      - name: Verify that only the gateway can reach the Player Service
+        run: |
+          probe='import ssl, urllib.request; urllib.request.urlopen("https://player-service:5001/health", context=ssl.create_default_context(cafile="/certs/ca.pem"), timeout=3)'
+          docker compose exec -T gateway python -c "$probe"
+          for other in monster-service encounter-service; do
+            if docker compose exec -T "$other" python -c "$probe" 2>/dev/null; then
+              echo "$other can reach the Player Service"; exit 1
+            fi
+          done
+          test -z "$(docker port "$(docker compose ps -q player-service)")"  # no published port
+
+      # Gateway and Player threat models: a process that is taken over cannot change the
+      # code, write to the filesystem, use Linux capabilities or gain privileges.
+      - name: Verify the gateway and Player Service containers are locked down
+        run: |
+          for svc in gateway:/gateway/app.py player-service:/player_service/app.py; do
+            name=${svc%%:*}; code=${svc#*:}; c=$(docker compose ps -q "$name")
+            test "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$c")" = true
+            docker inspect -f '{{.HostConfig.CapDrop}}' "$c" | grep -q ALL
+            docker inspect -f '{{.HostConfig.SecurityOpt}}' "$c" | grep -q no-new-privileges
+            docker compose exec -T "$name" sh -c "test ! -w $code"
+            echo "$name is locked down"
+          done
+
       - name: Verify end-to-end gameplay flow through Gateway
         run: |
           docker compose cp gateway:/certs/ca.pem /tmp/mt_ca.pem
@@ -223,6 +294,11 @@ jobs:
           pw = "SecurePass123!"
 
           assert requests.get(f"{gw}/health", verify=ca, timeout=5).status_code == 200
+          try:  # without our certificate authority, the gateway is not trusted
+              requests.get(f"{gw}/health", timeout=5)
+              raise AssertionError("the gateway was trusted without our CA")
+          except requests.exceptions.SSLError:
+              pass
           fe = requests.get("https://localhost:8080/", verify="/tmp/mt_frontend.pem", timeout=5)
           assert fe.status_code == 200 and "Monster Tamer" in fe.text
 
@@ -247,6 +323,23 @@ jobs:
           assert act.status_code == 200 and act.json()["status"] == "closed"
           assert requests.get(f"{gw}/encounters", headers=hdrs, verify=ca, timeout=5).json()["encounters"][0]["id"] == eid
           PY
+
+      # Integration tests with Bruno through the gateway (tests/bruno/gateway); every
+      # request is in a subfolder, so the Bruno CLI needs -r.
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install the Bruno CLI
+        run: npm install -g @usebruno/cli@4.3.0
+
+      - name: Trust our certificate authority
+        run: docker compose cp gateway:/certs/ca.pem tests/bruno/ca.pem
+
+      - name: Gateway Bruno tests
+        working-directory: tests/bruno
+        run: bru run gateway -r --env integration --cacert ca.pem
 
       - name: Show logs on failure
         if: failure()

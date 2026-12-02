@@ -1,5 +1,6 @@
 FROM python:3.12-slim
 
+# The newest security fixes of the base image (Lab 9: no high or critical vulnerabilities).
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /gateway
@@ -9,10 +10,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-RUN useradd -m -r appuser && \
-    chown -R appuser:appuser /gateway
-
+# The code stays owned by root: appuser can read it but not change it.
+RUN useradd -m -r appuser
 USER appuser
+ENV PYTHONDONTWRITEBYTECODE=1
 
 EXPOSE 5005
 

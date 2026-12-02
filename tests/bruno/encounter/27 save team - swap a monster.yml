@@ -1,0 +1,31 @@
+info:
+  name: save team - swap a monster
+  type: http
+  seq: 27
+
+http:
+  method: PUT
+  url: "{{encounterUrl}}/team"
+  body:
+    type: json
+    data: |-
+      {"monster_ids": ["101", "105", "115"]}
+  auth:
+    type: bearer
+    token: "{{tokenA}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // US-15: saving again replaces the team of "09" (101, 105, 109); 109 is swapped for 115.
+        test("the answer is the new team", function () {
+          expect(res.body.monster_ids).to.eql(["101", "105", "115"]);
+        });
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true

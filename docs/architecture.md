@@ -4,7 +4,7 @@ The architecture for the second delivery, with the reason for each choice. It up
 
 ## Overview
 
-<!-- Keep this diagram the same as the one in README.md, and docs/architecture.png (slide 10) showing the same content. -->
+<!-- Keep docs/architecture.png (shown in README.md and on slide 10) showing the same content as this diagram. -->
 ```mermaid
 flowchart LR
     B(["Player's browser"])
@@ -17,6 +17,7 @@ flowchart LR
         TI["tls-init · one-shot container<br/>certificates and keys<br/>for every backend container"]
         GW["API Gateway · Python, Flask<br/>only public entry point<br/>rate limits · audit log"]
         RL[("rate-limit-store<br/>Redis, internal network")]
+        PR[("player-redis<br/>failed logins, internal network")]
 
         subgraph SV["Services"]
             PS["Player Service<br/>accounts · login<br/>signs the JWT"]
@@ -39,12 +40,13 @@ flowchart LR
     GW -- HTTPS --> ES
     ES -- "HTTPS /internal<br/>owned monsters · rewards" --> MS
     PS -- TLS --> PDB
+    PS --- PR
     MS -- TLS --> MDB
     ES -- TLS --> EDB
     TI -.-> GW
 ```
 
-`docker compose up` starts the backend. Only the gateway is published to the host, on `127.0.0.1:5005`. The three services and the three databases can only be reached inside the Docker network, and the rate-limit store only from the gateway, on a network of their own. tls-init runs once at each start: it makes whatever is missing (our development certificate authority, a certificate for each service and database, the login-token key pair and the data keys) and stops.
+`docker compose up` starts the backend. Only the gateway is published to the host, on `127.0.0.1:5005`. The three services and the three databases can only be reached inside the Docker network, and the rate-limit store only from the gateway, on a network of their own. In the same way, only the Player Service reaches player-redis, the Redis that counts failed logins for the lockout (5 wrong passwords lock a username for 60 seconds). tls-init runs once at each start: it makes whatever is missing (our development certificate authority, a certificate for each service and database, the login-token key pair and the data keys) and stops.
 
 The frontend is a separate container, started on its own (README, step 3) and outside the backend network, on `127.0.0.1:8080`. It only serves the game files over HTTPS, with a self-signed certificate it makes when it first starts. The game then runs in the browser and calls only the gateway.
 
@@ -54,7 +56,7 @@ The frontend is a separate container, started on its own (README, step 3) and ou
 |---|---|---|
 | Frontend | The game files (Godot web export), served over HTTPS | Nobody: the game in the browser calls the gateway |
 | API Gateway | Routing of public URLs to services | Player, Monster, Encounter |
-| Player Service | Accounts and credentials; signs JWTs | Nobody |
+| Player Service | Accounts and credentials; signs JWTs; failed-login counts (player-redis) | Nobody |
 | Monster Service | Monster catalogue, owned monsters with their own ATK/HP, applied rewards | Nobody |
 | Encounter Service | Current team, challenges, encounter resolution, encounter history | Monster (its `/internal` calls, plus the public catalogue: `GET /monsters` once, to make the challenges, and `GET /monsters/{id}` for a wild monster's base stats) |
 

@@ -1,3 +1,8 @@
+# Kept intentionally unmodified to match production-like Gateway rate limits
+# (20/min per IP on /account and /login; 30/min on /monsters and /collection).
+# Under higher single-host load, 429 responses (and cascading 401s when
+# on_start() fails to obtain a token) confirm that rate limiting protects
+# auth endpoints; use low user counts / spawn rates for baseline latency runs.
 from locust import HttpUser, task, between
 import uuid
 import urllib3

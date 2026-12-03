@@ -38,7 +38,7 @@ ROSTER = {
     13: ("Duskpaka", "Dark", 3, 5), 14: ("Colt", "Dark", 6, 3),
     15: ("Budbug", "Dark", 2, 3), 16: ("Leaflark", "Dark", 4, 3),
 }  # fmt: skip
-STARTERS = [1, 5, 9, 15]  # Elena's starter monsters: Sproutpaw, Drifin, Emberbun, Budbug
+STARTERS = [1, 5, 9]  # Elena's starter monsters: Sproutpaw, Drifin, Emberbun
 STRONG_PLAYERS = {"stub-strong", "stub-refuse"}
 STRONG_STAT = 100  # three monsters at 100 beat any challenge with a win chance of exactly 1.0
 

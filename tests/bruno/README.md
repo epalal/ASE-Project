@@ -101,7 +101,7 @@ The Monster stub chooses its answer from the player ID in the token:
 | `stub-500` | answers 500 |
 | `stub-slow` | answers after 5 seconds, after the Encounter Service has given up (3 seconds) |
 
-Any other player owns the four starters, with the IDs `101`, `105`, `109` and `115`.
+Any other player owns the three starters, with the IDs `101`, `105` and `109`.
 
 The Player stub's `POST /__tokens` also accepts `"expired": true`: the tokens it gives
 back have already expired, for the expired-token test.

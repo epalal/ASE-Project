@@ -1,0 +1,443 @@
+# Universal CI pipeline for the entire Monster Tamers project:
+#   - unit:       pytest suites for every Python service and the API Gateway
+#   - component:  Bruno component suites for Encounter, Player, and Monster services
+#   - integration: full root backend stack + standalone non-root frontend E2E check
+#   - security:   Bandit (SAST) + pip-audit (dependency vulnerabilities)
+#   - images:     Trivy image vulnerability scan + Dockerfile config scan
+#   - secrets:    Trivy repository secret scan
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Unit tests (${{ matrix.service }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg2://test_user:test_password@127.0.0.1:5432/test_db
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test_user -d test_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      # The Player tests count failed logins in a real Redis (player_service/tests/conftest.py).
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 56379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [encounter_service, monster_service, player_service, gateway]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the dependencies
+        working-directory: ${{ matrix.service }}
+        run: pip install -r requirements-dev.txt
+
+      - name: Unit tests
+        working-directory: ${{ matrix.service }}
+        run: python -m pytest -q
+
+  component-encounter:
+    name: Component tests (encounter)
+    needs: unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install the Bruno CLI
+        run: npm install -g @usebruno/cli@4.3.0
+
+      - name: Make throwaway secrets for this run
+        run: |
+          grep -E '^[A-Z_]+=' .env.example | cut -d= -f1 | while read -r name; do
+            echo "$name=$(openssl rand -hex 16)"
+          done > .env
+
+      - name: Start Encounter component stack
+        run: docker compose -f compose.encounter.yaml up --build -d --wait
+
+      - name: Trust our certificate authority
+        run: docker compose -f compose.encounter.yaml cp encounter-service:/certs/ca.pem tests/bruno/ca.pem
+
+      - name: Run Encounter Bruno tests
+        working-directory: tests/bruno
+        run: bru run encounter encounter-stub encounter-security --env encounter-component --cacert ca.pem
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f compose.encounter.yaml logs
+
+      - name: Stop Encounter component stack
+        if: always()
+        run: docker compose -f compose.encounter.yaml down -v
+
+  component-player:
+    name: Component tests (player)
+    needs: unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install the Bruno CLI
+        run: npm install -g @usebruno/cli@4.3.0
+
+      - name: Make throwaway secrets for this run
+        run: |
+          grep -E '^[A-Z_]+=' .env.example | cut -d= -f1 | while read -r name; do
+            echo "$name=$(openssl rand -hex 16)"
+          done > .env
+
+      - name: Start Player component stack
+        run: docker compose -f compose.player.yaml up --build -d --wait
+
+      - name: Trust our certificate authority
+        run: docker compose -f compose.player.yaml cp player-service:/certs/ca.pem tests/bruno/ca.pem
+
+      - name: Run Player Bruno tests
+        working-directory: tests/bruno
+        run: bru run player -r --cacert ca.pem  # -r: every request is in a subfolder
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # The tests that need the real stack: TLS on player-db, the player_app login,
+      # the service's certificate (pytest -m stack, see player_service/tests/conftest.py).
+      - name: Stack tests of the Player Service
+        working-directory: player_service
+        run: |
+          pip install -r requirements-dev.txt
+          set -a; . ../.env; set +a
+          PLAYER_STACK_CA="$GITHUB_WORKSPACE/tests/bruno/ca.pem" python -m pytest -m stack -q
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f compose.player.yaml logs
+
+      - name: Stop Player component stack
+        if: always()
+        run: docker compose -f compose.player.yaml down -v
+
+  # The real Monster Service with its TLS database and the tls-init certificates,
+  # exactly as in the full stack (compose.monster.yaml); the Player stub signs the tokens.
+  component-monster:
+    name: Component tests (monster)
+    needs: unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install the Bruno CLI
+        run: npm install -g @usebruno/cli@4.3.0
+
+      # Every value in .env.example gets a new random value, used only by this run.
+      - name: Make throwaway secrets for this run
+        run: |
+          grep -E '^[A-Z_]+=' .env.example | cut -d= -f1 | while read -r name; do
+            echo "$name=$(openssl rand -hex 16)"
+          done > .env
+
+      - name: Start the Monster Service with its database and the Player stub
+        run: docker compose -f compose.monster.yaml up --build -d --wait
+
+      - name: Trust our certificate authority
+        run: docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem monster_service/tests/bruno/ca.pem
+
+      # The service URL, the internal secret from .env, and a valid and an expired
+      # token from the Player stub.
+      - name: Write the Bruno environment
+        run: python3 monster_service/tests/bruno/make_environment.py
+
+      - name: Monster Bruno tests
+        working-directory: monster_service/tests/bruno
+        run: bru run --env local-component --cacert ca.pem
+
+      - name: Show the logs
+        if: failure()
+        run: docker compose -f compose.monster.yaml logs
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose -f compose.monster.yaml down -v
+
+  integration:
+    name: Full-stack integration (Gateway + Standalone Frontend)
+    needs: unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install requests
+        run: pip install requests==2.33.0
+
+      - name: Check all four OpenAPIs
+        run: |
+            pip install openapi-spec-validator==0.9.0
+            openapi-spec-validator gateway/openapi.yaml player_service/openapi.yaml monster_service/openapi.yaml encounter_service/openapi.yaml
+
+      - name: Make throwaway secrets for this run
+        run: |
+          grep -E '^[A-Z_]+=' .env.example | cut -d= -f1 | while read -r name; do
+            echo "$name=$(openssl rand -hex 16)"
+          done > .env
+
+      - name: Start full backend stack and standalone frontend
+        run: |
+          docker compose up --build -d --wait
+          docker build -t monster-tamer-frontend ./frontend_service
+          docker run -d --name monster-tamer-frontend -p 127.0.0.1:8080:8080 monster-tamer-frontend
+          # The frontend makes its own HTTPS certificate when it starts; wait until it answers.
+          for i in $(seq 30); do curl -skf https://localhost:8080/health >/dev/null && break; sleep 1; done
+
+      - name: Verify all containers run as non-root
+        run: |
+          for c in $(docker compose ps -q) $(docker ps -q --filter "name=monster-tamer-frontend"); do
+            uid=$(docker exec "$c" id -u)
+            echo "container=$c uid=$uid"
+            test "$uid" != "0"
+          done
+
+      # Player threat model row 18: the Player Service is only on networks it shares with
+      # the gateway and its own database and Redis, and it publishes no port.
+      - name: Verify that only the gateway can reach the Player Service
+        run: |
+          probe='import ssl, urllib.request; urllib.request.urlopen("https://player-service:5001/health", context=ssl.create_default_context(cafile="/certs/ca.pem"), timeout=3)'
+          docker compose exec -T gateway python -c "$probe"
+          for other in monster-service encounter-service; do
+            if docker compose exec -T "$other" python -c "$probe" 2>/dev/null; then
+              echo "$other can reach the Player Service"; exit 1
+            fi
+          done
+          test -z "$(docker port "$(docker compose ps -q player-service)")"  # no published port
+
+      # Gateway and Player threat models: a process that is taken over cannot change the
+      # code, write to the filesystem, use Linux capabilities or gain privileges.
+      - name: Verify the gateway and Player Service containers are locked down
+        run: |
+          for svc in gateway:/gateway/app.py player-service:/player_service/app.py; do
+            name=${svc%%:*}; code=${svc#*:}; c=$(docker compose ps -q "$name")
+            test "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$c")" = true
+            docker inspect -f '{{.HostConfig.CapDrop}}' "$c" | grep -q ALL
+            docker inspect -f '{{.HostConfig.SecurityOpt}}' "$c" | grep -q no-new-privileges
+            docker compose exec -T "$name" sh -c "test ! -w $code"
+            echo "$name is locked down"
+          done
+
+      - name: Verify end-to-end gameplay flow through Gateway
+        run: |
+          docker compose cp gateway:/certs/ca.pem /tmp/mt_ca.pem
+          docker cp monster-tamer-frontend:/home/appuser/tls/server.pem /tmp/mt_frontend.pem
+          python3 - <<'PY'
+          import uuid, requests
+
+          ca = "/tmp/mt_ca.pem"
+          gw = "https://localhost:5005"
+          uname = "ci_" + uuid.uuid4().hex[:8]
+          pw = "SecurePass123!"
+
+          assert requests.get(f"{gw}/health", verify=ca, timeout=5).status_code == 200
+          try:  # without our certificate authority, the gateway is not trusted
+              requests.get(f"{gw}/health", timeout=5)
+              raise AssertionError("the gateway was trusted without our CA")
+          except requests.exceptions.SSLError:
+              pass
+          fe = requests.get("https://localhost:8080/", verify="/tmp/mt_frontend.pem", timeout=5)
+          assert fe.status_code == 200 and "Monster Tamer" in fe.text
+
+          assert requests.get(f"{gw}/internal/players/x/monsters", verify=ca, timeout=5).status_code == 404
+          assert requests.post(f"{gw}/internal/rewards", json={}, verify=ca, timeout=5).status_code == 404
+
+          assert requests.post(f"{gw}/account", json={"username": uname, "password": pw}, verify=ca, timeout=5).status_code == 201
+          tok = requests.post(f"{gw}/login", json={"username": uname, "password": pw}, verify=ca, timeout=5).json()["token"]
+          hdrs = {"Authorization": f"Bearer {tok}"}
+
+          cat = requests.get(f"{gw}/monsters", verify=ca, timeout=5)
+          assert cat.status_code == 200 and len(cat.json()) == 16
+          img = requests.get(f"{gw}" + cat.json()[0]["image_url"], verify=ca, timeout=5)
+          assert img.status_code == 200 and img.headers["Content-Type"] == "image/jpeg"
+
+          col = requests.get(f"{gw}/collection", headers=hdrs, verify=ca, timeout=5).json()["collection"]
+          ids = [str(m["ownership_id"]) for m in col]
+          assert requests.put(f"{gw}/team", json={"monster_ids": ids}, headers=hdrs, verify=ca, timeout=5).status_code == 200
+
+          eid = requests.post(f"{gw}/encounters", json={"challenge_id": 15}, headers=hdrs, verify=ca, timeout=5).json()["id"]
+          act = requests.post(f"{gw}/encounters/{eid}/action", json={"action": "attack"}, headers=hdrs, verify=ca, timeout=5)
+          assert act.status_code == 200 and act.json()["status"] == "closed"
+          assert requests.get(f"{gw}/encounters", headers=hdrs, verify=ca, timeout=5).json()["encounters"][0]["id"] == eid
+          PY
+
+      # Integration tests with Bruno through the gateway (tests/bruno/gateway); every
+      # request is in a subfolder, so the Bruno CLI needs -r.
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install the Bruno CLI
+        run: npm install -g @usebruno/cli@4.3.0
+
+      - name: Trust our certificate authority
+        run: docker compose cp gateway:/certs/ca.pem tests/bruno/ca.pem
+
+      - name: Gateway Bruno tests
+        working-directory: tests/bruno
+        run: bru run gateway -r --env integration --cacert ca.pem
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop stack and standalone frontend
+        if: always()
+        run: |
+          docker rm -f monster-tamer-frontend || true
+          docker compose down -v
+
+  security:
+    name: Code and libraries (${{ matrix.folder }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: [encounter_service, player_service, monster_service, gateway, tls_init, monster_stub, player_stub, frontend_service]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install Bandit and pip-audit
+        run: pip install bandit==1.8.3 pip-audit==2.9.0
+
+      - name: Bandit (a medium or high finding fails the job)
+        run: bandit -r ${{ matrix.folder }} -x ./${{ matrix.folder }}/tests --severity-level medium
+
+      - name: pip-audit (a library with a known vulnerability fails the job)
+        run: |
+          for file in ${{ matrix.folder }}/requirements*.txt; do
+            pip-audit -r "$file"
+          done
+
+  images:
+    name: Image (${{ matrix.folder }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        folder:
+          - encounter_service
+          - encounter_service/db
+          - player_service
+          - player_service/db
+          - monster_service
+          - monster_service/db
+          - gateway
+          - frontend_service
+          - tls_init
+          - monster_stub
+          - player_stub
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Build the image on the newest base image
+        run: docker build --pull -t ci-image ./${{ matrix.folder }}
+
+      - name: Vulnerabilities in the image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ci-image
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+          version: v0.76.1
+
+      - name: Misconfigurations in the Dockerfile
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: config
+          scan-ref: ${{ matrix.folder }}
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          version: v0.76.1
+
+  secrets:
+    name: Committed secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Secret scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret
+          secret-config: trivy-secret.yaml
+          exit-code: "1"
+          version: v0.76.1

@@ -1,17 +1,16 @@
 # Monster Tamers
 
 # Group ETHE
-Elisa	Angelinelli - e.angelinelli@studenti.unipi.it
-Tancredi	Cappello - t.cappello@studenti.unipi.it
-Hatem Magdy Mohamed Ahmed	Elashmawy h.elashmawy@studenti.unipi.it
-Elena	Palandri - e.palandri1@studenti.unipi.it
+- Elisa Angelinelli — `e.angelinelli@studenti.unipi.it`
+- Tancredi Cappello — `t.cappello@studenti.unipi.it`
+- Hatem Magdy Mohamed Ahmed Elashmawy — `h.elashmawy@studenti.unipi.it`
+- Elena Palandri — `e.palandri1@studenti.unipi.it`
 
-Monster Tamers is a web game built as microservices for the Advanced Software Engineering course. Players collect monsters, build a team of three and take on challenges against wild monsters: in each encounter they attack, try to capture the wild monster or escape.
+Monster Tamers is a microservices web game built for the Advanced Software Engineering (Lab) course. Players register and log in, collect monsters, assemble a team of three, and face challenges against wild monsters where they can attack, try to capture, or escape.
 
-Final report: https://docs.google.com/document/d/10YjBH_y9rScUEVnfK8wCnw4OUDXKQEFp2CdtwUJVclc/edit?tab=ta0#heading=h.bcayrqpijqqe
+---
 
-# Architecture diagram
-
+## Architecture Diagram
 
 <!-- Keep this diagram the same as the one in docs/architecture.md, and docs/architecture.png (slide 10) showing the same content. -->
 ```mermaid
@@ -53,46 +52,51 @@ flowchart LR
     TI -.-> GW
 ```
 
-The same diagram as an image, for slides and printing: [docs/architecture.png](docs/architecture.png). More detail, with the reason for each choice, is in [docs/architecture.md](docs/architecture.md).
+The diagram image is available at [docs/architecture.png](docs/architecture.png), the database ownership diagram at [docs/databases.png](docs/databases.png), and the full design rationale in [docs/architecture.md](docs/architecture.md).
 
-## OpenAPI specifications
+---
 
-The project exposes an OpenAPI 3.0 specification for each HTTP-facing
-service:
+## OpenAPI Specifications
 
-- [Gateway API](gateway/openapi.yaml)
-- [Player Service API](player_service/openapi.yaml)
-- [Monster Service API](monster_service/openapi.yaml)
-- [Encounter Service API](encounter_service/openapi.yaml)
+Every HTTP service exposes an OpenAPI specification (originals in service folders, copies in `docs/openapi/`):
 
-These specifications describe the public routes, request and response
-schemas, authentication requirements, and internal service-to-service
-operations. They can be imported into Swagger UI, Postman, Bruno, or another
-OpenAPI-compatible tool.
+- [Gateway API](gateway/openapi.yaml) ([copy in docs/](docs/openapi/gateway.openapi.yaml))
+- [Player Service API](player_service/openapi.yaml) ([copy in docs/](docs/openapi/player_service.openapi.yaml))
+- [Monster Service API](monster_service/openapi.yaml) ([copy in docs/](docs/openapi/monster_service.openapi.yaml))
+- [Encounter Service API](encounter_service/openapi.yaml) ([copy in docs/](docs/openapi/encounter_service.openapi.yaml))
 
-## Implementation status
+---
 
-Implemented:
+## Implementation Status
 
-- Player Service registration, login, RS256 JWT issuance, and PostgreSQL persistence (`player-db`);
-- Monster Service catalogue, player collections, image assets, and idempotent rewards (`monster-db`);
-- Encounter Service teams, challenges, encounter resolution, history, and reward delivery (`encounter-db`);
-- API Gateway as the single public HTTPS entry point with rate limiting and `/assets/monsters/` proxying;
-- Mutual/CA-verified HTTPS certificates (`tls-init`) and TLS-enforced PostgreSQL databases;
-- Non-root standalone frontend container communicating exclusively with the API Gateway;
-- Unit, component, security, and Bruno API tests for all implemented flows.
+- **Player Service:** registration, login with per-account Redis brute-force lockout (5 attempts / 60s), bcrypt password hashing, RS256 JWT issuance (15-minute TTL), least-privilege PostgreSQL role (`player-db`).
+- **Monster Service:** 16-monster catalogue seeded on startup, lazy initialization of 3 starter monsters (`Sproutpaw`, `Drifin`, `Emberbun`), artwork serving, HMAC-indexed + Fernet-encrypted `player_id` at rest, idempotent `/internal/rewards` (`monster-db`).
+- **Encounter Service:** team management (`GET`/`PUT /team`), 16 challenges, server-side encounter resolution (`attack`/`capture`/`escape`), 30s background retry for pending rewards, Fernet-encrypted snapshots at rest (`encounter-db`), per-player rate limit (`10/min` on `POST /encounters`).
+- **API Gateway:** single public HTTPS entry point (`https://localhost:5005`), Redis-backed per-IP rate limiting (`20/min` on `/account` and `/login`, `30/min` on `/monsters` and `/collection`), JSON & path hardening, audit logging.
+- **Standalone Frontend:** non-root Flask container serving the Godot web export over HTTPS outside the backend Compose network, communicating exclusively with the Gateway.
+- **Security & Testing:** `tls-init` CA/certificates/keys, TLS-enforced PostgreSQL (`sslmode=verify-full`), non-root containers (`read_only` + `cap_drop: ALL` on gateway & player-service), `pytest` suites, Bruno component & integration suites, Locust load test, and GitHub Actions CI.
+
+---
 
 ## Get Started
 
 ### Prerequisites
 
-- Docker Desktop with Docker Compose v2 (no local Python or Node.js installation is required to run the containers).
-- Python 3.12+ (only to run Python unit tests locally).
-- Bruno 4.3 app or `@usebruno/cli@4.3.0` (only to run the Bruno API collections locally).
+- **Docker Desktop / Docker Engine** with **Docker Compose v2** (no local Python or Node.js installation is required to run the containerized stack).
+- **Python 3.12** (to run `pytest` unit/stack tests, `locust`, `bandit`, or `pip-audit` locally; dependencies are pinned in each service's `requirements.txt` and `requirements-dev.txt`).
+- **Bruno `4.3`** desktop app or **`@usebruno/cli@4.3.0`** (requires **Node.js 22**) to run Bruno API collections locally.
+- Optional security scanners: **`trivy`** (`v0.76.1` in CI) and **`docker scout`**.
+
+### Initial Data & Certificates
+
+- **Secrets:** No secrets or private keys are committed. You create `.env` from `.env.example` before starting the backend.
+- **Backend TLS & Keys:** At every `docker compose up`, the one-shot `tls-init` container generates any missing development CA (`ca.pem`), per-service/per-DB TLS certificates, the RS256 JWT key pair (`jwt_private.pem` only in `player-service`), and the Fernet `data.key` files (`monster-service`, `encounter-service`). Existing certificates and keys are preserved across restarts until `docker compose down -v`.
+- **Frontend TLS:** The standalone frontend container generates its own self-signed certificate inside the container on first startup.
+- **Initial Game Data:** `monster_service` automatically seeds the 16-monster catalogue on first startup; `encounter_service` automatically populates the 16 challenges from `GET /monsters`.
 
 ### Quick Start Shortcut (Development Only)
 
-> **Disclaimer:** This shortcut does not respect production security principles. For the sake of simplicity and velocity in local development, it automatically generates local `.env` secrets on the host, starts the backend stack, and builds and runs the standalone frontend container.
+> **Disclaimer:** This shortcut does not respect production security principles. For local development convenience, it automatically generates `.env` secrets, starts the backend stack, and builds and runs the standalone frontend container.
 
 From the repository root:
 
@@ -107,7 +111,7 @@ chmod +x start-dev.sh
 ./start-dev.sh
 ```
 
-To stop the shortcut stack (`-ResetVolumes` / `--reset` also removes persisted data and certificates):
+To stop (add `-ResetVolumes` / `--reset` to also delete persisted DB volumes and certificates):
 
 ```powershell
 .\start-dev.ps1 -Stop
@@ -117,201 +121,305 @@ To stop the shortcut stack (`-ResetVolumes` / `--reset` also removes persisted d
 ./start-dev.sh --stop
 ```
 
-### 1. Configure environment secrets
+### 1. Configure Environment Secrets (Manual Setup)
 
-Passwords and internal secrets are never committed. From the repository root, create `.env` from the template:
+From the repository root, create `.env` from `.env.example`:
 
 ```powershell
-# PowerShell
 Copy-Item .env.example .env
 ```
 
 ```bash
-# Linux/macOS
 cp .env.example .env
 ```
 
-Open `.env` and replace every `change-me` placeholder (`PLAYER_DB_ADMIN_PASSWORD`, `PLAYER_DB_PASSWORD`, `MONSTER_DB_ADMIN_PASSWORD`, `MONSTER_DB_PASSWORD`, `ENCOUNTER_DB_ADMIN_PASSWORD`, `ENCOUNTER_DB_PASSWORD`, `INTERNAL_SERVICE_SECRET`). Use only letters, digits, `-`, and `_` (database passwords are embedded in connection URLs).
+Open `.env` and replace every `change-me` placeholder (`PLAYER_DB_ADMIN_PASSWORD`, `PLAYER_DB_PASSWORD`, `PLAYER_REDIS_PASSWORD`, `MONSTER_DB_ADMIN_PASSWORD`, `MONSTER_DB_PASSWORD`, `ENCOUNTER_DB_ADMIN_PASSWORD`, `ENCOUNTER_DB_PASSWORD`, `INTERNAL_SERVICE_SECRET`). Use only letters, digits, `-`, and `_` (database passwords are embedded in connection URLs).
 
-### 2. Build and run the backend stack
+### 2. Build and Run the Backend Stack
 
-Run from the repository root (if your terminal is inside a service subfolder, run `Set-Location ..` or `cd ..` first so Docker Compose picks up the root `docker-compose.yaml` and `.env`):
+From the repository root:
 
-```powershell
+```bash
 docker compose up --build -d --wait
 docker compose ps
 ```
 
-Wait until all services report `running` or `healthy`:
+All services should report `running` or `healthy`:
 
 | Component | URL | Visibility |
 |---|---|---|
-| API Gateway | `https://localhost:5005` | Public entry point |
-| Player Service | `https://player-service:5001` | Internal Docker network only |
-| Monster Service | `https://monster-service:5002` | Internal Docker network only |
-| Encounter Service | `https://encounter-service:5003` | Internal Docker network only |
+| API Gateway | `https://localhost:5005` (or `https://127.0.0.1:5005`) | Public entry point |
+| Player Service | `https://player-service:5001` | Internal Docker network (`gateway-player-net`) |
+| Monster Service | `https://monster-service:5002` | Internal Docker network (`default`) |
+| Encounter Service | `https://encounter-service:5003` | Internal Docker network (`default`) |
 
-To stop the backend while keeping database volumes and generated certificates:
+Verify the gateway health check using the generated CA certificate:
 
-```powershell
+```bash
+docker compose cp gateway:/certs/ca.pem /tmp/mt_ca.pem
+curl --cacert /tmp/mt_ca.pem https://localhost:5005/health
+```
+
+To stop the backend while keeping database volumes and certificates:
+
+```bash
 docker compose down
 ```
 
-To stop it and delete all persisted data and certificates:
+To stop and delete all persisted volumes and certificates:
 
-```powershell
+```bash
 docker compose down -v
 ```
 
-### 3. Build and run the standalone frontend container
+### 3. Build and Run the Standalone Frontend Container
 
-The frontend runs in a separate, non-root Docker container outside the backend Compose network and communicates exclusively with the API Gateway on `https://localhost:5005`. It serves the game over HTTPS with a self-signed certificate that it creates inside the container the first time it starts, so no certificate or key is in the image or the repository:
+The frontend runs as a separate, non-root container outside the backend Compose network and communicates exclusively with the API Gateway (`https://127.0.0.1:5005` / `https://localhost:5005`):
 
-```powershell
+```bash
 docker build -t monster-tamer-frontend ./frontend_service
 docker run -d --name monster-tamer-frontend -p 127.0.0.1:8080:8080 monster-tamer-frontend
 ```
 
-Both certificates are for local development only, so the browser asks you to accept them once. First open `https://127.0.0.1:5005/health` and accept the gateway's certificate (made by `tls-init`), then open `https://localhost:8080` and accept the frontend's certificate.
+Verify the frontend is serving over HTTPS:
+
+```bash
+curl -sk https://localhost:8080/health
+```
+
+In your browser:
+1. Open `https://127.0.0.1:5005/health` first and accept the local development CA certificate warning.
+2. Open `https://localhost:8080` and accept the frontend's self-signed certificate warning.
 
 To stop and remove the frontend container:
 
-```powershell
+```bash
 docker rm -f monster-tamer-frontend
 ```
 
-### Run the Encounter component stack
+---
 
-For a complete runnable Encounter workflow, use the component Compose file. It
-starts the real Encounter Service and database plus Monster and Player stubs:
+## Testing Instructions
 
-```powershell
-docker compose -f compose.encounter.yaml up --build -d --wait
-docker compose -f compose.encounter.yaml ps
-```
+### 1. Python Unit & Stack Tests (`pytest`)
 
-The Encounter API is available at `https://localhost:5003`; `GET /health`
-does not require authentication. To stop the component stack:
-
-```powershell
-docker compose -f compose.encounter.yaml down
-```
-
-Add `-v` to the last command to also delete its databases, certificates, and
-other volumes. See the [Bruno API test instructions](tests/bruno/README.md)
-for the component-stack test workflow.
-
-## Testing instructions
-
-### Unit tests
-
-Run the unit tests for each service:
-
-```powershell
-# Player Service
-cd player_service
-python -m pytest -q
-cd ..
-
-# Monster Service
-.\.venv\Scripts\python.exe -m pytest monster_service\tests -q
-
-# Gateway
-.\.venv\Scripts\python.exe -m pytest gateway\tests -q
-
-# Encounter Service
-cd encounter_service
-python -m pytest -q
-cd ..
-```
-
-### Bruno API tests
-
-Follow [tests/bruno/README.md](tests/bruno/README.md) to start the component
-stack, configure Bruno's custom CA certificate, and run the collections.
-With the Bruno CLI installed:
+Each service has its own `requirements-dev.txt` with pinned versions. From the repository root:
 
 ```bash
-cd tests/bruno
-bru run encounter encounter-stub encounter-security \
-  --env encounter-component --cacert ca.pem
+# Encounter Service
+cd encounter_service && pip install -r requirements-dev.txt && python -m pytest -q && cd ..
+
+# Monster Service
+cd monster_service && pip install -r requirements-dev.txt && python -m pytest -q && cd ..
+
+# API Gateway (also validates all OpenAPI schemas)
+cd gateway && pip install -r requirements-dev.txt && python -m pytest -q && cd ..
+
+# Player Service (requires disposable PostgreSQL + Redis containers, see player_service/tests/conftest.py)
+docker run --rm -d --name mt-test-pg -e POSTGRES_USER=test_user -e POSTGRES_PASSWORD=test_password -e POSTGRES_DB=player_test -p 127.0.0.1:5432:5432 postgres:17-alpine
+docker run --rm -d --name mt-test-redis -p 127.0.0.1:56379:6379 redis:7-alpine
+cd player_service && pip install -r requirements-dev.txt
+TEST_DATABASE_URL="postgresql+psycopg2://test_user:test_password@127.0.0.1:5432/player_test" python -m pytest -q
+cd ..
+docker rm -f mt-test-pg mt-test-redis
 ```
 
-An exit code of zero means that all selected API tests passed.
+To also run the Player Service `stack` tests (real TLS PostgreSQL + Redis + service certificate):
 
-### Bruno tests of the Player Service
-
-```
+```bash
 docker compose -f compose.player.yaml up --build -d --wait
 docker compose -f compose.player.yaml cp player-service:/certs/ca.pem tests/bruno/ca.pem
-```
-
-The services use HTTPS with certificates from our own development authority, so
-Bruno has to trust it: in Bruno, open Preferences > General, turn on "Use custom
-CA Certificate" and choose `tests/bruno/ca.pem`. `ca.pem` is the authority's
-public certificate, not a secret. It is not committed because a new one is made
-after every `down -v`, so copy it again then.
-
-Then open `tests/bruno` as a collection and run the folder `player` with the Runner,
-or from the terminal (with Node: `npm install -g @usebruno/cli@4.3.0`). Every request
-is in a subfolder, so the CLI needs `-r`:
-
-```
-cd tests/bruno
-bru run player -r --cacert ca.pem
-```
-
-The same stack also runs the Player Service's stack tests: the checks that need the
-real TLS database, its logins and Redis (they are skipped in a plain `pytest`). The
-test stack publishes the database on `127.0.0.1:55432` and Redis on `127.0.0.1:56380`
-for them, and the passwords come from `.env`:
-
-```
 cd player_service
 set -a; . ../.env; set +a
-PLAYER_STACK_CA="$PWD/../tests/bruno/ca.pem" python -m pytest -m stack
-```
-
-Exit code 0 means every test passed. To stop:
-
-```
+PLAYER_STACK_CA="$PWD/../tests/bruno/ca.pem" python -m pytest -m stack -q
+cd ..
 docker compose -f compose.player.yaml down -v
 ```
 
+### 2. Bruno Component Tests (Isolated Microservices)
 
-## Additional information
+Every service uses HTTPS signed by `tls-init`'s local CA (`ca.pem` is never committed; copy it after starting each stack).
 
-- The API Gateway is the only intended public entry point.
-- Player requests use JWTs issued by the Player Service.
-- Internal service requests use HTTPS and a shared internal secret; the
-  frontend must not call internal endpoints directly.
-- Each service owns its database and schema. Cross-service relationships use
-  service APIs rather than database foreign keys.
-- The Encounter Service sends a reward that could not be delivered again every
-  30 seconds in the background, while the Monster Service makes reward
-  application idempotent by encounter ID.
-- The frontend runs in a separate standalone Docker container outside the backend Compose network and communicates exclusively with the API Gateway on `https://localhost:5005`.
+In the **Bruno Desktop App**: open the collection folder, enable **Preferences > General > Use custom CA Certificate**, select the copied `ca.pem`, choose the appropriate environment, and run the folders in the Runner. From the terminal (`npm install -g @usebruno/cli@4.3.0`):
 
-## Documents
-- User stories (Google Sheet): https://docs.google.com/spreadsheets/d/1n1LCP2W7xMwLvVTNbPtSIBRUSwD_GZDaspnIldx8m-4/edit?usp=sharing
-- The report (Google Doc): https://docs.google.com/document/d/15P4AK-pznGCsa-_O73v8gIAjkfgWTypQP4pjskGHUH4/edit?tab=t.0
-- Presentation: https://docs.google.com/presentation/d/1hwFVqbLTSIAy_W3j63UvVDcWr2Wxn_53_uNvN8ClWSE/edit?slide=id.p#slide=id.p
-- Architecture and design decisions: [docs/architecture.md](docs/architecture.md)
+#### A. Encounter Service (`compose.encounter.yaml`)
+
+Starts `encounter-service`, `encounter-db`, `monster_stub`, and `player_stub`:
+
+```bash
+docker compose -f compose.encounter.yaml up --build -d --wait
+docker compose -f compose.encounter.yaml cp encounter-service:/certs/ca.pem tests/bruno/ca.pem
+cd tests/bruno
+bru run encounter encounter-stub encounter-security --env encounter-component --cacert ca.pem
+cd ../..
+docker compose -f compose.encounter.yaml down -v
+```
+
+See [tests/bruno/README.md](tests/bruno/README.md) for running inside a `node:22-alpine` container without a local Node installation.
+
+#### B. Player Service (`compose.player.yaml`)
+
+Starts `player-service`, `player-db`, and `player-redis`:
+
+```bash
+docker compose -f compose.player.yaml up --build -d --wait
+docker compose -f compose.player.yaml cp player-service:/certs/ca.pem tests/bruno/ca.pem
+cd tests/bruno
+bru run player -r --cacert ca.pem
+cd ../..
+docker compose -f compose.player.yaml down -v
+```
+
+*(Note: `-r` is required because each request in `player/` is inside its own subfolder.)*
+
+#### C. Monster Service (`compose.monster.yaml`)
+
+Starts `monster-service`, `monster-db`, and `player_stub` (to mint valid/expired test JWTs):
+
+```bash
+docker compose -f compose.monster.yaml up --build -d --wait
+docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem monster_service/tests/bruno/ca.pem
+python monster_service/tests/bruno/make_environment.py
+cd monster_service/tests/bruno
+bru run --env local-component --cacert ca.pem
+cd ../../..
+docker compose -f compose.monster.yaml down -v
+```
+
+### 3. Bruno Integration Tests (Full Backend via Gateway)
+
+With the full backend stack running (`docker compose up --build -d --wait`):
+
+```bash
+docker compose cp gateway:/certs/ca.pem tests/bruno/ca.pem
+cd tests/bruno
+bru run gateway -r --env integration --cacert ca.pem
+cd ../..
+```
+
+This runs account/login checks and the complete end-to-end gameplay journey (`gateway/encounter`) through `https://localhost:5005`.
+
+### 4. Performance Tests (Locust)
+
+With the full backend stack running (`docker compose up --build -d --wait`):
+
+```bash
+pip install locust
+locust -f gateway/tests/locustfile.py --host https://localhost:5005
+```
+
+Open `http://localhost:8089` in your browser, set the number of users and spawn rate, and click **Start** (or run headless, e.g. `locust -f gateway/tests/locustfile.py --host https://localhost:5005 --headless -u 10 -r 2 -t 30s`).
+
+> **Note on Rate Limits & Kept Test Behavior:** `locustfile.py` is intentionally kept unmodified against the Gateway's per-IP rate limits (`20/min` on `/account` and `/login`; `30/min` on `/monsters` and `/collection`). When running Locust from a single host (`127.0.0.1`) at higher user counts or spawn rates, hitting those thresholds produces `429 Too Many Requests` responses—and cascading `401 Unauthorized` errors on `/collection`, `/team`, and `/challenges` if `on_start()` fails to retrieve a JWT. This behavior is expected and validates that anti-brute-force and anti-abuse protections work as designed; use a low concurrency/spawn rate when measuring baseline latency under the thresholds.
+
+---
+
+## Security Analyses & CI Pipeline
+
+### Local Security Analysis Commands
+
+1. **Static Application Security Testing (Bandit):**
+
+   ```bash
+   pip install bandit==1.8.3 pip-audit==2.9.0
+   for dir in encounter_service player_service monster_service gateway tls_init monster_stub player_stub frontend_service; do
+     bandit -r "$dir" -x "$dir/tests,$dir/.venv" --severity-level medium
+   done
+   ```
+
+   Expected outcome: `0` medium or high findings across all folders.
+
+2. **Dependency Vulnerability Scan (`pip-audit`):**
+
+   ```bash
+   for req in */requirements*.txt; do
+     pip-audit -r "$req"
+   done
+   ```
+
+   Expected outcome: no known vulnerabilities in any pinned dependency.
+
+3. **Container Image & Dockerfile / Secret Scans (Trivy / Docker Scout):**
+
+   ```bash
+   # Build an image and scan for fixable CRITICAL/HIGH CVEs and Dockerfile misconfigurations
+   docker build --pull -t monster-tamers-gateway ./gateway
+   trivy image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 monster-tamers-gateway
+   trivy config --severity CRITICAL,HIGH --exit-code 1 ./gateway
+
+   # Secret scan on the repository (ignores synthetic forged/expired test JWTs under tests/)
+   trivy fs --scanners secret --secret-config trivy-secret.yaml --exit-code 1 .
+
+   # Optional Docker Scout overview
+   docker scout quickview monster-tamers-gateway
+   ```
+
+   Expected outcome: `0` fixable `CRITICAL`/`HIGH` image vulnerabilities, `0` `CRITICAL`/`HIGH` Dockerfile misconfigurations, and `0` leaked secrets.
+
+### GitHub Actions CI Workflows
+
+The pipeline in [.github/workflows/ci.yml](.github/workflows/ci.yml) (copied to [docs/ci/ci.yml](docs/ci/ci.yml)) runs on every `push` and `pull_request`:
+
+| Job | What it runs | Expected outcome |
+|---|---|---|
+| `unit` | `pytest -q` for `encounter_service`, `monster_service`, `player_service`, `gateway` (with PostgreSQL 17 & Redis 7 service containers) | All unit suites pass |
+| `component-encounter` | Starts `compose.encounter.yaml`, runs Bruno `encounter`, `encounter-stub`, `encounter-security` | All requests/assertions pass |
+| `component-player` | Starts `compose.player.yaml`, runs Bruno `player` and `pytest -m stack` | All Bruno assertions & TLS/least-privilege stack checks pass |
+| `component-monster` | Starts `compose.monster.yaml`, generates env via `make_environment.py`, runs Bruno `Monsters` & `Security` | All requests/assertions pass |
+| `integration` | Validates all 4 OpenAPI files (`openapi-spec-validator`), starts root `docker-compose.yaml` + standalone HTTPS frontend, checks all containers are non-root (`uid != 0`), checks network isolation of `player-service` & container lockdown (`ReadonlyRootfs`, `CapDrop: ALL`, `no-new-privileges`), runs Python E2E flow & Bruno `gateway -r --env integration` | All security, E2E, and Bruno assertions pass |
+| `security` | `bandit` (fail on medium/high) + `pip-audit` on every service folder | Zero medium/high SAST findings and zero vulnerable packages |
+| `images` | `docker build --pull` + Trivy image (`CRITICAL,HIGH`, `--ignore-unfixed`) + Trivy Dockerfile config scan across all 11 images | Zero fixable critical/high CVEs and zero Dockerfile misconfigurations |
+| `secrets` | Trivy repository secret scan with `trivy-secret.yaml` | Zero committed secrets |
+
+---
+
+## Recover, Reset & Troubleshooting
+
+- **Reset all test databases and certificates:**
+  - Full stack: `docker compose down -v` (and `docker rm -f monster-tamer-frontend` for the frontend).
+  - Component stacks: `docker compose -f compose.encounter.yaml down -v`, `compose.player.yaml down -v`, `compose.monster.yaml down -v`.
+  - After any `down -v`, `tls-init` creates a new CA and new `data.key` values, so you must re-copy `ca.pem` for Bruno/curl and re-accept the certificate in the browser.
+- **Database authentication error or missing Compose variable (e.g. `PLAYER_REDIS_PASSWORD`) after pulling updates:**
+  - `.env` is intentionally ignored by Git (`.gitignore`) so real secrets are never pushed to GitHub. If new keys are added to `.env.example`, add them to your local `.env` as well.
+  - PostgreSQL initializes `*_app` passwords only when the database volume is first created. If you edit `.env`, run `docker compose down -v` so volumes are recreated with the updated passwords.
+- **Browser shows TLS/CORS error when loading the frontend:**
+  - Visit `https://127.0.0.1:5005/health` first and accept the Gateway certificate warning, then reload `https://localhost:8080` and click **Retry** on the certificate banner.
+- **Bruno fails with `SELF_SIGNED_CERT_IN_CHAIN` / `unable to verify the first certificate`:**
+  - Re-copy `ca.pem` from the currently running stack (`docker compose cp ...`) and pass `--cacert ca.pem` in CLI or select it in Bruno Desktop **Preferences > General > Use custom CA Certificate**.
+- **Bruno `gateway/account` or `player/account` returns `409` on a second run:**
+  - Those two static tests create `test_Bruno_0` expecting `201` on a clean DB; run `docker compose down -v` (or `compose.player.yaml down -v`) before re-running them.
+- **Port already in use (`5001`, `5002`, `5003`, `5005`, `8080`):**
+  - Stop any conflicting component or full stack before starting another one sharing the same host port.
+
+---
+
+## Deliverables & Documents
+
+- **Architecture & Database Design:** [docs/architecture.md](docs/architecture.md), [docs/architecture.png](docs/architecture.png), [docs/databases.png](docs/databases.png)
+- **User Stories & Backlog:** [docs/User Stories & Dependencies.pdf](docs/User%20Stories%20%26%20Dependencies.pdf)
+- **OpenAPI Specifications:** [docs/openapi/](docs/openapi/)
+- **Bruno JSON Exports:** [docs/bruno/](docs/bruno/)
+- **Locust Performance Script:** [docs/locust/locustfile.py](docs/locust/locustfile.py)
+- **CI Workflow YAML:** [docs/ci/ci.yml](docs/ci/ci.yml)
+- **Service Threat Models:** [gateway/THREAT_MODEL.md](gateway/THREAT_MODEL.md), [player_service/THREAT_MODEL.md](player_service/THREAT_MODEL.md), [monster_service/THREAT_MODEL.md](monster_service/THREAT_MODEL.md), [encounter_service/THREAT_MODEL.md](encounter_service/THREAT_MODEL.md)
+
+---
 
 ## Services
 
 | Folder | What it is | Owner |
 |---|---|---|
-| `gateway/` | API gateway, the only entry point from outside | Elisa |
-| `player_service/` | Player Service: accounts, login, login tokens | Elisa |
+| `gateway/` | API Gateway, the only public entry point | Elisa |
+| `player_service/` | Player Service: accounts, login, RS256 JWT issuance | Elisa |
 | `monster_service/` | Monster Service: catalogue, players' monsters, rewards | Elena |
-| `encounter_service/` | Encounter Service: team, challenges, encounters | Hatem |
-| `frontend_service/` | Web frontend | Tancredi |
+| `encounter_service/` | Encounter Service: team, challenges, encounters, history | Hatem |
+| `frontend_service/` | Standalone HTTPS web frontend (Godot web export) | Tancredi |
 
 Shared parts:
 
 | Folder | What it is |
 |---|---|
-| `tls_init/` | Makes the HTTPS certificates of every service and the key pair for login tokens. It runs at every `docker compose up` and keeps what already exists. |
+| `tls_init/` | Generates the development CA, TLS certificates, JWT keys, and Fernet data keys at `docker compose up` |
 | `monster_stub/`, `player_stub/` | Stand-ins for the Monster and Player services in component tests |
-| `tests/bruno/` | The Bruno API tests, with a folder per service and per stub |
+| `tests/bruno/` | Bruno collections for `encounter`, `encounter-stub`, `encounter-security`, `player`, and `gateway` (`gateway/encounter`) |
+| `monster_service/tests/bruno/` | Bruno component collection for `monster_service` |

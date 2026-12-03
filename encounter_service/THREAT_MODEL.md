@@ -25,7 +25,7 @@ flowchart LR
 
   player -->|"1 HTTPS: username and password"| gw
   gw -->|"2 HTTPS: the same credentials"| ps
-  ps -.->|"3 RS256 login token, 5 minutes"| player
+  ps -.->|"3 RS256 login token, 15 minutes"| player
   player -->|"4 HTTPS: a request with the Bearer token"| gw
   gw -->|"5 HTTPS: the same request and the same token"| es
   es -->|"6 HTTPS and X-Internal-Secret: monsters, catalogue, rewards"| ms
@@ -77,7 +77,7 @@ flowchart LR
 | 15 | D | Arrows 4, 5 | A script opens encounters or calls the API thousands of times a second. | A player can open at most 10 encounters a minute; the 11th gets 429 `too_many_requests`, before any call to the Monster Service. The count comes from encounter-db, so it holds for every worker. | `tests/test_rate_limit.py`: `test_the_eleventh_encounter_within_a_minute_is_refused`, `test_after_a_minute_the_player_can_open_encounters_again` | Covered (top gap, closed) |
 | 16 | D | Arrow 6 | A slow or stopped Monster Service blocks the Encounter Service. | A 3-second timeout, then 502 or 504. A won reward waits as `pending` and is sent again every 30 seconds in the background, and before the next encounter. A round that crashes does not stop the next ones. | `tests/test_open_encounter.py::test_opening_an_encounter_while_the_monster_service_is_too_slow_times_out`, `tests/test_action.py::test_a_win_is_kept_and_its_reward_waits_when_the_monster_service_is_down`, `tests/test_reward_retry.py` (delivered without the player, oldest first and at most 50 a round, a crashing round). Bruno `encounter-stub/12`, `13` | Covered |
 | 17 | E | Arrows 4, 5, 6 | A player plays someone else's encounter, or puts someone else's monsters in their team. | Authorization by ownership: the team and the encounters belong to the player in the token, and the Monster Service confirms which monsters the player owns. There are no roles, because the requirements only have players. | `tests/test_action.py::test_a_player_cannot_play_someone_elses_encounter`, `tests/test_team.py::test_a_player_cannot_put_someone_elses_monster_in_their_team`. Bruno `encounter/08`, `17` | Covered |
-| 18 | E | Arrows 4, 5 | A stolen token is used until it expires. | Tokens last 5 minutes and `exp` is always checked (Lab 10). They cannot be revoked. | `tests/test_team.py::test_an_expired_token_is_refused`. Bruno `encounter-security/15` | Partial |
+| 18 | E | Arrows 4, 5 | A stolen token is used until it expires. | Tokens last 15 minutes and `exp` is always checked (Lab 10). They cannot be revoked. | `tests/test_team.py::test_an_expired_token_is_refused`. Bruno `encounter-security/15` | Partial |
 
 ## 4. Ratings and decisions
 
@@ -87,4 +87,4 @@ flowchart LR
 | 9 | High | Medium | Attacks start with refused requests, and today nothing records them. | Lab 11 puts the audit log at the entry points, the gateway and the login, not in the services behind them. This service's own evidence is row 8. |
 | 12 | Low | Medium | It needs a foothold inside the Docker network. The database already refuses connections without TLS (`hostssl` in `pg_hba.conf`). | Accept: the database enforces TLS itself; no separate test. |
 | 15 | Medium | Medium | Anyone with an account and a script can do it. It slows the service and fills the encounter table, but no data is lost. | Closed, as the top gap of Lab 11: the limit of 10 encounters a minute (row 15). Remaining risk: the limit is per player, so a script with many accounts gets further, and the read-only endpoints have no limit. A limit for every request belongs at the gateway, the entry point. |
-| 18 | Low | Medium | A token has to be stolen first (TLS protects it in transit), and it works for 5 minutes at most. | Accept: short tokens limit the damage; a revocation list is not needed for this project. |
+| 18 | Low | Medium | A token has to be stolen first (TLS protects it in transit), and it works for 15 minutes at most. | Accept: short tokens limit the damage; a revocation list is not needed for this project. |

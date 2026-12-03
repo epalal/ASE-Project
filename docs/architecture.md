@@ -2,8 +2,6 @@
 
 The architecture for the second delivery, with the reason for each choice. It updates slides 3, 9 and 11 of the first-delivery presentation after the professor's feedback ("be careful with the Data Storage Layer to avoid architectural smells", plus the questions on monster power and type modifiers) and the security requirements in §6 of the functional requirements.
 
-Status: written by Hatem, waiting for the team to agree.
-
 ## Overview
 
 <!-- Keep this diagram the same as the one in README.md, and docs/architecture.png (slide 10) showing the same content. -->

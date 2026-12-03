@@ -1,7 +1,7 @@
 opencollection: 1.0.0
 
 info:
-  name: Player Stub API
+  name: Gateway API
 bundled: false
 extensions:
   bruno:

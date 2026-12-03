@@ -12,47 +12,15 @@ Monster Tamers is a microservices web game built for the Advanced Software Engin
 
 ## Architecture Diagram
 
-<!-- Keep this diagram the same as the one in docs/architecture.md, and docs/architecture.png (slide 10) showing the same content. -->
-```mermaid
-flowchart LR
-    B(["Player's browser"])
+![Monster Tamers architecture: the browser, the frontend container, the gateway with its rate-limit store, the three services with their stores, and tls-init](docs/architecture.png)
 
-    subgraph FEP["Frontend"]
-        FE["Frontend · Python, Flask<br/>serves the game (Godot web export)<br/>outside the backend network<br/>self-signed certificate made at start"]
-    end
+### Databases
 
-    subgraph BE["Backend"]
-        TI["tls-init · one-shot container<br/>certificates and keys<br/>for every backend container"]
-        GW["API Gateway · Python, Flask<br/>only public entry point<br/>rate limits · audit log"]
-        RL[("rate-limit-store<br/>Redis, internal network")]
+Each service owns its database. Services share IDs only through their APIs, never through foreign keys across databases.
 
-        subgraph SV["Services"]
-            PS["Player Service<br/>accounts · login<br/>signs the JWT"]
-            MS["Monster Service<br/>catalogue · collections<br/>rewards"]
-            ES["Encounter Service<br/>team · challenges<br/>encounters · history"]
-        end
+![Database contents and ownership: the tables of player-db, monster-db and encounter-db and the IDs the services share](docs/databases.png)
 
-        subgraph DB["Databases (PostgreSQL)"]
-            PDB[("player-db")]
-            MDB[("monster-db")]
-            EDB[("encounter-db")]
-        end
-    end
-
-    B -- "HTTPS 127.0.0.1:8080<br/>loads the game" --> FE
-    B -- "HTTPS 127.0.0.1:5005<br/>REST/JSON + JWT" --> GW
-    GW --- RL
-    GW -- HTTPS --> PS
-    GW -- HTTPS --> MS
-    GW -- HTTPS --> ES
-    ES -- "HTTPS /internal<br/>owned monsters · rewards" --> MS
-    PS -- TLS --> PDB
-    MS -- TLS --> MDB
-    ES -- TLS --> EDB
-    TI -.-> GW
-```
-
-The diagram image is available at [docs/architecture.png](docs/architecture.png), the database ownership diagram at [docs/databases.png](docs/databases.png), and the full design rationale in [docs/architecture.md](docs/architecture.md).
+Both diagrams are also in [docs/architecture.md](docs/architecture.md) as Mermaid text, with the reason for each choice.
 
 ---
 

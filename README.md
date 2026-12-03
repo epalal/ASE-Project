@@ -371,6 +371,12 @@ The pipeline in [.github/workflows/ci.yml](.github/workflows/ci.yml) (copied to 
 - **CI Workflow YAML:** [docs/ci/ci.yml](docs/ci/ci.yml)
 - **Service Threat Models:** [gateway/THREAT_MODEL.md](gateway/THREAT_MODEL.md), [player_service/THREAT_MODEL.md](player_service/THREAT_MODEL.md), [monster_service/THREAT_MODEL.md](monster_service/THREAT_MODEL.md), [encounter_service/THREAT_MODEL.md](encounter_service/THREAT_MODEL.md)
 
+The documents we edit together (the files in `docs/` are the copies we hand in):
+
+- Final report (Google Doc): https://docs.google.com/document/d/10YjBH_y9rScUEVnfK8wCnw4OUDXKQEFp2CdtwUJVclc/edit
+- User stories and backlog (Google Sheet): https://docs.google.com/spreadsheets/d/1n1LCP2W7xMwLvVTNbPtSIBRUSwD_GZDaspnIldx8m-4/edit?usp=sharing
+- Presentation (Google Slides): https://docs.google.com/presentation/d/1hwFVqbLTSIAy_W3j63UvVDcWr2Wxn_53_uNvN8ClWSE/edit
+
 ---
 
 ## Services

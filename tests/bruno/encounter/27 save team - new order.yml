@@ -1,5 +1,5 @@
 info:
-  name: save team - swap a monster
+  name: save team - new order
   type: http
   seq: 27
 
@@ -18,7 +18,8 @@ runtime:
   scripts:
     - type: tests
       code: |-
-        // US-15: saving again replaces the team of "09" (101, 105, 109) with a new order/arrangement.
+        // US-15: saving again replaces the team of "09" (101, 105, 109). The stub player owns only
+        // these three, so the new team is the same monsters in a new order.
         test("the answer is the new team", function () {
           expect(res.body.monster_ids).to.eql(["109", "105", "101"]);
         });

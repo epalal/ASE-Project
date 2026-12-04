@@ -1,0 +1,32 @@
+meta {
+  name: Grant Reward payload too large
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{monsterUrl}}/internal/rewards
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-Internal-Secret: {{internalSecret}}
+}
+
+script:pre-request {
+  req.setBody(JSON.stringify({
+    player_id: "a".repeat(10500),
+    captured_species_id: 11,
+    encounter_id: "enc_huge"
+  }));
+}
+
+body:text {
+  {}
+}
+
+assert {
+  res.status: eq 413
+}

@@ -111,15 +111,30 @@ def _load_private_key(app_config) -> str | None:
             return key_file.read()
     return None
 
-redis_client = redis.StrictRedis(
-    host=os.environ.get("REDIS_HOST", "localhost"),
-    port=int(os.environ.get("REDIS_PORT", 6379)),
-    db=int(os.environ.get("REDIS_DB", 0)),
-    password=os.environ.get("REDIS_PASSWORD") or None,
-    decode_responses=True,
-    socket_connect_timeout=1,
-    socket_timeout=1,
-)
+def make_redis_client(env=os.environ):
+    """With REDIS_CA_CERT_PATH set (Compose does), the connection uses TLS and the
+    certificate of player-redis must be signed by that CA and match the host name."""
+    tls = {}
+    ca_path = env.get("REDIS_CA_CERT_PATH")
+    if ca_path:
+        tls = {
+            "ssl": True,
+            "ssl_ca_certs": ca_path,
+            "ssl_cert_reqs": "required",
+            "ssl_check_hostname": True,
+        }
+    return redis.StrictRedis(
+        host=env.get("REDIS_HOST", "localhost"),
+        port=int(env.get("REDIS_PORT", 6379)),
+        db=int(env.get("REDIS_DB", 0)),
+        password=env.get("REDIS_PASSWORD") or None,
+        decode_responses=True,
+        socket_connect_timeout=1,
+        socket_timeout=1,
+        **tls,
+    )
+
+redis_client = make_redis_client()
 
 def create_app(test_config=None):
     app = Flask(__name__)

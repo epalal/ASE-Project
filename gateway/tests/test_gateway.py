@@ -33,6 +33,25 @@ def lines(caplog):
 def login(client, username="ada"):
     return client.post("/auth", json={"username": username, "password": PASSWORD})
 
+def test_the_token_answer_is_never_cached(client):
+    """RFC 6749 5.1: the answer with the access token carries no-store and no-cache."""
+    body = {"access_token": TOKEN, "token_type": "Bearer", "expires_in": 900}
+    with upstream(200, body):
+        res = login(client)
+
+    assert res.status_code == 200
+    assert res.get_json() == body
+    assert res.headers["Cache-Control"] == "no-store"
+    assert res.headers["Pragma"] == "no-cache"
+
+def test_a_refused_login_is_not_changed(client):
+    with upstream(401, {"error": "unauthorized", "message": "Invalid username or password"}):
+        res = login(client)
+
+    assert res.status_code == 401
+    assert res.get_json()["error"] == "unauthorized"
+    assert "access_token" not in res.get_data(as_text=True)
+
 @pytest.mark.parametrize(
     "status, outcome",
     [(200, "success"), (401, "denied"), (403, "denied"), (500, "failure")],

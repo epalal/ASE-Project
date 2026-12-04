@@ -2178,6 +2178,152 @@
           "items": [],
           "examples": [],
           "filename": null
+        },
+        {
+          "name": "challenges - no token",
+          "uid": "fTTiI7gHQaRPA558uoTBf",
+          "type": "http-request",
+          "seq": 29,
+          "tags": [],
+          "request": {
+            "url": "{{encounterUrl}}/challenges",
+            "method": "GET",
+            "headers": [],
+            "params": [],
+            "auth": {
+              "mode": "none",
+              "awsv4": null,
+              "basic": null,
+              "bearer": null,
+              "digest": null,
+              "ntlm": null,
+              "oauth2": null,
+              "wsse": null,
+              "apikey": null,
+              "akamaiEdgegrid": null
+            },
+            "body": {
+              "mode": "none",
+              "json": null,
+              "text": null,
+              "xml": null,
+              "sparql": null,
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "graphql": null,
+              "file": []
+            },
+            "script": {
+              "req": null,
+              "res": null
+            },
+            "vars": {
+              "req": [],
+              "res": []
+            },
+            "assertions": [
+              {
+                "uid": "irQ7ibStWlhoXtQ7tCFX4",
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "uid": "OFBJFaRrQt91DmDo7DnlH",
+                "name": "res.body.error",
+                "value": "eq unauthorized",
+                "enabled": true
+              }
+            ],
+            "tests": "// US-17: only a logged-in player sees the challenges.\ntest(\"the answer asks for a bearer token\", function () {\n  expect(res.getHeader(\"www-authenticate\")).to.equal(\"Bearer\");\n});",
+            "docs": null
+          },
+          "settings": {
+            "encodeUrl": true,
+            "timeout": 0,
+            "followRedirects": true,
+            "maxRedirects": 5,
+            "forwardAuthorizationHeader": true
+          },
+          "app": null,
+          "fileContent": null,
+          "root": null,
+          "items": [],
+          "examples": [],
+          "filename": null
+        },
+        {
+          "name": "history - no token",
+          "uid": "MevvYfLTkagcHcVFxgK9p",
+          "type": "http-request",
+          "seq": 30,
+          "tags": [],
+          "request": {
+            "url": "{{encounterUrl}}/encounters",
+            "method": "GET",
+            "headers": [],
+            "params": [],
+            "auth": {
+              "mode": "none",
+              "awsv4": null,
+              "basic": null,
+              "bearer": null,
+              "digest": null,
+              "ntlm": null,
+              "oauth2": null,
+              "wsse": null,
+              "apikey": null,
+              "akamaiEdgegrid": null
+            },
+            "body": {
+              "mode": "none",
+              "json": null,
+              "text": null,
+              "xml": null,
+              "sparql": null,
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "graphql": null,
+              "file": []
+            },
+            "script": {
+              "req": null,
+              "res": null
+            },
+            "vars": {
+              "req": [],
+              "res": []
+            },
+            "assertions": [
+              {
+                "uid": "nOMN95gGd24VuYoTKY9Y4",
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              },
+              {
+                "uid": "ROVSo1P15882f3flvij7l",
+                "name": "res.body.error",
+                "value": "eq unauthorized",
+                "enabled": true
+              }
+            ],
+            "tests": "// US-23 and US-25: the history is only given to the player it belongs to,\n// so without a login token there is nothing to show.\ntest(\"the answer asks for a bearer token and lists no encounters\", function () {\n  expect(res.getHeader(\"www-authenticate\")).to.equal(\"Bearer\");\n  expect(res.body.encounters).to.equal(undefined);\n});",
+            "docs": null
+          },
+          "settings": {
+            "encodeUrl": true,
+            "timeout": 0,
+            "followRedirects": true,
+            "maxRedirects": 5,
+            "forwardAuthorizationHeader": true
+          },
+          "app": null,
+          "fileContent": null,
+          "root": null,
+          "items": [],
+          "examples": [],
+          "filename": null
         }
       ],
       "uid": "703c4f499bc3a6c11eb97"

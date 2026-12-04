@@ -1,0 +1,27 @@
+info:
+  name: challenges - no token
+  type: http
+  seq: 29
+
+http:
+  method: GET
+  url: "{{encounterUrl}}/challenges"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // US-17: only a logged-in player sees the challenges.
+        test("the answer asks for a bearer token", function () {
+          expect(res.getHeader("www-authenticate")).to.equal("Bearer");
+        });
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "401"
+    - expression: res.body.error
+      operator: eq
+      value: "unauthorized"
+
+settings:
+  encodeUrl: true

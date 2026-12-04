@@ -22,12 +22,8 @@ JWT_ISSUER = "player-service"
 JWT_AUDIENCE = "monster-tamers"
 MAX_LOGIN_ATTEMPTS = 5
 LOCKOUT_TIME_SECONDS = 60
-# Checked when the username does not exist, so that both cases cost one bcrypt run.
 DUMMY_PASSWORD_HASH = hashpw(b"no-such-user", gensalt())
 
-# Check and count in ONE atomic step, before the password is checked: parallel
-# requests cannot get more than MAX_LOGIN_ATTEMPTS password checks.
-# Returns {attempt number, 0} when allowed, {0, seconds to wait} when locked.
 RESERVE_LOGIN_ATTEMPT_SCRIPT = """
 local max_attempts = tonumber(ARGV[1])
 local lockout = tonumber(ARGV[2])
@@ -94,7 +90,6 @@ def _validate_credentials(body: dict):
         raise ValueError(
             "Username must be 1 to 64 printable characters with no spaces or control characters"
         )
-    # A lone surrogate cannot be encoded: answer with our own message, not the codec's.
     if any("\ud800" <= ch <= "\udfff" for ch in password):
         raise ValueError("Password must be valid text")
     if (
@@ -211,8 +206,8 @@ def create_app(test_config=None):
             201,
         )
 
-    @app.post("/login")
-    def login():
+    @app.post("/auth")
+    def auth():
         try:
             body = _require_json_object()
             username, password = _validate_credentials(body)
@@ -272,15 +267,17 @@ def create_app(test_config=None):
         audit(
             "login", "success", user=username, user_id=user.id, ip=request.remote_addr
         )
-        return (
-            jsonify(
-                message="Successful login",
-                username=user.username,
-                id=user.id,
-                token=token,
-            ),
-            200,
-        )
+
+        response_data = {
+            "access_token": token,
+            "token_type": "Bearer",
+            "expires_in": current_app.config["TOKEN_TTL_SECONDS"],
+        }
+
+        return jsonify(response_data), 200, {
+            "Cache-Control": "no-store",
+            "Pragma": "no-cache"
+        }
 
     @app.get("/health")
     def health():

@@ -12,7 +12,7 @@ the key that tls-init makes for the Player Service, so a Bruno test can log in a
   "expired": true in the body, the tokens have already expired (for the expired-token tests).
   The Docker image runs this one.
 
-create_app(): an in-memory copy of the Player Service (POST /account, POST /login), based
+create_app(): an in-memory copy of the Player Service (POST /account, POST /auth), based
 on app.py and checked against it by player_service/tests/test_stub_contract.py.
 
 Differences of create_app() from app.py:
@@ -189,7 +189,7 @@ def create_app(test_config=None):
             201,
         )
 
-    @app.post("/login")
+    @app.post("/auth")
     def login():
         try:
             body = _require_json_object()
@@ -241,12 +241,12 @@ def create_app(test_config=None):
 
         return (
             jsonify(
-                message="Successful login",
-                username=user["username"],
-                id=user["id"],
-                token=token,
+                access_token=token,
+                token_type="Bearer",
+                expires_in=app.config["TOKEN_TTL_SECONDS"],
             ),
             200,
+            {"Cache-Control": "no-store", "Pragma": "no-cache"},
         )
 
     @app.get("/health")

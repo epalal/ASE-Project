@@ -123,12 +123,12 @@ def proxy_account():
         audit_username=True,
     )
 
-@gateway_bp.post("/login")
+@gateway_bp.post("/auth")
 @limiter.limit("20 per minute")
 def proxy_login():
     return _proxy_json(
         "POST",
-        f"{current_app.config['AUTH_URL']}/login",
+        f"{current_app.config['AUTH_URL']}/auth",
         status=200,
         with_body=True,
         with_auth=False,

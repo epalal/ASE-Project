@@ -86,7 +86,7 @@ def _mark_throttled(resp, name: str) -> None:
 
 
 def _post_auth(user, pacer: Pacer, path: str, name: str, payload: dict, accept=()):
-    """POST to /account or /login, paced, retrying after a 429 (up to 5 times)."""
+    """POST to /account or /auth, paced, retrying after a 429 (up to 5 times)."""
     for _ in range(5):
         pacer.wait()
         with user.client.post(path, json=payload, name=name, catch_response=True) as resp:
@@ -103,12 +103,12 @@ def _post_auth(user, pacer: Pacer, path: str, name: str, payload: dict, accept=(
 
 def _login(user, acc: Account) -> None:
     resp = _post_auth(
-        user, LOGIN_PACER, "/login", "/login (setup)",
+        user, LOGIN_PACER, "/auth", "/auth (setup)",
         {"username": acc.username, "password": PASSWORD},
     )
     if resp is not None and resp.status_code == 200:
         try:
-            acc.token = resp.json().get("token")
+            acc.token = resp.json().get("access_token")
         except ValueError:
             acc.token = None
 
@@ -189,13 +189,13 @@ class GatewayUser(HttpUser):
         if RESPECT_LIMITS and not LOGIN_PACER.try_acquire():
             return
         with self.client.post(
-            "/login",
+            "/auth",
             json={"username": self.account.username, "password": PASSWORD},
-            name="/login",
+            name="/auth",
             catch_response=True,
         ) as resp:
             if resp.status_code == 429:
-                _mark_throttled(resp, "/login")
+                _mark_throttled(resp, "/auth")
             elif resp.status_code == 200:
                 resp.success()
 

@@ -87,14 +87,15 @@ def test_auth_issues_valid_rs256_jwt(client, rsa_key_pair):
     _, public_pem = rsa_key_pair
     created = client.post("/account", json={"username": "tamer_bob", "password": "securepassword"}).get_json()
 
-    res = client.post("/login", json={"username": "tamer_bob", "password": "securepassword"})
+    res = client.post("/auth", json={"username": "tamer_bob", "password": "securepassword"})
     assert res.status_code == 200
     data = res.get_json()
-    assert data["id"] == created["id"]
-    assert data["username"] == "tamer_bob"
+    assert set(data) == {"access_token", "token_type", "expires_in"}
+    assert data["token_type"] == "Bearer"
+    assert data["expires_in"] == 900
 
     claims = jwt.decode(
-        data["token"],
+        data["access_token"],
         public_pem,
         algorithms=["RS256"],
         issuer="player-service",
@@ -106,7 +107,7 @@ def test_auth_issues_valid_rs256_jwt(client, rsa_key_pair):
 
 def test_auth_rejects_wrong_credentials(client):
     client.post("/account", json={"username": "tamer_bob", "password": "securepassword"})
-    res = client.post("/login", json={"username": "tamer_bob", "password": "wrongpassword"})
+    res = client.post("/auth", json={"username": "tamer_bob", "password": "wrongpassword"})
     assert res.status_code == 401
     assert res.get_json()["error"] == "unauthorized"
 
@@ -147,7 +148,7 @@ def test_errors_always_return_json(client):
     assert "error" in not_found.get_json()
     assert "message" in not_found.get_json()
 
-    bad_method = client.delete("/login")
+    bad_method = client.delete("/auth")
     assert bad_method.status_code == 405
     assert bad_method.get_json()["error"] == "method_not_allowed"
 
@@ -155,8 +156,8 @@ def test_audit_log_never_leaks_passwords_or_tokens(client, caplog):
     caplog.set_level(logging.INFO, logger="audit")
     secret_pw = "MySuperSecretPw123"
     client.post("/account", json={"username": "audit_user", "password": secret_pw})
-    auth_res = client.post("/login", json={"username": "audit_user", "password": secret_pw})
-    token = auth_res.get_json()["token"]
+    auth_res = client.post("/auth", json={"username": "audit_user", "password": secret_pw})
+    token = auth_res.get_json()["access_token"]
 
     assert secret_pw not in caplog.text
     assert token not in caplog.text
@@ -180,14 +181,14 @@ def test_auth_missing_keys_returns_500(tmp_path, database_uri):
         db.create_all()
     with app.test_client() as test_client:
         test_client.post("/account", json={"username": "nokey_user", "password": "securepassword"})
-        res = test_client.post("/login", json={"username": "nokey_user", "password": "securepassword"})
+        res = test_client.post("/auth", json={"username": "nokey_user", "password": "securepassword"})
 
     assert res.status_code == 500
     assert res.get_json() == {"error": "server_error", "message": "JWT signing keys not available"}
 
 def test_sql_injection(client):
     client.post("/account", json={"username": "tamer_bob", "password": "securepassword"})
-    res = client.post("/login", json={"username": "'OR'1'='1", "password": "securepassword"})
+    res = client.post("/auth", json={"username": "'OR'1'='1", "password": "securepassword"})
     assert res.status_code == 401
     assert res.get_json()["error"] == "unauthorized"
 

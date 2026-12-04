@@ -31,7 +31,7 @@ def lines(caplog):
     return [json.loads(r.getMessage()) for r in caplog.records if r.name == "audit"]
 
 def login(client, username="ada"):
-    return client.post("/login", json={"username": username, "password": PASSWORD})
+    return client.post("/auth", json={"username": username, "password": PASSWORD})
 
 @pytest.mark.parametrize(
     "status, outcome",
@@ -43,7 +43,7 @@ def test_a_login_is_recorded_with_user_and_outcome(client, caplog, status, outco
 
     (event,) = lines(caplog)
     assert (event["event"], event["user"], event["outcome"]) == ("gateway_request", "ada", outcome)
-    assert (event["method"], event["path"], event["status"]) == ("POST", "/login", str(status))
+    assert (event["method"], event["path"], event["status"]) == ("POST", "/auth", str(status))
     assert event["ts"].endswith("+00:00") and event["ip"]
 
 def test_a_registration_records_the_claimed_name(client, caplog):
@@ -70,9 +70,9 @@ def test_a_protected_route_does_not_claim_an_identity(client, caplog):
     assert TOKEN not in caplog.text
 
 def test_no_password_or_token_is_written(client, caplog):
-    with upstream(200, {"token": TOKEN}):
+    with upstream(200, {"access_token": TOKEN, "token_type": "Bearer", "expires_in": 900}):
         login(client)
-    client.post("/login", data='{"password":"' + PASSWORD) 
+    client.post("/auth", data='{"password":"' + PASSWORD)
 
     assert len(lines(caplog)) == 2  
     assert PASSWORD not in caplog.text
@@ -106,7 +106,7 @@ def test_a_long_value_is_cut_in_the_audit_line(client, caplog):
 
 def test_very_deep_json_is_refused_without_reaching_a_service(client, caplog):
     with patch("requests.request", side_effect=AssertionError("forwarded")):
-        response = client.post("/login", data="[" * 9999, content_type="application/json")
+        response = client.post("/auth", data="[" * 9999, content_type="application/json")
 
     assert response.status_code == 400
     assert response.get_json()["error"] == "invalid_request"

@@ -54,7 +54,7 @@ services:
     tmpfs:
       - /tmp
     networks:
-      - gateway-player-net  # only the gateway shares it
+      - gateway-player-net
       - player-db-net
       - player-redis-net
     volumes:
@@ -77,8 +77,6 @@ volumes:
   player-db-data:
 
 networks:
-  # Shared only by the gateway and the Player Service. Other services cannot reach it.
-  # Not "internal" so that the standalone component stack can still publish a port.
   gateway-player-net:
   player-db-net:
     internal: true

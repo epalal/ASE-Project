@@ -64,7 +64,7 @@ def lines(caplog, event=None):
 
 
 def login(client, password, username="ada"):
-    return client.post("/login", json={"username": username, "password": password})
+    return client.post("/auth", json={"username": username, "password": password})
 
 
 def test_a_new_account_is_recorded(client, caplog):
@@ -123,10 +123,10 @@ def test_a_login_without_signing_key_is_a_failure(app, registered, caplog):
 
 
 def test_no_password_token_or_key_is_ever_written(registered, caplog, private_key):
-    token = login(registered, SECRET_PASSWORD).get_json()["token"]
+    token = login(registered, SECRET_PASSWORD).get_json()["access_token"]
     login(registered, WRONG_PASSWORD)
     registered.post("/account", json={"username": "ada", "password": SECRET_PASSWORD})
-    registered.post("/login", data='{"password":"' + SECRET_PASSWORD)  # broken JSON
+    registered.post("/auth", data='{"password":"' + SECRET_PASSWORD)  # broken JSON
 
     assert lines(caplog)  # without this, an empty log would pass the test
     for secret in (SECRET_PASSWORD, WRONG_PASSWORD, token, private_key.splitlines()[1]):
@@ -134,7 +134,7 @@ def test_no_password_token_or_key_is_ever_written(registered, caplog, private_ke
 
 
 def test_a_rejected_big_body_is_recorded(registered, caplog):
-    assert registered.post("/login", data="x" * 20_000).status_code == 413
+    assert registered.post("/auth", data="x" * 20_000).status_code == 413
 
     (event,) = lines(caplog, "request")
     assert (event["outcome"], event["status"]) == ("failure", "413")

@@ -35,15 +35,15 @@ def audit_lines(capsys):
 
 def test_a_locked_out_attempt_is_recorded_as_denied(client, capsys):
     for _ in range(5):
-        client.post("/login", json=GOOD)
+        client.post("/auth", json=GOOD)
     capsys.readouterr()
-    assert client.post("/login", json=GOOD).status_code == 429
+    assert client.post("/auth", json=GOOD).status_code == 429
     assert [(r["event"], r["user"], r["outcome"]) for r in audit_lines(capsys)] == [
         ("login", "ada", "denied"),
         ("request", "ada", "denied"),
     ]
 
-@pytest.mark.parametrize("path", ["/account", "/login"])
+@pytest.mark.parametrize("path", ["/account", "/auth"])
 def test_very_deep_json_is_refused_with_400(client, path):
     res = client.post(path, data="[" * 9_999)
     assert res.status_code == 400
@@ -59,7 +59,7 @@ def test_an_unexpected_error_does_not_reveal_its_text(client, monkeypatch):
         raise RuntimeError("internal-secret-detail")
 
     monkeypatch.setattr(player_app, "_reserve_login_attempt", broken)
-    res = client.post("/login", json=GOOD)
+    res = client.post("/auth", json=GOOD)
     assert res.status_code == 500
     assert "internal-secret-detail" not in res.get_data(as_text=True)
 
@@ -71,7 +71,7 @@ def test_an_unknown_user_also_costs_a_password_check(client, monkeypatch):
         return False
 
     monkeypatch.setattr(player_app, "checkpw", spy)
-    assert client.post("/login", json=GOOD).status_code == 401
+    assert client.post("/auth", json=GOOD).status_code == 401
     assert checked == [player_app.DUMMY_PASSWORD_HASH]
 
 @pytest.mark.parametrize("ttl", [0, 901])
@@ -87,7 +87,7 @@ def test_without_redis_no_password_is_checked(client, monkeypatch):
         "redis_client",
         player_app.redis.StrictRedis(host="127.0.0.1", port=1, socket_connect_timeout=1),
     )
-    res = client.post("/login", json=GOOD)
+    res = client.post("/auth", json=GOOD)
     assert res.status_code == 500
     assert checked == []
 

@@ -1,0 +1,27 @@
+info:
+  name: lockout - create a player to lock
+  type: http
+  seq: 19
+
+http:
+  method: POST
+  url: "{{playerUrl}}/account"
+  body:
+    type: json
+    data: |-
+      {"username": "{{lockUser}}", "password": "{{lockPassword}}"}
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const run = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        bru.setVar("lockUser", "pl-lock-" + run);
+        bru.setVar("lockPassword", "pw-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: '201'
+
+settings:
+  encodeUrl: true

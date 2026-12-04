@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{gatewayUrl}}/login"
+  url: "{{gatewayUrl}}/auth"
   body:
     type: json
     data: |-
@@ -15,12 +15,12 @@ runtime:
   scripts:
     - type: after-response
       code: |-
-        bru.setVar("tokenB", res.body.token);
+        bru.setVar("tokenB", res.body.access_token);
   assertions:
     - expression: res.status
       operator: eq
       value: "200"
-    - expression: res.body.token
+    - expression: res.body.access_token
       operator: isString
 
 settings:

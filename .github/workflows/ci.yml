@@ -306,7 +306,7 @@ jobs:
           assert requests.post(f"{gw}/internal/rewards", json={}, verify=ca, timeout=5).status_code == 404
 
           assert requests.post(f"{gw}/account", json={"username": uname, "password": pw}, verify=ca, timeout=5).status_code == 201
-          tok = requests.post(f"{gw}/login", json={"username": uname, "password": pw}, verify=ca, timeout=5).json()["token"]
+          tok = requests.post(f"{gw}/login", json={"username": uname, "password": pw}, verify=ca, timeout=5).json()["access_token"]
           hdrs = {"Authorization": f"Bearer {tok}"}
 
           cat = requests.get(f"{gw}/monsters", verify=ca, timeout=5)

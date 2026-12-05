@@ -1,0 +1,27 @@
+info:
+  name: read the new team
+  type: http
+  seq: 28
+
+http:
+  method: GET
+  url: "{{encounterUrl}}/team"
+  auth:
+    type: bearer
+    token: "{{tokenA}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // US-15: the team saved in "27" replaced the one saved in "09".
+        test("the new team replaced the old one, in the same order", function () {
+          expect(res.body.monster_ids).to.eql(["109", "105", "101"]);
+        });
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true

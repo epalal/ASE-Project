@@ -1,0 +1,29 @@
+meta {
+  name: Grant Reward NUL char
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{monsterUrl}}/internal/rewards
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-Internal-Secret: {{internalSecret}}
+}
+
+body:text {
+  {
+    "player_id": "player_01\u0000",
+    "captured_species_id": 11,
+    "encounter_id": "enc_nul"
+  }
+}
+
+assert {
+  res.status: eq 400
+  res.body.error: eq invalid_input
+}

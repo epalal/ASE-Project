@@ -28,14 +28,13 @@ def test_it_reads_a_players_monsters(stub_url):
 
     monsters = monster_service.get_player_monsters("player-1")
 
-    # The stub gives every player Elena's four starters with their base stats, in
+    # The stub gives every player Elena's three starters with their base stats, in
     # her format (numeric ownership_id, element "Grass"). The adapter turns them into
     # the port's types: IDs as text, types in lower case.
     assert monsters == [
         OwnedMonster(id="101", species_id=1, name="Sproutpaw", type="grass", atk=2, hp=2),
         OwnedMonster(id="105", species_id=5, name="Drifin", type="water", atk=2, hp=3),
         OwnedMonster(id="109", species_id=9, name="Emberbun", type="fire", atk=3, hp=2),
-        OwnedMonster(id="115", species_id=15, name="Budbug", type="dark", atk=2, hp=3),
     ]
 
 

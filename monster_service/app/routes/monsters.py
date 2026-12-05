@@ -1,12 +1,17 @@
 import json
+import math
 import os
 from flask import Blueprint, jsonify, request, g, send_from_directory, current_app
 from sqlalchemy.exc import IntegrityError
+from ..audit import audit
 from ..models import AppliedReward, db, MonsterCatalog, PlayerMonster, player_id_lookup
 from ..initial_monsters import STARTER_MONSTER_IDS
 from ..auth import require_jwt, require_internal_secret
 
 monsters_bp = Blueprint('monsters', __name__)
+
+MAX_DB_INTEGER = 2**31 - 1
+MAX_OWNED_IDS_BATCH = 100
 
 
 def _error(code: str, message: str, status: int):
@@ -22,8 +27,23 @@ def _is_valid_id(value) -> bool:
     )
 
 
+def _is_valid_int(value, minimum: int = 0, maximum: int = MAX_DB_INTEGER) -> bool:
+    return (
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        and minimum <= value <= maximum
+    )
+
+
 def _reject_json_constant(constant: str):
     raise ValueError(f"Unsupported JSON constant: {constant}")
+
+
+def _finite_float(text: str) -> float:
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError("JSON float must be finite")
+    return value
 
 
 def _parse_json_object():
@@ -31,7 +51,7 @@ def _parse_json_object():
     if not raw:
         return None
     try:
-        data = json.loads(raw, parse_constant=_reject_json_constant)
+        data = json.loads(raw, parse_constant=_reject_json_constant, parse_float=_finite_float)
     except ValueError:
         return None
     return data if isinstance(data, dict) else None
@@ -118,15 +138,18 @@ def grant_reward():
             400,
         )
 
+    g.player_id = player_id
+
     if db.session.get(AppliedReward, encounter_id):
+        audit("grant_reward", "idempotent", user=player_id, encounter_id=encounter_id)
         return jsonify({"message": "Reward for this encounter has already been granted"}), 200
 
     has_stats = "owned_monster_ids" in data
     has_capture = "captured_species_id" in data
     if has_stats == has_capture:
+        audit("grant_reward", "failure", user=player_id, encounter_id=encounter_id, reason="ambiguous_or_missing_reward")
         return _error("invalid_input", "Specify either a stats reward or a capture reward", 400)
 
-    get_starter_monsters(player_id)
     try:
         if has_stats:
             owned_ids = data["owned_monster_ids"]
@@ -134,43 +157,48 @@ def grant_reward():
             hp_bonus = data.get("hp_bonus", 0)
             if (
                 not isinstance(owned_ids, list)
-                or not owned_ids
-                or any(not isinstance(item, int) or isinstance(item, bool) or item < 1 for item in owned_ids)
-                or not isinstance(atk_bonus, int)
-                or isinstance(atk_bonus, bool)
-                or not isinstance(hp_bonus, int)
-                or isinstance(hp_bonus, bool)
-                or atk_bonus < 0
-                or hp_bonus < 0
+                or not 1 <= len(owned_ids) <= MAX_OWNED_IDS_BATCH
+                or any(not _is_valid_int(item, minimum=1) for item in owned_ids)
+                or not _is_valid_int(atk_bonus, minimum=0)
+                or not _is_valid_int(hp_bonus, minimum=0)
             ):
+                audit("grant_reward", "failure", user=player_id, encounter_id=encounter_id, reward_type="stats", reason="invalid_payload")
                 return _error("invalid_input", "Invalid stats reward payload", 400)
 
+            get_starter_monsters(player_id)
             owned_monsters = PlayerMonster.query.filter(
                 PlayerMonster.player_lookup == player_id_lookup(player_id),
                 PlayerMonster.id.in_(owned_ids),
             ).all()
             if len(owned_monsters) != len(set(owned_ids)):
+                audit("grant_reward", "failure", user=player_id, encounter_id=encounter_id, reward_type="stats", reason="not_found")
                 return _error("not_found", "One or more owned_monster_ids do not belong to player_id", 404)
             for owned_monster in owned_monsters:
                 owned_monster.atk = min(owned_monster.atk + atk_bonus, owned_monster.monster.power + 3)
                 owned_monster.hp = min(owned_monster.hp + hp_bonus, owned_monster.monster.hp + 3)
             db.session.add(AppliedReward(encounter_id=encounter_id))
             db.session.commit()
+            audit("grant_reward", "success", user=player_id, encounter_id=encounter_id, reward_type="stats")
             return jsonify({
                 "message": "Monster stats updated successfully",
                 "updated_monsters": [monster.to_dict() for monster in owned_monsters],
             }), 200
 
         captured_species_id = data["captured_species_id"]
-        if not isinstance(captured_species_id, int) or isinstance(captured_species_id, bool):
-            return _error("invalid_input", "captured_species_id must be an integer", 400)
+        if not _is_valid_int(captured_species_id, minimum=1):
+            audit("grant_reward", "failure", user=player_id, encounter_id=encounter_id, reward_type="capture", reason="invalid_species_id")
+            return _error("invalid_input", "captured_species_id must be a positive 32-bit integer", 400)
         catalog_monster = db.session.get(MonsterCatalog, captured_species_id)
         if not catalog_monster:
+            audit("grant_reward", "failure", user=player_id, encounter_id=encounter_id, reward_type="capture", reason="species_not_found")
             return _error("not_found", "captured_species_id does not exist in the catalog", 404)
+
+        get_starter_monsters(player_id)
         if PlayerMonster.query.filter_by(
             player_lookup=player_id_lookup(player_id),
             monster_id=captured_species_id,
         ).first():
+            audit("grant_reward", "failure", user=player_id, encounter_id=encounter_id, reward_type="capture", reason="already_owned")
             return _error("already_owned", "Player already owns this species", 409)
 
         new_reward = PlayerMonster(
@@ -185,9 +213,12 @@ def grant_reward():
     except IntegrityError:
         db.session.rollback()
         if db.session.get(AppliedReward, encounter_id):
+            audit("grant_reward", "idempotent", user=player_id, encounter_id=encounter_id)
             return jsonify({"message": "Reward for this encounter has already been granted"}), 200
+        audit("grant_reward", "failure", user=player_id, encounter_id=encounter_id, reason="conflict")
         return _error("conflict", "Conflict in reward assignment", 409)
 
+    audit("grant_reward", "success", user=player_id, encounter_id=encounter_id, reward_type="capture")
     return jsonify({
         "message": "Monster reward granted successfully",
         "reward": new_reward.to_dict(),

@@ -1,0 +1,1189 @@
+{
+  "name": "Player Service API",
+  "version": "1",
+  "uid": "9756d1e489201f5f910e3",
+  "items": [
+    {
+      "name": "login_too_long",
+      "type": "folder",
+      "items": [
+        {
+          "name": "Untitled",
+          "uid": "1HhFycANpoZWQvqoYq1sz",
+          "type": "http-request",
+          "seq": 1,
+          "tags": [],
+          "request": {
+            "url": "https://localhost:5001/login",
+            "method": "POST",
+            "headers": [],
+            "params": [],
+            "auth": {
+              "mode": "inherit",
+              "awsv4": null,
+              "basic": null,
+              "bearer": null,
+              "digest": null,
+              "ntlm": null,
+              "oauth2": null,
+              "wsse": null,
+              "apikey": null,
+              "akamaiEdgegrid": null
+            },
+            "body": {
+              "mode": "json",
+              "json": "{\n  \"username\": \"test_Bruno_too_long000000000000000000000000000000000000000000000000000000000000000000\",\n  \"password\": \"securepassword_too_long000000000000000000000000000000000000000000000000000000000000000000\"\n}",
+              "text": null,
+              "xml": null,
+              "sparql": null,
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "graphql": null,
+              "file": []
+            },
+            "script": {
+              "req": null,
+              "res": null
+            },
+            "vars": {
+              "req": [],
+              "res": []
+            },
+            "assertions": [
+              {
+                "uid": "bPafa6ydGEwv6NfMOTabU",
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              }
+            ],
+            "tests": null,
+            "docs": null
+          },
+          "settings": {
+            "encodeUrl": true,
+            "timeout": 0,
+            "followRedirects": true,
+            "maxRedirects": 5,
+            "forwardAuthorizationHeader": false
+          },
+          "app": null,
+          "fileContent": null,
+          "root": null,
+          "items": [],
+          "examples": [],
+          "filename": null
+        }
+      ],
+      "root": {
+        "meta": {
+          "name": "login_too_long copy",
+          "seq": 1
+        },
+        "request": {
+          "headers": [],
+          "auth": {
+            "mode": "inherit",
+            "awsv4": null,
+            "basic": null,
+            "bearer": null,
+            "digest": null,
+            "ntlm": null,
+            "oauth2": null,
+            "wsse": null,
+            "apikey": null,
+            "akamaiEdgegrid": null
+          },
+          "script": {
+            "req": null,
+            "res": null
+          },
+          "vars": {
+            "req": [],
+            "res": []
+          },
+          "tests": null
+        },
+        "docs": null
+      },
+      "seq": 1,
+      "uid": "c8500cbc2e3967ef273f5"
+    },
+    {
+      "name": "username_too_long",
+      "type": "folder",
+      "items": [
+        {
+          "name": "Untitled",
+          "uid": "tUP21UMYWpWJ87zRs7yHZ",
+          "type": "http-request",
+          "seq": 1,
+          "tags": [],
+          "request": {
+            "url": "https://localhost:5001/account",
+            "method": "POST",
+            "headers": [],
+            "params": [],
+            "auth": {
+              "mode": "inherit",
+              "awsv4": null,
+              "basic": null,
+              "bearer": null,
+              "digest": null,
+              "ntlm": null,
+              "oauth2": null,
+              "wsse": null,
+              "apikey": null,
+              "akamaiEdgegrid": null
+            },
+            "body": {
+              "mode": "json",
+              "json": "{\n  \"username\": \"test_Bruno_is_too_long_000000000000000000000000000000000000000000000000000000000000000000\",\n  \"password\": \"securepassword\"\n}",
+              "text": null,
+              "xml": null,
+              "sparql": null,
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "graphql": null,
+              "file": []
+            },
+            "script": {
+              "req": null,
+              "res": null
+            },
+            "vars": {
+              "req": [],
+              "res": []
+            },
+            "assertions": [
+              {
+                "uid": "XgfRgBzouO7TkOs0tV8UJ",
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              }
+            ],
+            "tests": null,
+            "docs": null
+          },
+          "settings": {
+            "encodeUrl": true,
+            "timeout": 0,
+            "followRedirects": true,
+            "maxRedirects": 5,
+            "forwardAuthorizationHeader": false
+          },
+          "app": null,
+          "fileContent": null,
+          "root": null,
+          "items": [],
+          "examples": [],
+          "filename": null
+        }
+      ],
+      "root": {
+        "meta": {
+          "name": "username_too_long",
+          "seq": 2
+        },
+        "request": {
+          "headers": [],
+          "auth": {
+            "mode": "inherit",
+            "awsv4": null,
+            "basic": null,
+            "bearer": null,
+            "digest": null,
+            "ntlm": null,
+            "oauth2": null,
+            "wsse": null,
+            "apikey": null,
+            "akamaiEdgegrid": null
+          },
+          "script": {
+            "req": null,
+            "res": null
+          },
+          "vars": {
+            "req": [],
+            "res": []
+          },
+          "tests": null
+        },
+        "docs": null
+      },
+      "seq": 2,
+      "uid": "59242ff192defaf54356a"
+    },
+    {
+      "name": "account",
+      "type": "folder",
+      "items": [
+        {
+          "name": "account",
+          "uid": "zhnxKEiMmsiHfTtAPUVX5",
+          "type": "http-request",
+          "seq": 1,
+          "tags": [],
+          "request": {
+            "url": "https://localhost:5001/account",
+            "method": "POST",
+            "headers": [],
+            "params": [],
+            "auth": {
+              "mode": "inherit",
+              "awsv4": null,
+              "basic": null,
+              "bearer": null,
+              "digest": null,
+              "ntlm": null,
+              "oauth2": null,
+              "wsse": null,
+              "apikey": null,
+              "akamaiEdgegrid": null
+            },
+            "body": {
+              "mode": "json",
+              "json": "{\n  \"username\": \"test_Bruno_0\",\n  \"password\": \"securepassword\"\n}",
+              "text": null,
+              "xml": null,
+              "sparql": null,
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "graphql": null,
+              "file": []
+            },
+            "script": {
+              "req": null,
+              "res": null
+            },
+            "vars": {
+              "req": [],
+              "res": []
+            },
+            "assertions": [
+              {
+                "uid": "rlq6V44zQ69cw0VPo8v4W",
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              }
+            ],
+            "tests": null,
+            "docs": null
+          },
+          "settings": {
+            "encodeUrl": true,
+            "timeout": 0,
+            "followRedirects": true,
+            "maxRedirects": 5,
+            "forwardAuthorizationHeader": false
+          },
+          "app": null,
+          "fileContent": null,
+          "root": null,
+          "items": [],
+          "examples": [],
+          "filename": null
+        }
+      ],
+      "root": {
+        "meta": {
+          "name": "account",
+          "seq": 3
+        },
+        "request": {
+          "headers": [],
+          "auth": {
+            "mode": "none",
+            "awsv4": null,
+            "basic": null,
+            "bearer": null,
+            "digest": null,
+            "ntlm": null,
+            "oauth2": null,
+            "wsse": null,
+            "apikey": null,
+            "akamaiEdgegrid": null
+          },
+          "script": {
+            "req": null,
+            "res": null
+          },
+          "vars": {
+            "req": [],
+            "res": []
+          },
+          "tests": null
+        },
+        "docs": null
+      },
+      "seq": 3,
+      "uid": "303c4e79aaa9117fc48c9"
+    },
+    {
+      "name": "health",
+      "type": "folder",
+      "items": [
+        {
+          "name": "health",
+          "uid": "XpauUNplSbTJlJjt55Edx",
+          "type": "http-request",
+          "seq": 1,
+          "tags": [],
+          "request": {
+            "url": "https://localhost:5001/health",
+            "method": "GET",
+            "headers": [],
+            "params": [],
+            "auth": {
+              "mode": "inherit",
+              "awsv4": null,
+              "basic": null,
+              "bearer": null,
+              "digest": null,
+              "ntlm": null,
+              "oauth2": null,
+              "wsse": null,
+              "apikey": null,
+              "akamaiEdgegrid": null
+            },
+            "body": {
+              "mode": "none",
+              "json": null,
+              "text": null,
+              "xml": null,
+              "sparql": null,
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "graphql": null,
+              "file": []
+            },
+            "script": {
+              "req": null,
+              "res": null
+            },
+            "vars": {
+              "req": [],
+              "res": []
+            },
+            "assertions": [
+              {
+                "uid": "OOO5YqH5dUeALE9dsGxHi",
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              }
+            ],
+            "tests": null,
+            "docs": null
+          },
+          "settings": {
+            "encodeUrl": true,
+            "timeout": 0,
+            "followRedirects": true,
+            "maxRedirects": 5,
+            "forwardAuthorizationHeader": false
+          },
+          "app": null,
+          "fileContent": null,
+          "root": null,
+          "items": [],
+          "examples": [],
+          "filename": null
+        }
+      ],
+      "root": {
+        "meta": {
+          "name": "health",
+          "seq": 4
+        },
+        "request": {
+          "headers": [],
+          "auth": {
+            "mode": "none",
+            "awsv4": null,
+            "basic": null,
+            "bearer": null,
+            "digest": null,
+            "ntlm": null,
+            "oauth2": null,
+            "wsse": null,
+            "apikey": null,
+            "akamaiEdgegrid": null
+          },
+          "script": {
+            "req": null,
+            "res": null
+          },
+          "vars": {
+            "req": [],
+            "res": []
+          },
+          "tests": null
+        },
+        "docs": null
+      },
+      "seq": 4,
+      "uid": "fb1e658f0a90c698ce8bd"
+    },
+    {
+      "name": "login",
+      "type": "folder",
+      "items": [
+        {
+          "name": "login",
+          "uid": "dhFb2xH4MfDYFewL88AuR",
+          "type": "http-request",
+          "seq": 3,
+          "tags": [],
+          "request": {
+            "url": "https://localhost:5001/login",
+            "method": "POST",
+            "headers": [],
+            "params": [],
+            "auth": {
+              "mode": "inherit",
+              "awsv4": null,
+              "basic": null,
+              "bearer": null,
+              "digest": null,
+              "ntlm": null,
+              "oauth2": null,
+              "wsse": null,
+              "apikey": null,
+              "akamaiEdgegrid": null
+            },
+            "body": {
+              "mode": "json",
+              "json": "{\n  \"username\": \"test_Bruno_0\",\n  \"password\": \"securepassword\"\n}",
+              "text": null,
+              "xml": null,
+              "sparql": null,
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "graphql": null,
+              "file": []
+            },
+            "script": {
+              "req": null,
+              "res": null
+            },
+            "vars": {
+              "req": [],
+              "res": []
+            },
+            "assertions": [
+              {
+                "uid": "Q7yAsOi17TYjPpFzQEXXw",
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "uid": "1yXyIS5e9sT2y1IDPoMmM",
+                "name": "res.body.token",
+                "value": "isString",
+                "enabled": true
+              }
+            ],
+            "tests": null,
+            "docs": null
+          },
+          "settings": {
+            "encodeUrl": true,
+            "timeout": 0,
+            "followRedirects": true,
+            "maxRedirects": 5,
+            "forwardAuthorizationHeader": false
+          },
+          "app": null,
+          "fileContent": null,
+          "root": null,
+          "items": [],
+          "examples": [],
+          "filename": null
+        }
+      ],
+      "root": {
+        "meta": {
+          "name": "login",
+          "seq": 5
+        },
+        "request": {
+          "headers": [],
+          "auth": {
+            "mode": "none",
+            "awsv4": null,
+            "basic": null,
+            "bearer": null,
+            "digest": null,
+            "ntlm": null,
+            "oauth2": null,
+            "wsse": null,
+            "apikey": null,
+            "akamaiEdgegrid": null
+          },
+          "script": {
+            "req": null,
+            "res": null
+          },
+          "vars": {
+            "req": [],
+            "res": []
+          },
+          "tests": null
+        },
+        "docs": null
+      },
+      "seq": 5,
+      "uid": "8b6fae3482bb3e57e8109"
+    },
+    {
+      "name": "account_not_new",
+      "type": "folder",
+      "items": [
+        {
+          "name": "Untitled",
+          "uid": "IWXiXZ1OvY6GnE0McnF0E",
+          "type": "http-request",
+          "seq": 1,
+          "tags": [],
+          "request": {
+            "url": "https://localhost:5001/account",
+            "method": "POST",
+            "headers": [],
+            "params": [],
+            "auth": {
+              "mode": "inherit",
+              "awsv4": null,
+              "basic": null,
+              "bearer": null,
+              "digest": null,
+              "ntlm": null,
+              "oauth2": null,
+              "wsse": null,
+              "apikey": null,
+              "akamaiEdgegrid": null
+            },
+            "body": {
+              "mode": "json",
+              "json": "{\n  \"username\": \"test_Bruno_0\",\n  \"password\": \"securepassword\"\n}",
+              "text": null,
+              "xml": null,
+              "sparql": null,
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "graphql": null,
+              "file": []
+            },
+            "script": {
+              "req": null,
+              "res": null
+            },
+            "vars": {
+              "req": [],
+              "res": []
+            },
+            "assertions": [
+              {
+                "uid": "oUST6eqR4PGlZOJRvHq6U",
+                "name": "res.status",
+                "value": "eq 409",
+                "enabled": true
+              }
+            ],
+            "tests": null,
+            "docs": null
+          },
+          "settings": {
+            "encodeUrl": true,
+            "timeout": 0,
+            "followRedirects": true,
+            "maxRedirects": 5,
+            "forwardAuthorizationHeader": false
+          },
+          "app": null,
+          "fileContent": null,
+          "root": null,
+          "items": [],
+          "examples": [],
+          "filename": null
+        }
+      ],
+      "root": {
+        "meta": {
+          "name": "account_not_new",
+          "seq": 6
+        },
+        "request": {
+          "headers": [],
+          "auth": {
+            "mode": "inherit",
+            "awsv4": null,
+            "basic": null,
+            "bearer": null,
+            "digest": null,
+            "ntlm": null,
+            "oauth2": null,
+            "wsse": null,
+            "apikey": null,
+            "akamaiEdgegrid": null
+          },
+          "script": {
+            "req": null,
+            "res": null
+          },
+          "vars": {
+            "req": [],
+            "res": []
+          },
+          "tests": null
+        },
+        "docs": null
+      },
+      "seq": 6,
+      "uid": "677c888135678616729ea"
+    },
+    {
+      "name": "login_not_valid",
+      "type": "folder",
+      "items": [
+        {
+          "name": "Untitled",
+          "uid": "rf2faFI3oWjtH25mTNHvw",
+          "type": "http-request",
+          "seq": 1,
+          "tags": [],
+          "request": {
+            "url": "https://localhost:5001/login",
+            "method": "POST",
+            "headers": [],
+            "params": [],
+            "auth": {
+              "mode": "inherit",
+              "awsv4": null,
+              "basic": null,
+              "bearer": null,
+              "digest": null,
+              "ntlm": null,
+              "oauth2": null,
+              "wsse": null,
+              "apikey": null,
+              "akamaiEdgegrid": null
+            },
+            "body": {
+              "mode": "json",
+              "json": "{\n  \"username\": \"name_not_valid\",\n  \"password\": \"password_not_valid\"\n}",
+              "text": null,
+              "xml": null,
+              "sparql": null,
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "graphql": null,
+              "file": []
+            },
+            "script": {
+              "req": null,
+              "res": null
+            },
+            "vars": {
+              "req": [],
+              "res": []
+            },
+            "assertions": [
+              {
+                "uid": "557KLv1QOG61bKox041K0",
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              }
+            ],
+            "tests": null,
+            "docs": null
+          },
+          "settings": {
+            "encodeUrl": true,
+            "timeout": 0,
+            "followRedirects": true,
+            "maxRedirects": 5,
+            "forwardAuthorizationHeader": false
+          },
+          "app": null,
+          "fileContent": null,
+          "root": null,
+          "items": [],
+          "examples": [],
+          "filename": null
+        }
+      ],
+      "root": {
+        "meta": {
+          "name": "login_not_valid",
+          "seq": 7
+        },
+        "request": {
+          "headers": [],
+          "auth": {
+            "mode": "inherit",
+            "awsv4": null,
+            "basic": null,
+            "bearer": null,
+            "digest": null,
+            "ntlm": null,
+            "oauth2": null,
+            "wsse": null,
+            "apikey": null,
+            "akamaiEdgegrid": null
+          },
+          "script": {
+            "req": null,
+            "res": null
+          },
+          "vars": {
+            "req": [],
+            "res": []
+          },
+          "tests": null
+        },
+        "docs": null
+      },
+      "seq": 7,
+      "uid": "1e22b64a25e2c170952ce"
+    },
+    {
+      "name": "registration_only_user",
+      "type": "folder",
+      "items": [
+        {
+          "name": "Untitled",
+          "uid": "cT6QxsECi96gNr56YcYaW",
+          "type": "http-request",
+          "seq": 1,
+          "tags": [],
+          "request": {
+            "url": "https://localhost:5001/account",
+            "method": "POST",
+            "headers": [],
+            "params": [],
+            "auth": {
+              "mode": "inherit",
+              "awsv4": null,
+              "basic": null,
+              "bearer": null,
+              "digest": null,
+              "ntlm": null,
+              "oauth2": null,
+              "wsse": null,
+              "apikey": null,
+              "akamaiEdgegrid": null
+            },
+            "body": {
+              "mode": "json",
+              "json": "{\n  \"username\": \"only_user\"\n}",
+              "text": null,
+              "xml": null,
+              "sparql": null,
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "graphql": null,
+              "file": []
+            },
+            "script": {
+              "req": null,
+              "res": null
+            },
+            "vars": {
+              "req": [],
+              "res": []
+            },
+            "assertions": [
+              {
+                "uid": "1xO1fwAokHEz1qbl79fpO",
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              }
+            ],
+            "tests": null,
+            "docs": null
+          },
+          "settings": {
+            "encodeUrl": true,
+            "timeout": 0,
+            "followRedirects": true,
+            "maxRedirects": 5,
+            "forwardAuthorizationHeader": false
+          },
+          "app": null,
+          "fileContent": null,
+          "root": null,
+          "items": [],
+          "examples": [],
+          "filename": null
+        }
+      ],
+      "root": {
+        "meta": {
+          "name": "registration_only_user",
+          "seq": 8
+        },
+        "request": {
+          "headers": [],
+          "auth": {
+            "mode": "inherit",
+            "awsv4": null,
+            "basic": null,
+            "bearer": null,
+            "digest": null,
+            "ntlm": null,
+            "oauth2": null,
+            "wsse": null,
+            "apikey": null,
+            "akamaiEdgegrid": null
+          },
+          "script": {
+            "req": null,
+            "res": null
+          },
+          "vars": {
+            "req": [],
+            "res": []
+          },
+          "tests": null
+        },
+        "docs": null
+      },
+      "seq": 8,
+      "uid": "2e5b746e391389419a341"
+    },
+    {
+      "name": "registration_only_password",
+      "type": "folder",
+      "items": [
+        {
+          "name": "Untitled",
+          "uid": "vp1QdDeW7xXTUN9YsrWc6",
+          "type": "http-request",
+          "seq": 1,
+          "tags": [],
+          "request": {
+            "url": "https://localhost:5001/account",
+            "method": "POST",
+            "headers": [],
+            "params": [],
+            "auth": {
+              "mode": "inherit",
+              "awsv4": null,
+              "basic": null,
+              "bearer": null,
+              "digest": null,
+              "ntlm": null,
+              "oauth2": null,
+              "wsse": null,
+              "apikey": null,
+              "akamaiEdgegrid": null
+            },
+            "body": {
+              "mode": "json",
+              "json": "{\n  \"password\": \"only_password\"\n}",
+              "text": null,
+              "xml": null,
+              "sparql": null,
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "graphql": null,
+              "file": []
+            },
+            "script": {
+              "req": null,
+              "res": null
+            },
+            "vars": {
+              "req": [],
+              "res": []
+            },
+            "assertions": [
+              {
+                "uid": "UawBKKP1NXLYMjwTQxHWo",
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              }
+            ],
+            "tests": null,
+            "docs": null
+          },
+          "settings": {
+            "encodeUrl": true,
+            "timeout": 0,
+            "followRedirects": true,
+            "maxRedirects": 5,
+            "forwardAuthorizationHeader": false
+          },
+          "app": null,
+          "fileContent": null,
+          "root": null,
+          "items": [],
+          "examples": [],
+          "filename": null
+        }
+      ],
+      "root": {
+        "meta": {
+          "name": "registration_only_password",
+          "seq": 9
+        },
+        "request": {
+          "headers": [],
+          "auth": {
+            "mode": "inherit",
+            "awsv4": null,
+            "basic": null,
+            "bearer": null,
+            "digest": null,
+            "ntlm": null,
+            "oauth2": null,
+            "wsse": null,
+            "apikey": null,
+            "akamaiEdgegrid": null
+          },
+          "script": {
+            "req": null,
+            "res": null
+          },
+          "vars": {
+            "req": [],
+            "res": []
+          },
+          "tests": null
+        },
+        "docs": null
+      },
+      "seq": 9,
+      "uid": "0d737a7d9bb9aa53e3a1e"
+    },
+    {
+      "name": "empty_registration",
+      "type": "folder",
+      "items": [
+        {
+          "name": "Untitled",
+          "uid": "J1yNoIgyf2NnvFasV0Qov",
+          "type": "http-request",
+          "seq": 1,
+          "tags": [],
+          "request": {
+            "url": "https://localhost:5001/account",
+            "method": "POST",
+            "headers": [],
+            "params": [],
+            "auth": {
+              "mode": "inherit",
+              "awsv4": null,
+              "basic": null,
+              "bearer": null,
+              "digest": null,
+              "ntlm": null,
+              "oauth2": null,
+              "wsse": null,
+              "apikey": null,
+              "akamaiEdgegrid": null
+            },
+            "body": {
+              "mode": "none",
+              "json": null,
+              "text": null,
+              "xml": null,
+              "sparql": null,
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "graphql": null,
+              "file": []
+            },
+            "script": {
+              "req": null,
+              "res": null
+            },
+            "vars": {
+              "req": [],
+              "res": []
+            },
+            "assertions": [
+              {
+                "uid": "PNlX04m25YLIKVBs0xYMw",
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              }
+            ],
+            "tests": null,
+            "docs": null
+          },
+          "settings": {
+            "encodeUrl": true,
+            "timeout": 0,
+            "followRedirects": true,
+            "maxRedirects": 5,
+            "forwardAuthorizationHeader": false
+          },
+          "app": null,
+          "fileContent": null,
+          "root": null,
+          "items": [],
+          "examples": [],
+          "filename": null
+        }
+      ],
+      "root": {
+        "meta": {
+          "name": "empty_registration",
+          "seq": 10
+        },
+        "request": {
+          "headers": [],
+          "auth": {
+            "mode": "inherit",
+            "awsv4": null,
+            "basic": null,
+            "bearer": null,
+            "digest": null,
+            "ntlm": null,
+            "oauth2": null,
+            "wsse": null,
+            "apikey": null,
+            "akamaiEdgegrid": null
+          },
+          "script": {
+            "req": null,
+            "res": null
+          },
+          "vars": {
+            "req": [],
+            "res": []
+          },
+          "tests": null
+        },
+        "docs": null
+      },
+      "seq": 10,
+      "uid": "43477e549dcd8f9dea372"
+    },
+    {
+      "name": "password_too_long",
+      "type": "folder",
+      "items": [
+        {
+          "name": "Untitled",
+          "uid": "nVABLvFpBf5buMZevMMEW",
+          "type": "http-request",
+          "seq": 1,
+          "tags": [],
+          "request": {
+            "url": "https://localhost:5001/account",
+            "method": "POST",
+            "headers": [],
+            "params": [],
+            "auth": {
+              "mode": "inherit",
+              "awsv4": null,
+              "basic": null,
+              "bearer": null,
+              "digest": null,
+              "ntlm": null,
+              "oauth2": null,
+              "wsse": null,
+              "apikey": null,
+              "akamaiEdgegrid": null
+            },
+            "body": {
+              "mode": "json",
+              "json": "{\n  \"username\": \"test_Bruno_\",\n  \"password\": \"securepassword_too_long000000000000000000000000000000000000000000000000000000000000000000\"\n}",
+              "text": null,
+              "xml": null,
+              "sparql": null,
+              "formUrlEncoded": [],
+              "multipartForm": [],
+              "graphql": null,
+              "file": []
+            },
+            "script": {
+              "req": null,
+              "res": null
+            },
+            "vars": {
+              "req": [],
+              "res": []
+            },
+            "assertions": [
+              {
+                "uid": "D32a26SpPvypsGn51Tx2I",
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              }
+            ],
+            "tests": null,
+            "docs": null
+          },
+          "settings": {
+            "encodeUrl": true,
+            "timeout": 0,
+            "followRedirects": true,
+            "maxRedirects": 5,
+            "forwardAuthorizationHeader": false
+          },
+          "app": null,
+          "fileContent": null,
+          "root": null,
+          "items": [],
+          "examples": [],
+          "filename": null
+        }
+      ],
+      "root": {
+        "meta": {
+          "name": "password_too_long",
+          "seq": 11
+        },
+        "request": {
+          "headers": [],
+          "auth": {
+            "mode": "inherit",
+            "awsv4": null,
+            "basic": null,
+            "bearer": null,
+            "digest": null,
+            "ntlm": null,
+            "oauth2": null,
+            "wsse": null,
+            "apikey": null,
+            "akamaiEdgegrid": null
+          },
+          "script": {
+            "req": null,
+            "res": null
+          },
+          "vars": {
+            "req": [],
+            "res": []
+          },
+          "tests": null
+        },
+        "docs": null
+      },
+      "seq": 11,
+      "uid": "cf549db719371dcd1153f"
+    }
+  ],
+  "environments": [],
+  "brunoConfig": {
+    "version": "1",
+    "name": "Player Service API",
+    "type": "collection",
+    "ignore": [
+      "node_modules",
+      ".git"
+    ]
+  }
+}

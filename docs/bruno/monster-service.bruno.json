@@ -1,0 +1,802 @@
+{
+  "name": "Monster Service API",
+  "version": "1",
+  "uid": "c97ee2ead9f1123ab9074",
+  "items": [
+    {
+      "name": "Monsters",
+      "type": "folder",
+      "items": [
+        {
+          "name": "Get Catalog",
+          "type": "http-request",
+          "seq": 1,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{monsterUrl}}/monsters",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.length",
+                "value": "eq 16",
+                "enabled": true
+              },
+              {
+                "name": "res.body[0].element",
+                "value": "isString",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "73e359049eb9297385e54"
+        },
+        {
+          "name": "Get Player Collection",
+          "type": "http-request",
+          "seq": 2,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{monsterUrl}}/collection",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{testToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.count",
+                "value": "isNumber",
+                "enabled": true
+              },
+              {
+                "name": "res.body.player_id",
+                "value": "isString",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "d6986a0a50209bf0f3492"
+        },
+        {
+          "name": "Grant Reward",
+          "type": "http-request",
+          "seq": 3,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{monsterUrl}}/internal/rewards",
+            "headers": [
+              {
+                "name": "X-Internal-Secret",
+                "value": "{{internalSecret}}",
+                "enabled": true
+              }
+            ],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{\n  \"player_id\": \"{{dynamicPlayerId}}\",\n  \"captured_species_id\": 11,\n  \"encounter_id\": \"{{dynamicEncounterId}}\"\n}",
+              "mode": "json"
+            },
+            "script": {
+              "req": "const unique = Date.now() + \"_\" + Math.random().toString(36).slice(2, 8);\nbru.setVar(\"dynamicEncounterId\", \"enc_\" + unique);\nbru.setVar(\"dynamicPlayerId\", \"player_\" + unique);"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 201",
+                "enabled": true
+              },
+              {
+                "name": "res.body.reward.monster.id",
+                "value": "eq 11",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "2457b209dd3b6f8ef7b62"
+        },
+        {
+          "name": "Collection Without Token",
+          "type": "http-request",
+          "seq": 4,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{monsterUrl}}/collection",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "2b1775e3c00cc01891a3b"
+        },
+        {
+          "name": "Collection With Forged Token (alg none)",
+          "type": "http-request",
+          "seq": 5,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{monsterUrl}}/collection",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJpc3MiOiJwbGF5ZXItc2VydmljZSIsInN1YiI6InRlc3RfcGxheWVyXzAxIiwiZXhwIjo5OTk5OTk5OTk5fQ."
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "60b33cf9935cb0fa3e889"
+        },
+        {
+          "name": "Collection With Expired Token",
+          "type": "http-request",
+          "seq": 6,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{monsterUrl}}/collection",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "{{expiredToken}}"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "066197c21eb28370cb7f9"
+        },
+        {
+          "name": "Monster Detail",
+          "type": "http-request",
+          "seq": 7,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{monsterUrl}}/monsters/11",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.name",
+                "value": "eq Cindrake",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "856a450545a6f2da0fb43"
+        },
+        {
+          "name": "Monster Detail Not Found",
+          "type": "http-request",
+          "seq": 8,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{monsterUrl}}/monsters/99",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "d9d639d62d7ffe62e3844"
+        },
+        {
+          "name": "Monster Image",
+          "type": "http-request",
+          "seq": 9,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{monsterUrl}}/assets/monsters/Monster%20collection_1.jpeg",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "a3240a130ca5d127515d6"
+        },
+        {
+          "name": "Monster Image Not Found",
+          "type": "http-request",
+          "seq": 10,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{monsterUrl}}/assets/monsters/missing.jpeg",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 404",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "3acd24f0ca6c17b8f7ac3"
+        },
+        {
+          "name": "Internal Player Collection",
+          "type": "http-request",
+          "seq": 11,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{monsterUrl}}/internal/players/test_player_01/monsters",
+            "headers": [
+              {
+                "name": "X-Internal-Secret",
+                "value": "{{internalSecret}}",
+                "enabled": true
+              }
+            ],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.player_id",
+                "value": "eq test_player_01",
+                "enabled": true
+              },
+              {
+                "name": "res.body.count",
+                "value": "isNumber",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "489dda379d1262221f23d"
+        },
+        {
+          "name": "Internal Player Collection Without Secret",
+          "type": "http-request",
+          "seq": 12,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{monsterUrl}}/internal/players/test_player_01/monsters",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 403",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "14dc4f121bb0df76e8bed"
+        },
+        {
+          "name": "Health Check",
+          "type": "http-request",
+          "seq": 13,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{monsterUrl}}/health",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 200",
+                "enabled": true
+              },
+              {
+                "name": "res.body.status",
+                "value": "eq ok",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "0bccbce009478195e64e1"
+        },
+        {
+          "name": "Health Check Invalid Method",
+          "type": "http-request",
+          "seq": 14,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{monsterUrl}}/health",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 405",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "aac9cafde712e8e73eece"
+        },
+        {
+          "name": "Catalog Invalid Method",
+          "type": "http-request",
+          "seq": 15,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{monsterUrl}}/monsters",
+            "headers": [],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "json": "{}",
+              "mode": "json"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 405",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "da011ab64e5237b064a58"
+        }
+      ],
+      "root": {
+        "request": {
+          "headers": [],
+          "auth": {},
+          "script": {},
+          "vars": {},
+          "tests": ""
+        },
+        "settings": {},
+        "docs": "",
+        "meta": {
+          "name": "Monsters",
+          "seq": 2
+        }
+      },
+      "seq": 2,
+      "uid": "1ad84afc623da229e32c4"
+    },
+    {
+      "name": "Security",
+      "type": "folder",
+      "items": [
+        {
+          "name": "Grant Reward 1e999",
+          "type": "http-request",
+          "seq": 1,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{monsterUrl}}/internal/rewards",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json",
+                "enabled": true
+              },
+              {
+                "name": "X-Internal-Secret",
+                "value": "{{internalSecret}}",
+                "enabled": true
+              }
+            ],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "text": "{\n  \"player_id\": \"player_01\",\n  \"captured_species_id\": 1e999,\n  \"encounter_id\": \"enc_001\"\n}",
+              "mode": "text"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "fa05dd75d8b8dfec09b8c"
+        },
+        {
+          "name": "Grant Reward NaN",
+          "type": "http-request",
+          "seq": 2,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{monsterUrl}}/internal/rewards",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json",
+                "enabled": true
+              },
+              {
+                "name": "X-Internal-Secret",
+                "value": "{{internalSecret}}",
+                "enabled": true
+              }
+            ],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "text": "{\n  \"player_id\": \"player_01\",\n  \"captured_species_id\": NaN,\n  \"encounter_id\": \"enc_001\"\n}",
+              "mode": "text"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "d82f2f784cd92b4b1158b"
+        },
+        {
+          "name": "Grant Reward s.c.",
+          "type": "http-request",
+          "seq": 3,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{monsterUrl}}/internal/rewards",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json",
+                "enabled": true
+              },
+              {
+                "name": "X-Internal-Secret",
+                "value": "{{internalSecret}}",
+                "enabled": true
+              }
+            ],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "text": "{\n  \"player_id\": \"player_01'; DROP TABLE monsters;--\",\n  \"captured_species_id\": \"invalid_special_chars_!@#$%\",\n  \"encounter_id\": \"enc_001\"\n}",
+              "mode": "text"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "ebb622cca807bd112a240"
+        }
+      ],
+      "root": {
+        "request": {
+          "headers": [],
+          "auth": {},
+          "script": {},
+          "vars": {},
+          "tests": ""
+        },
+        "settings": {},
+        "docs": "",
+        "meta": {
+          "name": "Security",
+          "seq": 3
+        }
+      },
+      "seq": 3,
+      "uid": "7004831a4d12cb9f4c5cf"
+    }
+  ],
+  "environments": [
+    {
+      "uid": "165c216c155a3135c4129",
+      "name": "local-component",
+      "variables": [
+        {
+          "uid": "35db4efb0245b251c9b0c",
+          "name": "monsterUrl",
+          "value": "https://localhost:5002",
+          "type": "text",
+          "enabled": true,
+          "secret": false
+        },
+        {
+          "uid": "8e25cd1c1850e404a1549",
+          "name": "internalSecret",
+          "value": "<set-via-make_environment.py>",
+          "type": "text",
+          "enabled": true,
+          "secret": true
+        },
+        {
+          "uid": "5cc22be6c2740ed9ecbba",
+          "name": "testToken",
+          "value": "<generated-by-player_stub>",
+          "type": "text",
+          "enabled": true,
+          "secret": true
+        },
+        {
+          "uid": "7d3c3f3accbd18965c4fe",
+          "name": "expiredToken",
+          "value": "<generated-by-player_stub>",
+          "type": "text",
+          "enabled": true,
+          "secret": true
+        }
+      ]
+    }
+  ],
+  "brunoConfig": {
+    "version": "1",
+    "name": "Monster Service API",
+    "type": "collection",
+    "ignore": [
+      "node_modules",
+      ".git"
+    ]
+  }
+}

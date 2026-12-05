@@ -423,3 +423,80 @@ def test_monster_service_errors_follow_standard_json_shape(client):
     )
     assert too_large.status_code == 413
     assert too_large.get_json()["error"] == "request_entity_too_large"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"player_id": "overflow_p", "captured_species_id": 2**31, "encounter_id": "e_ov1"},
+        {"player_id": "overflow_p", "captured_species_id": 0, "encounter_id": "e_ov2"},
+        {"player_id": "overflow_p", "owned_monster_ids": [2**31], "encounter_id": "e_ov3"},
+        {"player_id": "overflow_p", "owned_monster_ids": [1], "atk_bonus": 2**31, "encounter_id": "e_ov4"},
+        {"player_id": "overflow_p", "owned_monster_ids": [1], "hp_bonus": 2**31, "encounter_id": "e_ov5"},
+        {"player_id": "overflow_p", "owned_monster_ids": list(range(1, 102)), "encounter_id": "e_ov6"},
+    ],
+)
+def test_grant_reward_rejects_integer_overflow_and_huge_batches_with_400(client, payload):
+    res = client.post(
+        "/internal/rewards",
+        json=payload,
+        headers={"X-Internal-Secret": INTERNAL_SECRET},
+    )
+    assert res.status_code == 400
+    assert res.get_json()["error"] == "invalid_input"
+
+
+def test_grant_reward_rejects_overflow_float_in_json(client):
+    res = client.post(
+        "/internal/rewards",
+        data='{"player_id": "overflow_p", "captured_species_id": 1e309, "encounter_id": "e_flt"}',
+        content_type="application/json",
+        headers={"X-Internal-Secret": INTERNAL_SECRET},
+    )
+    assert res.status_code == 400
+    assert res.get_json()["error"] == "invalid_input"
+
+
+def test_grant_reward_invalid_payload_does_not_create_starters(client):
+    headers = {"X-Internal-Secret": INTERNAL_SECRET}
+    fresh_player = "fresh_invalid_reward_player"
+
+    res_bad = client.post(
+        "/internal/rewards",
+        json={"player_id": fresh_player, "captured_species_id": 999, "encounter_id": "e_bad"},
+        headers=headers,
+    )
+    assert res_bad.status_code == 404
+
+    res_overflow = client.post(
+        "/internal/rewards",
+        json={"player_id": fresh_player, "owned_monster_ids": [2**31], "encounter_id": "e_bad2"},
+        headers=headers,
+    )
+    assert res_overflow.status_code == 400
+
+    with client.application.app_context():
+        from app.models import PlayerMonster, player_id_lookup
+        rows = PlayerMonster.query.filter_by(player_lookup=player_id_lookup(fresh_player)).all()
+        assert rows == []
+
+
+def test_audit_log_records_grant_reward_user_and_encounter(client, caplog):
+    caplog.set_level(logging.INFO, logger="audit")
+    res = client.post(
+        "/internal/rewards",
+        json={"player_id": "reward_audit_user", "captured_species_id": 11, "encounter_id": "enc_audit_rew"},
+        headers={"X-Internal-Secret": INTERNAL_SECRET},
+    )
+    assert res.status_code == 201
+
+    events = _audit_lines(caplog)
+    reward_events = [e for e in events if e.get("event") == "grant_reward"]
+    request_events = [e for e in events if e.get("event") == "request"]
+    assert len(reward_events) == 1
+    assert reward_events[0]["user"] == "reward_audit_user"
+    assert reward_events[0]["encounter_id"] == "enc_audit_rew"
+    assert reward_events[0]["outcome"] == "success"
+    assert reward_events[0]["reward_type"] == "capture"
+    assert request_events[-1]["user"] == "reward_audit_user"
+    assert INTERNAL_SECRET not in caplog.text

@@ -1,0 +1,36 @@
+info:
+  name: attack
+  type: http
+  seq: 18
+
+http:
+  method: POST
+  url: "{{gatewayUrl}}/encounters/{{ownedEncounterId}}/action"
+  body:
+    type: json
+    data: |-
+      {"action": "attack"}
+  auth:
+    type: bearer
+    token: "{{tokenA}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("attackResult", res.body.result);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.status
+      operator: eq
+      value: "closed"
+    - expression: res.body.result
+      operator: matches
+      value: "^(win|loss)$"
+    - expression: res.body.roll
+      operator: isNumber
+
+settings:
+  encodeUrl: true

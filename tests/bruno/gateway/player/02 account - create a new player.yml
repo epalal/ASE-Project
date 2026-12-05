@@ -1,0 +1,43 @@
+info:
+  name: account - create a new player
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{playerUrl}}/account"
+  body:
+    type: json
+    data: |-
+      {"username": "{{usernameP}}", "password": "{{passwordP}}"}
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const run = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+        bru.setVar("usernameP", "pl-" + run);
+        bru.setVar("passwordP", "pw-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+    - type: after-response
+      code: |-
+        bru.setVar("playerId", res.body.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: '201'
+    - expression: res.body.message
+      operator: eq
+      value: 'Account created successfully'
+    - expression: res.body.username
+      operator: eq
+      value: '{{usernameP}}'
+    - expression: res.body.id
+      operator: matches
+      value: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    - expression: res.body.password
+      operator: isUndefined
+    - expression: res.body.password_hashed
+      operator: isUndefined
+
+settings:
+  encodeUrl: true

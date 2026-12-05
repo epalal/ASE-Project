@@ -103,5 +103,29 @@ The Monster stub chooses its answer from the player ID in the token:
 
 Any other player owns the three starters, with the IDs `101`, `105` and `109`.
 
-The Player stub's `POST /__tokens` also accepts `"expired": true`: the tokens it gives
-back have already expired, for the expired-token test.
+## The Player stub's `POST /__tokens`
+
+`POST /__tokens` does **not** exist in the real Player Service and is not part of its
+contract (`player_service/openapi.yaml`). It is a helper for the Encounter tests only, and
+the double underscore in its name says so. It is **off by default**: the stub creates the
+route only when the environment variable `STUB_TEST_HELPERS=1` is set (in
+`compose.encounter.yaml`, the only stack that uses it); everywhere else it answers 404. The
+gateway, the frontend and the integration tests never call it.
+
+Why it exists: the Encounter Service never calls the Player Service, it only checks the
+login tokens. The real `/auth` gives a token for a user ID chosen by the service (a UUID), but
+these tests need tokens for IDs they choose, such as `tamer-a` or `stub-strong`, which the
+Monster stub reads to decide its answer.
+
+| | |
+|---|---|
+| Request | `{"player_ids": ["tamer-a", "tamer-b"]}`: 1 to 20 texts of 1 to 64 characters |
+| Answer | `{"tokens": {"tamer-a": "<token>", ...}}` |
+| `"expired": true` | the tokens have already expired, for the expired-token test |
+| Token | RS256, signed with the key of `tls-init`, 15 minutes, with the same claims as a real one: `iss`, `aud`, `sub`, `username` (the same text as `sub`), `iat` and `exp` |
+
+What the stub copies from the real service is `create_app()` in `player_stub.py` (`POST /account`
+and `POST /auth`), and `player_service/tests/test_stub_contract.py` checks it against `app.py`.
+`/__tokens` has nothing to compare with, so the same file checks it differently: the route is
+404 without the variable, and its tokens have the same claims and lifetime as a token from
+the real `/auth`.

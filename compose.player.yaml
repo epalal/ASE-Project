@@ -1,6 +1,3 @@
-# Component tests of the Player Service: the real service with its PostgreSQL TLS
-# database and the Redis that counts failed logins, published only on this computer
-# for Bruno (tests/bruno/player).
 name: player-component
 
 include:
@@ -14,7 +11,6 @@ services:
     extends:
       file: player_service/compose.yaml
       service: player-redis
-    # Only in this test stack, like player-db below: a stack test checks its password.
     ports:
       - "127.0.0.1:56380:6379"
     networks:
@@ -25,9 +21,6 @@ services:
     extends:
       file: player_service/compose.yaml
       service: player-db
-    # Only in this test stack: the stack tests (player_service/tests, pytest -m stack)
-    # check TLS and the logins from this computer. An internal network cannot publish
-    # a port, so here player-db also joins player-db-test.
     ports:
       - "127.0.0.1:55432:5432"
     networks:

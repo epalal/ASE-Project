@@ -1,4 +1,4 @@
-"""Login limit, tested through POST /login on the real service and a real Redis."""
+"""Login limit, tested through POST /auth on the real service and a real Redis."""
 from concurrent.futures import ThreadPoolExecutor
 import time
 
@@ -31,7 +31,7 @@ def client(tmp_path):
 
 
 def statuses(client, body, times):
-    return [client.post("/login", json=body).status_code for _ in range(times)]
+    return [client.post("/auth", json=body).status_code for _ in range(times)]
 
 
 def test_the_fifth_wrong_password_locks_the_account(client):
@@ -40,15 +40,15 @@ def test_the_fifth_wrong_password_locks_the_account(client):
 
 def test_the_right_password_is_refused_during_the_lockout(client):
     statuses(client, BAD, 5)
-    res = client.post("/login", json=GOOD)
+    res = client.post("/auth", json=GOOD)
     assert res.status_code == 429
     assert res.get_json()["error"] == "too_many_attempts"
 
 
 def test_an_unknown_username_gets_the_same_answers(client):
-    known = [client.post("/login", json=BAD).get_json() for _ in range(6)]
+    known = [client.post("/auth", json=BAD).get_json() for _ in range(6)]
     unknown = [
-        client.post("/login", json={**BAD, "username": "nobody"}).get_json()
+        client.post("/auth", json={**BAD, "username": "nobody"}).get_json()
         for _ in range(6)
     ]
     assert known == unknown
@@ -61,7 +61,7 @@ def test_another_account_is_not_locked(client):
 
 def test_a_right_password_resets_the_count(client):
     statuses(client, BAD, 4)
-    client.post("/login", json=GOOD)
+    client.post("/auth", json=GOOD)
     assert statuses(client, BAD, 4) == [401, 401, 401, 401]
 
 
@@ -91,7 +91,7 @@ def test_parallel_requests_get_at_most_five_password_checks(client, monkeypatch)
     app = client.application
     with ThreadPoolExecutor(max_workers=12) as pool:
         codes = list(
-            pool.map(lambda _: app.test_client().post("/login", json=BAD).status_code, range(12))
+            pool.map(lambda _: app.test_client().post("/auth", json=BAD).status_code, range(12))
         )
     assert len(checked) == 5
     assert sorted(codes) == [401] * 4 + [429] * 8

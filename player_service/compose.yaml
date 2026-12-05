@@ -5,13 +5,41 @@ services:
   player-redis:
     image: redis:7-alpine
     user: redis
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--requirepass", "${PLAYER_REDIS_PASSWORD:?set it in .env}"]
+    <<: *certificate-group
+    # --port 0: no plain-text port. TLS only; the client proves nothing (the password does).
+    command:
+      - redis-server
+      - "--port"
+      - "0"
+      - "--tls-port"
+      - "6379"
+      - "--tls-cert-file"
+      - /certs/server.pem
+      - "--tls-key-file"
+      - /certs/server.key
+      - "--tls-ca-cert-file"
+      - /certs/ca.pem
+      - "--tls-auth-clients"
+      - "no"
+      - "--tls-protocols"
+      - "TLSv1.2 TLSv1.3"
+      - "--save"
+      - ""
+      - "--appendonly"
+      - "no"
+      - "--requirepass"
+      - "${PLAYER_REDIS_PASSWORD:?set it in .env}"
     environment:
       REDISCLI_AUTH: ${PLAYER_REDIS_PASSWORD}  # used by the health check
     networks:
       - player-redis-net  # only the Player Service shares it
+    volumes:
+      - player-redis-certs:/certs:ro
+    depends_on:
+      tls-init:
+        condition: service_completed_successfully
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      test: ["CMD-SHELL", "redis-cli --tls --cacert /certs/ca.pem -h localhost ping | grep -q PONG"]
       interval: 3s
       timeout: 2s
       retries: 10
@@ -47,6 +75,7 @@ services:
       JWT_PRIVATE_KEY_PATH: /certs/jwt_private.pem
       REDIS_HOST: player-redis
       REDIS_PORT: 6379
+      REDIS_CA_CERT_PATH: /certs/ca.pem
       REDIS_PASSWORD: ${PLAYER_REDIS_PASSWORD}
     cap_drop: ["ALL"]
     security_opt: ["no-new-privileges:true"]
@@ -54,7 +83,7 @@ services:
     tmpfs:
       - /tmp
     networks:
-      - gateway-player-net  # only the gateway shares it
+      - gateway-player-net
       - player-db-net
       - player-redis-net
     volumes:
@@ -77,8 +106,6 @@ volumes:
   player-db-data:
 
 networks:
-  # Shared only by the gateway and the Player Service. Other services cannot reach it.
-  # Not "internal" so that the standalone component stack can still publish a port.
   gateway-player-net:
   player-db-net:
     internal: true

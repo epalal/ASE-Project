@@ -40,6 +40,8 @@ SERVICES = [
     "monster-service",
     "encounter-service",
     "player-db",
+    "player-redis",
+    "rate-limit-store",
     "monster-db",
     "encounter-db",
 ]

@@ -13,7 +13,7 @@ import pytest
 
 from app import create_app
 from db.db import db
-from player_stub import create_app as create_stub_app
+from player_stub import create_app as create_stub_app, create_stub
 
 GOOD = {"username": "ada", "password": "pw-123456"}
 
@@ -48,9 +48,12 @@ def same(clients, method, path, **kwargs):
     assert stub.status_code == real.status_code
     real_body, stub_body = real.get_json(), stub.get_json()
     assert stub_body.keys() == real_body.keys()
-    # id and token change at every run; everything else must be identical.
-    for field in real_body.keys() - {"id", "token"}:
+    # The access token changes at every run; everything else must be identical.
+    for field in real_body.keys() - {"access_token"}:
         assert stub_body[field] == real_body[field]
+    # RFC 6749 5.1: the token answer must never be cached
+    for header in ("Cache-Control", "Pragma"):
+        assert stub.headers.get(header) == real.headers.get(header)
     return real_body, stub_body
 
 
@@ -70,30 +73,32 @@ def same(clients, method, path, **kwargs):
         "[" * 9_999,
     ],
 )
-@pytest.mark.parametrize("path", ["/account", "/login"])
+@pytest.mark.parametrize("path", ["/account", "/auth"])
 def test_invalid_input_gets_the_same_answer(clients, path, raw):
     same(clients, "post", path, data=raw)
 
 
 def test_account_and_login_flow_matches(clients, key_pem):
-    same(clients, "post", "/account", json=GOOD)
+    real_account, stub_account = same(clients, "post", "/account", json=GOOD)[0:2]
     same(clients, "post", "/account", json=GOOD)  # duplicate
-    same(clients, "post", "/login", json={**GOOD, "password": "wrong-pw"})
-    real, stub = same(clients, "post", "/login", json=GOOD)
+    same(clients, "post", "/auth", json={**GOOD, "password": "wrong-pw"})
+    real, stub = same(clients, "post", "/auth", json=GOOD)
 
-    assert stub["message"] == real["message"]
+    assert stub["token_type"] == real["token_type"] == "Bearer"
+    assert stub["expires_in"] == real["expires_in"]
     public_key = jwt.algorithms.RSAAlgorithm(jwt.algorithms.RSAAlgorithm.SHA256).prepare_key(
         key_pem
     ).public_key()
     claims = [
         jwt.decode(
-            body["token"], public_key, algorithms=["RS256"],
+            body["access_token"], public_key, algorithms=["RS256"],
             audience="monster-tamers", issuer="player-service",
         )
         for body in (real, stub)
     ]
     assert claims[0].keys() == claims[1].keys()
-    assert claims[1]["sub"] == stub["id"]
+    assert claims[0]["sub"] == real_account["id"]
+    assert claims[1]["sub"] == stub_account["id"]
     assert claims[1]["exp"] - claims[1]["iat"] == claims[0]["exp"] - claims[0]["iat"]
 
 
@@ -101,15 +106,15 @@ def test_account_and_login_flow_matches(clients, key_pem):
 def test_the_login_lockout_matches(clients, username):
     same(clients, "post", "/account", json=GOOD)
     wrong = {"username": username, "password": "wrong-password"}
-    answers = [same(clients, "post", "/login", json=wrong)[0] for _ in range(6)]
+    answers = [same(clients, "post", "/auth", json=wrong)[0] for _ in range(6)]
     assert answers[-1]["error"] == "too_many_attempts"
-    same(clients, "post", "/login", json=GOOD)  # ada: locked; nobody: ada still logs in
+    same(clients, "post", "/auth", json=GOOD)  # ada: locked; nobody: ada still logs in
 
 def test_a_good_login_resets_both_counters(clients):
     same(clients, "post", "/account", json=GOOD)
     wrong = {**GOOD, "password": "wrong-password"}
     for body in [wrong] * 4 + [GOOD] + [wrong] * 4:
-        same(clients, "post", "/login", json=body)
+        same(clients, "post", "/auth", json=body)
 
 def test_the_stub_lockout_ends_after_60_seconds(key_pem):
     # Stub only: the real expiry is done by Redis (see tests/unit/test_login_limit.py).
@@ -119,16 +124,16 @@ def test_the_stub_lockout_ends_after_60_seconds(key_pem):
     ).test_client()
     stub.post("/account", json=GOOD)
     for _ in range(5):
-        stub.post("/login", json={**GOOD, "password": "wrong-password"})
+        stub.post("/auth", json={**GOOD, "password": "wrong-password"})
     now[0] += 59
-    assert stub.post("/login", json=GOOD).status_code == 429
+    assert stub.post("/auth", json=GOOD).status_code == 429
     now[0] += 1
-    assert stub.post("/login", json=GOOD).status_code == 200
+    assert stub.post("/auth", json=GOOD).status_code == 200
 
 def test_revoke_token_is_ignored_by_both(clients):
     same(clients, "post", "/account", json=GOOD)
-    real, _ = same(clients, "post", "/login", json={**GOOD, "revoke_token": "abc"})
-    assert real["message"] == "Successful login"
+    real, _ = same(clients, "post", "/auth", json={**GOOD, "revoke_token": "abc"})
+    assert "access_token" in real
 
 def test_a_lone_surrogate_gets_the_same_answer(clients):
     same(clients, "post", "/account", data='{"username": "u1", "password": "abcdefgh\\ud800"}')
@@ -136,7 +141,7 @@ def test_a_lone_surrogate_gets_the_same_answer(clients):
 def test_health_and_unknown_paths_match(clients):
     same(clients, "get", "/health")
     same(clients, "get", "/missing")
-    same(clients, "delete", "/login")
+    same(clients, "delete", "/auth")
 
 
 def test_users_get_different_ids(clients):
@@ -152,7 +157,7 @@ def test_a_missing_signing_key_gets_the_same_answer(clients):
     for client in clients:
         client.application.config.update(JWT_PRIVATE_KEY=None, JWT_PRIVATE_KEY_PATH=None)
     same(clients, "post", "/account", json=GOOD)
-    same(clients, "post", "/login", json=GOOD)
+    same(clients, "post", "/auth", json=GOOD)
 
 
 def test_the_stub_has_the_same_routes_as_the_service(clients):
@@ -161,3 +166,58 @@ def test_the_stub_has_the_same_routes_as_the_service(clients):
         for c in clients
     )
     assert stub == real
+
+
+# --- /__tokens: the Encounter tests' helper, outside the real service's contract ---
+
+def _helper(key_pem, **kwargs):
+    return create_stub(private_key=key_pem, **kwargs).test_client()
+
+
+def test_tokens_helper_is_off_by_default(key_pem, monkeypatch):
+    monkeypatch.delenv("STUB_TEST_HELPERS", raising=False)
+    res = _helper(key_pem).post("/__tokens", json={"player_ids": ["tamer-a"]})
+    assert res.status_code == 404
+
+
+def test_tokens_helper_follows_the_environment_variable(key_pem, monkeypatch):
+    monkeypatch.setenv("STUB_TEST_HELPERS", "1")
+    assert _helper(key_pem).post("/__tokens", json={"player_ids": ["tamer-a"]}).status_code == 200
+    monkeypatch.setenv("STUB_TEST_HELPERS", "0")
+    assert _helper(key_pem).post("/__tokens", json={"player_ids": ["tamer-a"]}).status_code == 404
+
+
+def test_helper_tokens_have_the_claims_of_a_real_token(clients, key_pem):
+    real, _ = clients
+    real.post("/account", json=GOOD)
+    real_token = real.post("/auth", json=GOOD).get_json()["access_token"]
+    helper_token = _helper(key_pem, test_helpers=True).post(
+        "/__tokens", json={"player_ids": ["tamer-a"]}
+    ).get_json()["tokens"]["tamer-a"]
+
+    public_key = jwt.algorithms.RSAAlgorithm(jwt.algorithms.RSAAlgorithm.SHA256).prepare_key(
+        key_pem
+    ).public_key()
+    claims = [
+        jwt.decode(t, public_key, algorithms=["RS256"], audience="monster-tamers", issuer="player-service")
+        for t in (real_token, helper_token)
+    ]
+    assert claims[0].keys() == claims[1].keys()
+    assert claims[1]["sub"] == claims[1]["username"] == "tamer-a"
+    assert claims[1]["exp"] - claims[1]["iat"] == claims[0]["exp"] - claims[0]["iat"]
+
+
+def test_helper_can_make_expired_tokens(key_pem):
+    token = _helper(key_pem, test_helpers=True).post(
+        "/__tokens", json={"player_ids": ["tamer-a"], "expired": True}
+    ).get_json()["tokens"]["tamer-a"]
+    public_key = jwt.algorithms.RSAAlgorithm(jwt.algorithms.RSAAlgorithm.SHA256).prepare_key(
+        key_pem
+    ).public_key()
+    with pytest.raises(jwt.ExpiredSignatureError):
+        jwt.decode(token, public_key, algorithms=["RS256"], audience="monster-tamers", issuer="player-service")
+
+
+@pytest.mark.parametrize("body", [{}, {"player_ids": []}, {"player_ids": [1]}, {"player_ids": ["x" * 65]}])
+def test_helper_refuses_bad_requests(key_pem, body):
+    assert _helper(key_pem, test_helpers=True).post("/__tokens", json=body).status_code == 400

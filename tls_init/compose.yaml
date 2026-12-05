@@ -15,6 +15,8 @@ services:
       - monster-service-certs:/tls/monster-service
       - encounter-service-certs:/tls/encounter-service
       - player-db-certs:/tls/player-db
+      - player-redis-certs:/tls/player-redis
+      - rate-limit-store-certs:/tls/rate-limit-store
       - monster-db-certs:/tls/monster-db
       - encounter-db-certs:/tls/encounter-db
 
@@ -25,5 +27,7 @@ volumes:
   monster-service-certs:
   encounter-service-certs:
   player-db-certs:
+  player-redis-certs:
+  rate-limit-store-certs:
   monster-db-certs:
   encounter-db-certs:

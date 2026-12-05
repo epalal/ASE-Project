@@ -123,17 +123,24 @@ def proxy_account():
         audit_username=True,
     )
 
-@gateway_bp.post("/login")
+@gateway_bp.post("/auth")
 @limiter.limit("20 per minute")
 def proxy_login():
-    return _proxy_json(
+    response = _proxy_json(
         "POST",
-        f"{current_app.config['AUTH_URL']}/login",
+        f"{current_app.config['AUTH_URL']}/auth",
         status=200,
         with_body=True,
         with_auth=False,
         audit_username=True,
     )
+    # RFC 6749 5.1: the answer carries a token, so no cache may keep it
+    # (the gateway builds its own response and would drop the Player Service's headers)
+    body, status = response if isinstance(response, tuple) else (response, 200)
+    if status == 200:
+        body.headers["Cache-Control"] = "no-store"
+        body.headers["Pragma"] = "no-cache"
+    return body, status
 
 @gateway_bp.get("/team")
 def proxy_get_team():
@@ -227,6 +234,17 @@ def proxy_get_collection():
 def health():
     return jsonify(status="ok"), 200
 
+def rate_limit_storage_options(env=os.environ):
+    """Password and CA of the rate-limit Redis; the CA is also what makes the client check
+    the certificate and its name (rediss://). Both are optional so the tests can use memory://."""
+    options = {}
+    if env.get("RATELIMIT_STORAGE_PASSWORD"):
+        options["password"] = env["RATELIMIT_STORAGE_PASSWORD"]
+    if env.get("RATELIMIT_STORAGE_CA_CERT_PATH"):
+        options["ssl_ca_certs"] = env["RATELIMIT_STORAGE_CA_CERT_PATH"]
+        options["ssl_cert_reqs"] = "required"
+    return options
+
 def create_app(test_config=None):
     app = Flask(__name__)
     app.config.from_mapping(
@@ -239,8 +257,9 @@ def create_app(test_config=None):
         MAX_CONTENT_LENGTH=MAX_BODY_BYTES,
         RATELIMIT_STORAGE_URI=os.environ.get(
             "RATELIMIT_STORAGE_URI",
-            "redis://rate-limit-store:6379/0",
+            "rediss://rate-limit-store:6379/0",
         ),
+        RATELIMIT_STORAGE_OPTIONS=rate_limit_storage_options(),
         RATELIMIT_HEADERS_ENABLED=True,
     )
     if test_config:
@@ -249,6 +268,10 @@ def create_app(test_config=None):
     for setting in ("AUTH_URL", "MONSTER_URL", "ENCOUNTER_URL"):
         if not app.config[setting].startswith("https://"):
             raise RuntimeError(f"{setting} must be an https:// URL")
+
+    # The counters hold client addresses: the connection to Redis must be encrypted too.
+    if app.config["RATELIMIT_STORAGE_URI"].startswith("redis://"):
+        raise RuntimeError("RATELIMIT_STORAGE_URI must be a rediss:// URL (or memory:// in tests)")
 
     limiter.init_app(app)
     app.register_blueprint(gateway_bp)

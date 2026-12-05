@@ -3,7 +3,7 @@
 #   - component:  Bruno component suites for Encounter, Player, and Monster services
 #   - integration: full root backend stack + standalone non-root frontend E2E check
 #   - security:   Bandit (SAST) + pip-audit (dependency vulnerabilities)
-#   - images:     Trivy image vulnerability scan + Dockerfile config scan
+#   - images:     Trivy image vulnerability scan + Dockerfile config scan (also the Redis image)
 #   - secrets:    Trivy repository secret scan
 name: CI
 
@@ -39,7 +39,7 @@ jobs:
       redis:
         image: redis:7-alpine
         ports:
-          - 56379:6379
+          - 56380:6379
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s
@@ -306,7 +306,7 @@ jobs:
           assert requests.post(f"{gw}/internal/rewards", json={}, verify=ca, timeout=5).status_code == 404
 
           assert requests.post(f"{gw}/account", json={"username": uname, "password": pw}, verify=ca, timeout=5).status_code == 201
-          tok = requests.post(f"{gw}/login", json={"username": uname, "password": pw}, verify=ca, timeout=5).json()["token"]
+          tok = requests.post(f"{gw}/auth", json={"username": uname, "password": pw}, verify=ca, timeout=5).json()["access_token"]
           hdrs = {"Authorization": f"Bearer {tok}"}
 
           cat = requests.get(f"{gw}/monsters", verify=ca, timeout=5)
@@ -421,6 +421,33 @@ jobs:
           scan-type: config
           scan-ref: ${{ matrix.folder }}
           severity: CRITICAL,HIGH
+          exit-code: "1"
+          version: v0.76.1
+
+  # player-redis (player_service/compose.yaml) and rate-limit-store (gateway/compose.yaml)
+  # run this image as it is, so the matrix above, which builds our own Dockerfiles, does not
+  # see it. Same rules: a fixable CRITICAL or HIGH vulnerability fails the job.
+  image-redis:
+    name: Image (redis, as used by the Compose files)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Use the same image as the Compose files
+        run: |
+          image=$(grep -h -E '^\s+image: redis:' player_service/compose.yaml gateway/compose.yaml | awk '{print $2}' | sort -u)
+          test "$(echo "$image" | wc -l)" = 1  # both services must use the same image
+          docker pull "$image"
+          docker tag "$image" ci-image
+
+      - name: Vulnerabilities in the image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ci-image
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
           exit-code: "1"
           version: v0.76.1
 

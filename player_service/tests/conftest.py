@@ -31,7 +31,7 @@ def test_redis(monkeypatch, request):
         return
     client = redis.StrictRedis(
         host="127.0.0.1",
-        port=int(os.environ.get("TEST_REDIS_PORT", 56379)),
+        port=int(os.environ.get("TEST_REDIS_PORT", 56380)),
         db=15,
         decode_responses=True,
     )

@@ -16,7 +16,7 @@ COPY make_certs.py .
 RUN groupadd --gid 10000 certs \
  && useradd --uid 10001 --gid certs --no-create-home tlsinit \
  && mkdir -p /tls/ca /tls/gateway /tls/player-service /tls/monster-service \
-             /tls/encounter-service /tls/player-db /tls/monster-db /tls/encounter-db \
+             /tls/encounter-service /tls/player-db /tls/player-redis /tls/rate-limit-store /tls/monster-db /tls/encounter-db \
  && chown -R tlsinit:certs /tls
 USER tlsinit
 

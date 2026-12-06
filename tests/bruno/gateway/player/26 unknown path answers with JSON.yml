@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{playerUrl}}/no-such-path"
+  url: "{{gatewayUrl}}/no-such-path"
 
 runtime:
   assertions:

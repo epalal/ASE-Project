@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{playerUrl}}/account"
+  url: "{{gatewayUrl}}/account"
 
 runtime:
   scripts:

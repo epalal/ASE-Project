@@ -136,6 +136,22 @@ jobs:
       - name: Trust our certificate authority
         run: docker compose -f compose.player.yaml cp player-service:/certs/ca.pem tests/bruno/ca.pem
 
+      - name: Wait for Player Service
+        run: |
+          for i in {1..20}; do
+            if curl --fail --silent --show-error \
+              --cacert tests/bruno/ca.pem \
+              https://127.0.0.1:5001/health
+            then
+              echo "Player Service is ready"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Player Service did not become ready"
+          docker compose -f compose.player.yaml logs player-service
+          exit 1
+          
       - name: Run Player Bruno tests
         working-directory: tests/bruno
         run: bru run player -r --cacert ca.pem  # -r: every request is in a subfolder

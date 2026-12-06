@@ -10,7 +10,7 @@ import pytest
 
 from app import create_app
 from audit import audit
-from db.db import db
+from db.db import User, db
 
 SECRET_PASSWORD = "S3cret-pw-do-not-log"
 WRONG_PASSWORD = "wrong-pw-do-not-log"
@@ -94,13 +94,15 @@ def test_a_wrong_login_is_denied_and_recorded(registered, caplog, username):
         assert (event["user"], event["outcome"]) == (username, "denied")
 
 
-def test_a_good_login_is_recorded_with_name_and_id(registered, caplog):
+def test_a_good_login_is_recorded_with_name_and_id(app, registered, caplog):
     response = login(registered, SECRET_PASSWORD)
     assert response.status_code == 200
+    with app.app_context():  # the login answer has no ID: it is in the database
+        user_id = User.query.filter_by(username="ada").one().id
 
     (event,) = lines(caplog, "login")
     assert (event["user"], event["outcome"]) == ("ada", "success")
-    assert event["user_id"] == str(response.get_json()["id"])
+    assert event["user_id"] == str(user_id)
     (request_event,) = lines(caplog, "request")
     assert (request_event["user"], request_event["outcome"]) == ("ada", "success")
 

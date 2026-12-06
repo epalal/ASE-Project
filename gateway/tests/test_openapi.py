@@ -48,6 +48,25 @@ def test_a_copied_schema_is_the_same_as_in_its_service(source, name):
     assert gateway_schemas.get(name) == original, f"copy {name} again from {source}"
 
 
+# What the gateway passes on from the Player Service unchanged: the request, and the
+# answer that carries the data (with its headers, such as Cache-Control: no-store).
+PLAYER_ANSWERS = [("/account", "201"), ("/auth", "200")]
+
+
+@pytest.mark.parametrize("path, status", PLAYER_ANSWERS)
+def test_the_player_routes_are_described_like_in_the_player_service(path, status):
+    gateway = load(GATEWAY / "openapi.yaml")["paths"][path]["post"]
+    player = load(REPOSITORY / "player_service/openapi.yaml")["paths"][path]["post"]
+
+    assert gateway["requestBody"] == player["requestBody"], f"copy the request of {path} again"
+    assert gateway["responses"][status].get("headers") == player["responses"][status].get("headers"), (
+        f"the headers of the {status} answer of {path} differ"
+    )
+    assert gateway["responses"][status]["content"] == player["responses"][status]["content"], (
+        f"copy the {status} answer of {path} again"
+    )
+
+
 def gateway_routes():
     """Every (method, path) the gateway answers, written the OpenAPI way:
     /encounters/<encounter_id> becomes /encounters/{encounter_id}."""

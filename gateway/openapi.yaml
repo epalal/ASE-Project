@@ -17,6 +17,13 @@ info:
     it refuses (400), and 502 or 504 when a service is down or too slow. An error
     from a service that has no `message` comes back as `upstream_error`, with the
     service's code as the message.
+
+    The answer to `POST /auth` carries `Cache-Control: no-store` and `Pragma: no-cache`
+    (RFC 6749, section 5.1): the gateway adds them itself, so no cache keeps a token.
+
+    Every answer has the CORS headers `Access-Control-Allow-Origin` (the frontend's address
+    only), `Access-Control-Allow-Headers: Authorization, Content-Type` and
+    `Access-Control-Allow-Methods: GET, POST, PUT, OPTIONS`, plus `Vary: Origin`.
 servers:
 - url: https://localhost:5005
 tags:
@@ -49,10 +56,19 @@ paths:
               properties:
                 username:
                   type: string
-                  description: The username for the new account.
+                  minLength: 1
+                  maxLength: 64
+                  description: |-
+                    The username for the new account. 1 to 64 printable characters, with no spaces
+                    and no control characters. Capital and small letters count: `Anna` and `anna`
+                    are two different players.
                 password:
                   type: string
-                  description: The password for the new account.
+                  minLength: 8
+                  maxLength: 72
+                  description: |-
+                    The password for the new account. At least 8 characters and at most 72 bytes
+                    in UTF-8 (the limit of bcrypt), with no control characters.
               required:
               - username
               - password
@@ -73,6 +89,7 @@ paths:
                     type: string
                   id:
                     type: string
+                    format: uuid
               example:
                 message: Account created successfully
                 username: new_user
@@ -91,9 +108,15 @@ paths:
                     type: string
                   message:
                     type: string
-              example:
-                error: invalid_input
-                message: Username and password must be strings
+              examples:
+                from the Player Service:
+                  value:
+                    error: invalid_input
+                    message: Username and password must be strings
+                from the gateway:
+                  value:
+                    error: invalid_request
+                    message: Request body must be a valid JSON object
         '409':
           description: Conflict (e.g., user already exists)
           content:
@@ -125,7 +148,7 @@ paths:
                     type: string
               example:
                 error: server_error
-                message: Could not save user data
+                message: An unexpected error occurred
         '502':
           $ref: '#/components/responses/UpstreamError'
         '504':
@@ -147,10 +170,14 @@ paths:
               properties:
                 username:
                   type: string
-                  description: The username of the account.
+                  minLength: 1
+                  maxLength: 64
+                  description: The username of the account (1 to 64 printable characters, no spaces).
                 password:
                   type: string
-                  description: The password of the account.
+                  minLength: 8
+                  maxLength: 72
+                  description: The password of the account (8 characters to 72 bytes in UTF-8).
               required:
               - username
               - password
@@ -160,6 +187,17 @@ paths:
       responses:
         '200':
           description: Authentication successful
+          headers:
+            Cache-Control:
+              description: Always `no-store`, because the answer holds an access token (RFC 6749, section 5.1).
+              schema:
+                type: string
+                const: no-store
+            Pragma:
+              description: Always `no-cache` (RFC 6749, section 5.1).
+              schema:
+                type: string
+                const: no-cache
           content:
             application/json:
               schema:
@@ -192,9 +230,15 @@ paths:
                     type: string
                   message:
                     type: string
-              example:
-                error: invalid_input
-                message: Username and password must be strings
+              examples:
+                from the Player Service:
+                  value:
+                    error: invalid_input
+                    message: Username and password must be strings
+                from the gateway:
+                  value:
+                    error: invalid_request
+                    message: Request body must be a valid JSON object
         '401':
           description: Unauthorized
           content:

@@ -138,7 +138,7 @@ jobs:
 
       - name: Run Player Bruno tests
         working-directory: tests/bruno
-        run: bru run player -r --cacert ca.pem  # -r: every request is in a subfolder
+        run: bru run player -r --env player-component --cacert ca.pem  # -r: every request is in a subfolder
 
       - name: Set up Python
         uses: actions/setup-python@v7

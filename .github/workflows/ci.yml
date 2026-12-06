@@ -440,12 +440,16 @@ jobs:
       - name: Check out the repository
         uses: actions/checkout@v7
 
+      # Compose needs every required variable of the file, even to build one service
+      # (nothing starts, so throwaway values are enough).
+      - name: Make throwaway secrets for this run
+        run: |
+          grep -E '^[A-Z_]+=' .env.example | cut -d= -f1 | while read -r name; do
+            echo "$name=$(openssl rand -hex 16)"
+          done > .env
+
       - name: Build the image on the newest base image
-        run: docker compose -f ${{ matrix.compose }} build --pull ${{ matrix.service }}
-        env:
-          # only to read the compose file: nothing starts
-          PLAYER_REDIS_PASSWORD: ci
-          GATEWAY_REDIS_PASSWORD: ci
+        run: docker compose --env-file .env -f ${{ matrix.compose }} build --pull ${{ matrix.service }}
 
       - name: Vulnerabilities in the image
         uses: aquasecurity/trivy-action@v0.36.0

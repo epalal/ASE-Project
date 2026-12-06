@@ -446,8 +446,14 @@ jobs:
             echo "$name=$(openssl rand -hex 16)"
           done > .env
 
-      - name: Build the image on the newest base image
-        run: docker compose -f docker-compose.yaml build --pull ${{ matrix.service }}
+      - name: Build and load the image for Trivy
+        run: |
+          docker buildx build --pull --load -t "${{ matrix.image }}" - <<'DOCKERFILE'
+          FROM redis:7-alpine
+          RUN apk upgrade --no-cache && rm -f /usr/local/bin/gosu
+          USER redis
+          DOCKERFILE
+          docker image inspect "${{ matrix.image }}"
 
       - name: Vulnerabilities in the image
         uses: aquasecurity/trivy-action@v0.36.0

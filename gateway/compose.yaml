@@ -1,6 +1,6 @@
 services:
   rate-limit-store:
-    image: redis:7-alpine
+    image: redis:7.4-alpine
     user: redis
     group_add: ["10000"]
     # --port 0: TLS only. The password is the client's proof (--tls-auth-clients no).

@@ -434,8 +434,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {image: "player-redis:ci", compose: player_service/compose.yaml, service: player-redis}
-          - {image: "rate-limit-store:ci", compose: gateway/compose.yaml, service: rate-limit-store}
+          # a service's own compose.yaml is not a whole project (tls-init comes from tls_init/):
+          # the files that include it are
+          - {image: "player-redis:ci", compose: compose.player.yaml, service: player-redis}
+          - {image: "rate-limit-store:ci", compose: docker-compose.yaml, service: rate-limit-store}
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7

@@ -136,25 +136,9 @@ jobs:
       - name: Trust our certificate authority
         run: docker compose -f compose.player.yaml cp player-service:/certs/ca.pem tests/bruno/ca.pem
 
-      - name: Wait for Player Service
-        run: |
-          for i in {1..20}; do
-            if curl --fail --silent --show-error \
-              --cacert tests/bruno/ca.pem \
-              https://127.0.0.1:5001/health
-            then
-              echo "Player Service is ready"
-              exit 0
-            fi
-            sleep 3
-          done
-          echo "Player Service did not become ready"
-          docker compose -f compose.player.yaml logs player-service
-          exit 1
-          
       - name: Run Player Bruno tests
         working-directory: tests/bruno
-        run: bru run player -r --cacert ca.pem  # -r: every request is in a subfolder
+        run: bru run player -r --env player-component --cacert ca.pem  # -r: every request is in a subfolder
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -450,16 +434,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # a service's own compose.yaml is not a whole project (tls-init comes from tls_init/):
-          # the files that include it are
-          - {image: "player-redis:ci", compose: compose.player.yaml, service: player-redis}
-          - {image: "rate-limit-store:ci", compose: docker-compose.yaml, service: rate-limit-store}
+          - {image: "player-redis:ci", service: player-redis}
+          - {image: "rate-limit-store:ci", service: rate-limit-store}
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
 
-      # Compose needs every required variable of the file, even to build one service
-      # (nothing starts, so throwaway values are enough).
       - name: Make throwaway secrets for this run
         run: |
           grep -E '^[A-Z_]+=' .env.example | cut -d= -f1 | while read -r name; do
@@ -467,7 +447,7 @@ jobs:
           done > .env
 
       - name: Build the image on the newest base image
-        run: docker compose --env-file .env -f ${{ matrix.compose }} build --pull ${{ matrix.service }}
+        run: docker compose -f docker-compose.yaml build --pull ${{ matrix.service }}
 
       - name: Vulnerabilities in the image
         uses: aquasecurity/trivy-action@v0.36.0

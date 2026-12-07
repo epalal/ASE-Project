@@ -1,8 +1,8 @@
 """Writes environments/local-component.bru for these Bruno tests, against the stack of
 compose.monster.yaml. Run it from the repository root, after copying the CA:
 
-    docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem monster_service/tests/bruno/ca.pem
-    python3 monster_service/tests/bruno/make_environment.py
+    docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem tests/bruno/monster/bruno/ca.pem
+    python3 tests/bruno/monster/bruno/make_environment.py
 
 The login tokens come from the Player stub (POST /__tokens), which signs them with the
 Player Service key that tls-init made, so no key leaves Docker and nothing secret is
@@ -14,7 +14,7 @@ import ssl
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
+ROOT = HERE.parents[3]
 PLAYER = "test_player_01"
 
 
@@ -46,4 +46,4 @@ environment = f"""vars {{
 """
 (HERE / "environments").mkdir(exist_ok=True)
 (HERE / "environments" / "local-component.bru").write_text(environment, encoding="utf-8")
-print("wrote monster_service/tests/bruno/environments/local-component.bru")
+print("wrote tests/bruno/monster/bruno/environments/local-component.bru")

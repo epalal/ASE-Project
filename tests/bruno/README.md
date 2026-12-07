@@ -1,18 +1,29 @@
 # Bruno tests
 
-One collection for the whole project, laid out like the course's Lab 6 reference
-solution: a folder per service, a folder per stub, and an environment for each way
-of running them.
+The tests are in two Bruno collections.
+
+This folder, `tests/bruno`, is the "Monster Tamers" collection. It follows the course's
+Lab 6 reference solution, with a folder per service, a folder per stub and an environment
+for each way of running them. It holds the Player and Encounter component tests and all
+the integration tests through the gateway.
+
+The Monster Service has its own collection in `tests/bruno/monster/bruno`, in Bruno's
+older `.bru` format. The README at the root of the repository explains how to run it.
+
+`docs/bruno/` has a Bruno JSON copy of each collection: `monster-tamers.bruno.json` and
+`monster-service.bruno.json`.
 
 | Folder | What it tests | Environment |
 |---|---|---|
+| `player` | The Player Service alone: creating an account, logging in with `/auth`, every invalid input, and the lockout after 5 wrong passwords | `player-component` |
 | `encounter` | The Encounter Service's answers: team, challenges, encounters, every error | `encounter-component` |
 | `encounter-stub` | What the Encounter Service asks the Monster Service, and what happens when it fails or refuses | `encounter-component` (component tests only) |
 | `encounter-security` | Hostile input (Lab 8): a body over 10 KB, control characters, `NaN`, huge numbers, text that is not JSON. Forged and expired login tokens (Lab 10): no signature (`alg: none`), signed with another key, expired. Each one must be refused | `encounter-component` |
+| `gateway/player` | Integration: the same Player requests, sent through the gateway | `integration` |
 | `gateway/encounter` | Integration: the Encounter Service's paths through the gateway, on the whole stack with the real Player and Monster services | `integration` |
 
-Each component folder starts by getting login tokens from the Player Service stub, so a folder
-can run on its own and nothing secret is stored here. The two forged tokens in
+Each Encounter component folder starts by getting login tokens from the Player Service stub,
+so it can run on its own and nothing secret is stored here. The two forged tokens in
 `encounter-security` are fake on purpose: one has no signature, and the other was
 signed with a key that was thrown away right after.
 

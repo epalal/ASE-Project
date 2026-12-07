@@ -1,4 +1,64 @@
+"""Locust performance test of the Monster Tamers API gateway.
+
+It talks ONLY to the gateway (HTTPS), like the frontend does, and covers the whole
+core loop of the game: prepare (collection, team) -> encounter -> result/reward -> history.
+
+What a simulated player does (task weight in brackets):
+
+  play_encounter (6)    POST /encounters -> POST /encounters/{id}/action -> GET /encounters/{id}
+  team_roundtrip (2)    PUT /team with the three starters in a new order -> GET /team
+                        (the saved order must come back: persistence check)
+  encounter_history (3) GET /encounters (finished encounters, newest first)
+  challenges (2)        GET /challenges
+  collection (2)        GET /collection            (rate limited by the gateway)
+  monsters_catalog (2)  GET /monsters              (rate limited by the gateway)
+  monster_details (3)   GET /monsters/{id}
+  monster_asset (1)     GET /assets/monsters/{file}
+  login_again (1)       POST /auth                 (rate limited by the gateway)
+  create_account (1)    POST /account              (rate limited by the gateway)
+  invalid_requests (1)  wrong team size, team with a monster not owned, bad challenge id,
+                        no token: each one MUST be refused (400 / 404 / 401)
+  health (1)            GET /health
+
+Besides the status code, every response is checked against the game rules (a closed
+encounter has a result that fits the action, a win or a capture has a reward that is
+`applied` or `pending`, a loss has none, the saved team comes back in the same order, ...).
+A check that fails is a failure in the Locust statistics.
+
+The gateway limits /account, /auth, /monsters and /collection per IP address, and all
+simulated players share one address. By default the test paces those routes under their
+quota (RESPECT_LIMITS=1) so the load goes to the routes that have no limit. A 429 is shown
+as its own row ("... [429 throttled]") and is not counted as a failure.
+
+Accounts: ACCOUNT_POOL_SIZE accounts are registered once and shared by the simulated
+players. A player has at most one open encounter, so the encounter and team steps of one
+account run one at a time (more simulated users than accounts just wait for a free account).
+
+Environment variables (all optional):
+
+  GATEWAY_HOST        default https://localhost:5005
+  GATEWAY_CA_CERT     path of the CA file (ca.pem). Without it the certificate is NOT verified
+  ACCOUNT_POOL_SIZE   default 10
+  RESPECT_LIMITS      default 1; 0 sends requests at full speed and shows the 429 answers
+  FAIL_RATIO          default 0.01; with --headless the exit code is 1 above this ratio of failures
+  P95_MS              default 0 (off); exit code 1 when the 95th percentile of all requests is above it
+
+Usage (stack started with `docker compose up --build -d --wait`):
+
+  cd gateway/tests
+  GATEWAY_CA_CERT=../../tests/bruno/ca.pem \
+  locust -f locustfile.py --headless -u 10 -r 2 -t 2m --csv results/gateway
+
+  # the web interface, on http://localhost:8089
+  GATEWAY_CA_CERT=../../tests/bruno/ca.pem locust -f locustfile.py
+
+  # only the check that the rate limit of /monsters is enforced (run it alone)
+  GATEWAY_CA_CERT=../../tests/bruno/ca.pem \
+  locust -f locustfile.py RateLimitProbe --headless -u 1 -r 1 -t 3m
+"""
+
 import itertools
+import logging
 import os
 import random
 import time
@@ -6,23 +66,35 @@ import uuid
 
 import gevent
 import urllib3
-from gevent.lock import Semaphore
-from locust import HttpUser, between, constant, task
+from gevent.lock import RLock
+from locust import HttpUser, between, constant, events, task
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 HOST = os.environ.get("GATEWAY_HOST", "https://localhost:5005")
 CA_CERT = os.environ.get("GATEWAY_CA_CERT") or False
-POOL_SIZE = max(1, int(os.environ.get("ACCOUNT_POOL_SIZE", "5")))
+POOL_SIZE = max(1, int(os.environ.get("ACCOUNT_POOL_SIZE", "10")))
 RESPECT_LIMITS = os.environ.get("RESPECT_LIMITS", "1") != "0"
+FAIL_RATIO = float(os.environ.get("FAIL_RATIO", "0.01"))
+P95_MS = float(os.environ.get("P95_MS", "0"))
 
 PASSWORD = "securepassword123"
 RUN_ID = uuid.uuid4().hex[:8]
 
-# Limits configured in app.py (per minute, per IP). Keep in sync if you change them.
+# Limits configured in gateway/app.py (per minute, per IP). Keep in sync if you change them.
 AUTH_LIMIT = 20
 CATALOG_LIMIT = 30
 SAFETY = 0.85  # use at most 85% of each quota
+
+# The catalogue has 16 species; a challenge has the id of its species. Replaced by the real
+# list the first time GET /challenges answers.
+CHALLENGE_IDS = list(range(1, 17))
+MONSTER_IMAGES = []  # image_url of the catalogue, filled by GET /monsters
+
+log = logging.getLogger("gateway-load")
+
+
+# --------------------------------------------------------------------------- pacing
 
 
 class Pacer:
@@ -31,7 +103,7 @@ class Pacer:
     def __init__(self, per_minute: float):
         self.interval = 60.0 / per_minute
         self._next = 0.0
-        self._lock = Semaphore()
+        self._lock = RLock()
 
     def wait(self) -> None:
         """Block (cooperatively) until it is our turn."""
@@ -58,16 +130,28 @@ MONSTERS_PACER = Pacer(CATALOG_LIMIT * SAFETY)
 COLLECTION_PACER = Pacer(CATALOG_LIMIT * SAFETY)
 
 
+# --------------------------------------------------------------------------- accounts
+
+
 class Account:
     def __init__(self, index: int):
         self.username = f"load_{RUN_ID}_{index}"
         self.registered = False
         self.token = None
-        self.lock = Semaphore()
+        self.team_ids = []  # ownership IDs of the saved team, in slot order
+        self.setup = RLock()  # register / log in / first team
+        self.journey = RLock()  # one open encounter and one team change at a time
 
 
 ACCOUNTS = [Account(i) for i in range(POOL_SIZE)]
 _account_counter = itertools.count()
+
+
+def _json(resp):
+    try:
+        return resp.json()
+    except ValueError:
+        return None
 
 
 def _retry_after(resp, default: float = 5.0) -> float:
@@ -107,15 +191,13 @@ def _login(user, acc: Account) -> None:
         {"username": acc.username, "password": PASSWORD},
     )
     if resp is not None and resp.status_code == 200:
-        try:
-            acc.token = resp.json().get("access_token")
-        except ValueError:
-            acc.token = None
+        body = _json(resp)
+        acc.token = body.get("access_token") if isinstance(body, dict) else None
 
 
-def ensure_ready(user, acc: Account) -> None:
-    """Register (once) and log in (once) a pooled account."""
-    with acc.lock:
+def ensure_ready(user, acc: Account) -> bool:
+    """Register (once), log in, read the starters and save the first team. True when ready."""
+    with acc.setup:
         if not acc.registered:
             resp = _post_auth(
                 user, ACCOUNT_PACER, "/account", "/account (setup)",
@@ -125,13 +207,165 @@ def ensure_ready(user, acc: Account) -> None:
             acc.registered = resp is not None and resp.status_code in (201, 409)
         if acc.registered and acc.token is None:
             _login(user, acc)
+        if acc.token is not None and not acc.team_ids:
+            _prepare_team(user, acc)
+        return acc.token is not None and bool(acc.team_ids)
+
+
+def _prepare_team(user, acc: Account) -> None:
+    """Prepare step of the game: the three starters of /collection become the team."""
+    COLLECTION_PACER.wait()
+    status, body = call(
+        user, "GET", "/collection", "/collection (setup)", acc,
+        check=lambda b: None if isinstance(b.get("collection"), list) and len(b["collection"]) >= 3
+        else "the collection has fewer than 3 monsters",
+    )
+    if status != 200 or not body:
+        return
+    ids = [str(m["ownership_id"]) for m in body["collection"][:3]]
+    status, saved = call(
+        user, "PUT", "/team", "/team (setup)", acc, {"monster_ids": ids},
+        check=lambda b: None if b.get("monster_ids") == ids else "the saved team is not the one sent",
+    )
+    if status == 200:
+        acc.team_ids = ids
 
 
 def refresh_token(user, acc: Account, rejected_token) -> None:
-    with acc.lock:
+    with acc.setup:
         if acc.token == rejected_token:  # nobody refreshed it already
             acc.token = None
             _login(user, acc)
+
+
+# --------------------------------------------------------------------------- one request
+
+
+def call(user, method, path, name, acc=None, payload=None, ok=(200,), check=None):
+    """One request to the gateway, with the player's token when `acc` is given.
+
+    ok     the status codes that are the right answer (a refused request is `ok=(400,)`)
+    check  function(body) -> None when the answer is right, or a text that says what is wrong
+    Returns (status, body); status is None when no token could be obtained, body is None
+    when the answer is not a JSON object or array. A 429 returns (429, body) and is not a failure.
+    A 401 logs the player in again and repeats the request once.
+    """
+    for attempt in (0, 1):
+        headers = {}
+        token = None
+        if acc is not None:
+            if acc.token is None and not ensure_ready(user, acc):
+                return None, None
+            token = acc.token
+            headers["Authorization"] = f"Bearer {token}"
+
+        relogin = False
+        with user.client.request(
+            method, path, json=payload, headers=headers, name=name, catch_response=True
+        ) as resp:
+            status = resp.status_code
+            body = _json(resp)
+            if status == 429:
+                _mark_throttled(resp, name)
+            elif status == 401 and acc is not None and attempt == 0 and 401 not in ok:
+                resp.failure("token rejected, logging in again")
+                relogin = True
+            elif status not in ok:
+                resp.failure(f"HTTP {status}, expected {'/'.join(map(str, ok))}")
+            elif check is not None:
+                if body is None:
+                    resp.failure("response is not JSON")
+                else:
+                    try:
+                        problem = check(body)
+                    except (KeyError, TypeError, IndexError, AttributeError) as exc:
+                        problem = f"unexpected body ({type(exc).__name__}: {exc})"
+                    if problem:
+                        resp.failure(problem)
+                    else:
+                        resp.success()
+            else:
+                resp.success()
+        if not relogin:
+            return status, body
+        refresh_token(user, acc, token)
+    return None, None
+
+
+# --------------------------------------------------------------------------- checks of the game rules
+
+ACTION_RESULTS = {
+    "attack": {"win", "loss"},
+    "capture": {"captured", "failed"},
+    "escape": {"escaped"},
+}
+REWARDED = {"win", "captured"}
+
+
+def check_open_encounter(body):
+    if body.get("status") != "open":
+        return "a new encounter is not open"
+    if not body.get("id"):
+        return "no encounter id"
+    if len(body.get("team", [])) != 3:
+        return "the team of the encounter does not have 3 monsters"
+    if not 0 <= body["p_win"] <= 1:
+        return f"p_win out of range: {body['p_win']}"
+    p_capture = body.get("p_capture")
+    if p_capture is not None and not 0 <= p_capture <= 1:
+        return f"p_capture out of range: {p_capture}"
+    if body.get("result") is not None or body.get("action") is not None:
+        return "an open encounter already has an action or a result"
+    return None
+
+
+def check_closed_encounter(action, encounter_id):
+    def check(body):
+        if body.get("id") != encounter_id:
+            return "the answer is about another encounter"
+        if body.get("status") != "closed":
+            return f"status is {body.get('status')}, expected closed"
+        if body.get("action") != action:
+            return f"action is {body.get('action')}, expected {action}"
+        result = body.get("result")
+        if result not in ACTION_RESULTS[action]:
+            return f"result {result} does not fit the action {action}"
+        roll = body.get("roll")
+        if action == "escape":
+            if roll is not None:
+                return "an escape has no roll"
+        elif roll is None or not 0 <= roll < 1:
+            return f"roll out of range: {roll}"
+        # The game rules: a win and a capture give a reward, nothing else does.
+        reward = body.get("reward_status")
+        if result in REWARDED and reward not in ("applied", "pending"):
+            return f"{result} but reward_status is {reward}"
+        if result not in REWARDED and reward != "none":
+            return f"{result} but reward_status is {reward}"
+        # The roll decides the result.
+        if action == "attack" and (roll < body["p_win"]) != (result == "win"):
+            return f"roll {roll} and p_win {body['p_win']} do not give {result}"
+        if action == "capture" and body.get("p_capture") is not None:
+            if (roll < body["p_capture"]) != (result == "captured"):
+                return f"roll {roll} and p_capture {body['p_capture']} do not give {result}"
+        return None
+
+    return check
+
+
+def check_history(body):
+    items = body["encounters"]
+    if len(items) > 50:
+        return "the history has more than 50 encounters"
+    if any(item.get("status") != "closed" for item in items):
+        return "the history lists an encounter that is not closed"
+    created = [item["created_at"] for item in items if item.get("created_at")]
+    if created != sorted(created, reverse=True):
+        return "the history is not newest first"
+    return None
+
+
+# --------------------------------------------------------------------------- the player
 
 
 class GatewayUser(HttpUser):
@@ -143,97 +377,173 @@ class GatewayUser(HttpUser):
         self.account = ACCOUNTS[next(_account_counter) % POOL_SIZE]
         ensure_ready(self, self.account)
 
-    # -- helpers ---------------------------------------------------------
-    def _get(self, path: str, name: str, authed: bool = False, pacer: Pacer = None):
-        if pacer is not None and RESPECT_LIMITS and not pacer.try_acquire():
-            return  # quota used up: skip instead of earning a 429
-
-        for attempt in (0, 1):
-            token = None
-            if authed:
-                if self.account.token is None:
-                    ensure_ready(self, self.account)
-                token = self.account.token
-            headers = {"Authorization": f"Bearer {token}"} if token else {}
-
-            relogin = False
-            with self.client.get(path, headers=headers, name=name, catch_response=True) as resp:
-                if resp.status_code == 429:
-                    _mark_throttled(resp, name)
-                elif resp.status_code == 401 and authed and attempt == 0:
-                    resp.failure("token rejected, logging in again")
-                    relogin = True
-                elif resp.status_code != 200:
-                    resp.failure(f"HTTP {resp.status_code}")
-                else:
-                    try:
-                        resp.json()
-                        resp.success()
-                    except ValueError:
-                        resp.failure("response is not JSON")
-            if not relogin:
+    # -- core loop: prepare -> encounter -> result -> progress ---------------------
+    @task(6)
+    def play_encounter(self):
+        acc = self.account
+        with acc.journey:
+            challenge_id = random.choice(CHALLENGE_IDS)
+            status, enc = call(
+                self, "POST", "/encounters", "/encounters [open]", acc,
+                {"challenge_id": challenge_id}, ok=(201,), check=check_open_encounter,
+            )
+            if status != 201 or not enc:
                 return
-            refresh_token(self, self.account, token)
+            if enc.get("p_capture") is None:  # the species is already owned: no capture
+                action = random.choices(["attack", "escape"], weights=[85, 15])[0]
+            else:
+                action = random.choices(["attack", "capture", "escape"], weights=[60, 25, 15])[0]
 
-    # -- rate-limited routes (paced) -------------------------------------
-    @task(3)
-    def monsters_catalog(self):
-        self._get("/monsters", "/monsters", pacer=MONSTERS_PACER)
+            status, result = call(
+                self, "POST", f"/encounters/{enc['id']}/action", "/encounters/[id]/action", acc,
+                {"action": action}, ok=(200,), check=check_closed_encounter(action, enc["id"]),
+            )
+            if status != 200 or not result:
+                return
+
+            # The result must be saved: the same encounter is readable and unchanged.
+            call(
+                self, "GET", f"/encounters/{enc['id']}", "/encounters/[id]", acc,
+                check=lambda b: None
+                if b.get("id") == enc["id"] and b.get("result") == result["result"]
+                else "the saved encounter differs from the answer of the action",
+            )
 
     @task(2)
+    def team_roundtrip(self):
+        acc = self.account
+        with acc.journey:
+            if not acc.team_ids:
+                return
+            new_order = random.sample(acc.team_ids, k=len(acc.team_ids))
+            status, _ = call(
+                self, "PUT", "/team", "/team [save]", acc, {"monster_ids": new_order},
+                check=lambda b: None if b.get("monster_ids") == new_order else "the saved team is not the one sent",
+            )
+            if status != 200:
+                return
+            acc.team_ids = new_order
+            call(
+                self, "GET", "/team", "/team [read]", acc,
+                check=lambda b: None if b.get("monster_ids") == new_order else "the saved team did not persist",
+            )
+
+    @task(3)
+    def encounter_history(self):
+        call(self, "GET", "/encounters", "/encounters [history]", self.account, check=check_history)
+
+    @task(2)
+    def challenges(self):
+        status, body = call(
+            self, "GET", "/challenges", "/challenges", self.account,
+            check=lambda b: None if len(b["challenges"]) == 16 else f"{len(b['challenges'])} challenges, expected 16",
+        )
+        if status == 200 and body:
+            CHALLENGE_IDS[:] = [c["id"] for c in body["challenges"]]
+
+    # -- routes with a rate limit (paced) -----------------------------------------
+    @task(2)
     def collection(self):
-        self._get("/collection", "/collection", authed=True, pacer=COLLECTION_PACER)
+        if RESPECT_LIMITS and not COLLECTION_PACER.try_acquire():
+            return
+        acc = self.account
+        call(
+            self, "GET", "/collection", "/collection", acc,
+            check=lambda b: None
+            if b["count"] == len(b["collection"]) >= 3
+            and {str(m["ownership_id"]) for m in b["collection"]} >= set(acc.team_ids)
+            else "the collection lost a monster of the team",
+        )
+
+    @task(2)
+    def monsters_catalog(self):
+        if RESPECT_LIMITS and not MONSTERS_PACER.try_acquire():
+            return
+        status, body = call(
+            self, "GET", "/monsters", "/monsters",
+            check=lambda b: None if isinstance(b, list) and len(b) == 16 else "the catalogue does not have 16 monsters",
+        )
+        if status == 200 and isinstance(body, list):
+            MONSTER_IMAGES[:] = [m["image_url"] for m in body if m.get("image_url")]
 
     @task(1)
     def login_again(self):
         if RESPECT_LIMITS and not LOGIN_PACER.try_acquire():
             return
-        with self.client.post(
-            "/auth",
-            json={"username": self.account.username, "password": PASSWORD},
-            name="/auth",
-            catch_response=True,
-        ) as resp:
-            if resp.status_code == 429:
-                _mark_throttled(resp, "/auth")
-            elif resp.status_code == 200:
-                resp.success()
+        call(
+            self, "POST", "/auth", "/auth", None,
+            {"username": self.account.username, "password": PASSWORD},
+            check=lambda b: None if b.get("token_type") == "Bearer" and b.get("access_token") else "no bearer token",
+        )
 
     @task(1)
     def create_account(self):
         if RESPECT_LIMITS and not ACCOUNT_PACER.try_acquire():
             return
-        with self.client.post(
-            "/account",
-            json={"username": f"new_user_{uuid.uuid4().hex[:8]}", "password": PASSWORD},
-            name="/account",
-            catch_response=True,
-        ) as resp:
-            if resp.status_code == 429:
-                _mark_throttled(resp, "/account")
-            elif resp.status_code == 201:
-                resp.success()
+        call(
+            self, "POST", "/account", "/account", None,
+            {"username": f"new_user_{uuid.uuid4().hex[:8]}", "password": PASSWORD},
+            ok=(201,),
+        )
 
-    # -- routes without a limit: this is where the load goes -------------
-    @task(3)
-    def team(self):
-        self._get("/team", "/team", authed=True)
-
-    @task(2)
-    def challenges(self):
-        self._get("/challenges", "/challenges", authed=True)
-
-    @task(2)
-    def encounter_history(self):
-        self._get("/encounters", "/encounters", authed=True)
-
+    # -- public routes without a limit ---------------------------------------------
     @task(3)
     def monster_details(self):
-        self._get(f"/monsters/{random.randint(1, 16)}", "/monsters/[id]")
+        monster_id = random.randint(1, 16)
+        call(
+            self, "GET", f"/monsters/{monster_id}", "/monsters/[id]",
+            check=lambda b: None if b.get("id") == monster_id else "wrong monster",
+        )
+
+    @task(1)
+    def monster_asset(self):
+        if not MONSTER_IMAGES:
+            return
+        path = random.choice(MONSTER_IMAGES)
+        with self.client.get(path, name="/assets/monsters/[file]", catch_response=True) as resp:
+            if resp.status_code != 200:
+                resp.failure(f"HTTP {resp.status_code}")
+            elif not resp.headers.get("Content-Type", "").startswith("image/"):
+                resp.failure(f"not an image: {resp.headers.get('Content-Type')}")
+            elif not resp.content:
+                resp.failure("empty image")
+            else:
+                resp.success()
 
     @task(1)
     def health(self):
-        self._get("/health", "/health")
+        call(self, "GET", "/health", "/health", check=lambda b: None if b.get("status") == "ok" else "not ok")
+
+    # -- invalid input: every one of these MUST be refused --------------------------
+    @task(1)
+    def invalid_requests(self):
+        acc = self.account
+        if not acc.team_ids:
+            return
+        with acc.journey:
+            kind = random.choice(["team_size", "not_owned", "challenge_text", "challenge_unknown", "no_token"])
+            if kind == "team_size":
+                call(self, "PUT", "/team", "/team [invalid: two monsters]", acc,
+                     {"monster_ids": acc.team_ids[:2]}, ok=(400,),
+                     check=lambda b: None if b.get("error") == "team_size" else f"error is {b.get('error')}")
+            elif kind == "not_owned":
+                call(self, "PUT", "/team", "/team [invalid: not owned]", acc,
+                     {"monster_ids": [acc.team_ids[0], acc.team_ids[1], "999999999"]}, ok=(400,),
+                     check=lambda b: None if b.get("error") == "not_owned" else f"error is {b.get('error')}")
+            elif kind == "challenge_text":
+                call(self, "POST", "/encounters", "/encounters [invalid: text id]", acc,
+                     {"challenge_id": "abc"}, ok=(400,),
+                     check=lambda b: None if b.get("error") == "invalid_input" else f"error is {b.get('error')}")
+            elif kind == "challenge_unknown":
+                call(self, "POST", "/encounters", "/encounters [invalid: unknown id]", acc,
+                     {"challenge_id": 9999}, ok=(404,),
+                     check=lambda b: None if b.get("error") == "challenge_not_found" else f"error is {b.get('error')}")
+            else:
+                call(self, "GET", "/team", "/team [invalid: no token]", None, ok=(401,),
+                     check=lambda b: None if b.get("error") == "unauthorized" else f"error is {b.get('error')}")
+
+
+# --------------------------------------------------------------------------- the rate limit itself
 
 
 class RateLimitProbe(HttpUser):
@@ -266,11 +576,8 @@ class RateLimitProbe(HttpUser):
                     if first_429_at is None:
                         first_429_at = i + 1
                         retry_after = _retry_after(resp, 60.0)
-                        try:
-                            body_ok = resp.json().get("error") == "rate_limit_exceeded"
-                        except ValueError:
-                            body_ok = False
-                        if not body_ok:
+                        body = _json(resp)
+                        if not (isinstance(body, dict) and body.get("error") == "rate_limit_exceeded"):
                             self._report("429 body is rate_limit_exceeded", "unexpected 429 body")
                     resp.success()
                 elif resp.status_code == 200:
@@ -293,3 +600,22 @@ class RateLimitProbe(HttpUser):
                 resp.success()
             else:
                 resp.failure(f"still HTTP {resp.status_code} after Retry-After")
+
+
+# --------------------------------------------------------------------------- pass / fail of the run
+
+
+@events.quitting.add_listener
+def check_thresholds(environment, **_kwargs):
+    """With --headless the exit code says whether the run was good (useful in CI)."""
+    total = environment.stats.total
+    if not total.num_requests:
+        log.error("no request was made")
+        environment.process_exit_code = 1
+        return
+    if total.fail_ratio > FAIL_RATIO:
+        log.error("failure ratio %.2f%% is above FAIL_RATIO %.2f%%", total.fail_ratio * 100, FAIL_RATIO * 100)
+        environment.process_exit_code = 1
+    if P95_MS and total.get_response_time_percentile(0.95) > P95_MS:
+        log.error("95th percentile %s ms is above P95_MS %s ms", total.get_response_time_percentile(0.95), P95_MS)
+        environment.process_exit_code = 1

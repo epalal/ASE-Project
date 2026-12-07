@@ -53,7 +53,7 @@ services:
     build: ./player_stub
     <<: *certificate-group
     environment:
-      STUB_TEST_HELPERS: "1"  # turns on POST /__tokens; without it the route answers 404
+      STUB_TEST_HELPERS: "1"  # turns on POST /__tokens
     volumes:
       - player-service-certs:/certs:ro
     ports:

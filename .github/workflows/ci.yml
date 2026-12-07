@@ -3,7 +3,7 @@
 #   - component:  Bruno component suites for Encounter, Player, and Monster services
 #   - integration: full root backend stack + standalone non-root frontend E2E check
 #   - security:   Bandit (SAST) + pip-audit (dependency vulnerabilities)
-#   - images:     Trivy image vulnerability scan + Dockerfile config scan (also the Redis image)
+#   - images:     Trivy image vulnerability scan + Dockerfile config scan
 #   - secrets:    Trivy repository secret scan
 name: CI
 
@@ -424,28 +424,41 @@ jobs:
           exit-code: "1"
           version: v0.76.1
 
-  # player-redis (player_service/compose.yaml) and rate-limit-store (gateway/compose.yaml)
-  # run this image as it is, so the matrix above, which builds our own Dockerfiles, does not
-  # see it. Same rules: a fixable CRITICAL or HIGH vulnerability fails the job.
-  image-redis:
-    name: Image (redis, as used by the Compose files)
+  # The two Redis images are made by Compose from a Dockerfile written in the compose file
+  # (dockerfile_inline), so the matrix above, which builds folders, does not see them.
+  images-redis:
+    name: Image (${{ matrix.image }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {image: "player-redis:ci", service: player-redis}
+          - {image: "rate-limit-store:ci", service: rate-limit-store}
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
 
-      - name: Use the same image as the Compose files
+      - name: Make throwaway secrets for this run
         run: |
-          image=$(grep -h -E '^\s+image: redis:' player_service/compose.yaml gateway/compose.yaml | awk '{print $2}' | sort -u)
-          test "$(echo "$image" | wc -l)" = 1  # both services must use the same image
-          docker pull "$image"
-          docker tag "$image" ci-image
+          grep -E '^[A-Z_]+=' .env.example | cut -d= -f1 | while read -r name; do
+            echo "$name=$(openssl rand -hex 16)"
+          done > .env
+
+      - name: Build and load the image for Trivy
+        run: |
+          docker buildx build --pull --load -t "${{ matrix.image }}" - <<'DOCKERFILE'
+          FROM redis:7-alpine
+          RUN apk upgrade --no-cache && rm -f /usr/local/bin/gosu
+          USER redis
+          DOCKERFILE
+          docker image inspect "${{ matrix.image }}"
 
       - name: Vulnerabilities in the image
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ci-image
+          image-ref: ${{ matrix.image }}
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"

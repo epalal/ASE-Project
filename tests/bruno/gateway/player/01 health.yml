@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{playerUrl}}/health"
+  url: "{{gatewayUrl}}/health"
 
 runtime:
   assertions:
@@ -14,7 +14,7 @@ runtime:
       value: '200'
     - expression: res.body.status
       operator: eq
-      value: 'healthy'
+      value: 'ok'
 
 settings:
   encodeUrl: true

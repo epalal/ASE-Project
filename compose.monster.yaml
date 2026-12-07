@@ -5,7 +5,7 @@
 #
 #   cp .env.example .env        then set the values
 #   docker compose -f compose.monster.yaml up --build -d --wait
-#   Bruno: monster_service/tests/bruno (see monster_service/README.md)
+#   Bruno: tests/bruno/monster/bruno (see monster_service/README.md)
 #   docker compose -f compose.monster.yaml down -v     (-v also deletes the data and certificates)
 name: monster-component
 
@@ -38,7 +38,7 @@ services:
     volumes:
       - player-service-certs:/certs:ro
     ports:
-      - "127.0.0.1:5001:5001"  # monster_service/tests/bruno/make_environment.py asks POST /__tokens
+      - "127.0.0.1:5001:5001"  # tests/bruno/monster/bruno/make_environment.py asks POST /__tokens
     depends_on:
       tls-init:
         condition: service_completed_successfully

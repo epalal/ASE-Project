@@ -192,15 +192,15 @@ jobs:
         run: docker compose -f compose.monster.yaml up --build -d --wait
 
       - name: Trust our certificate authority
-        run: docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem monster_service/tests/bruno/ca.pem
+        run: docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem tests/bruno/monster/bruno/ca.pem
 
       # The service URL, the internal secret from .env, and a valid and an expired
       # token from the Player stub.
       - name: Write the Bruno environment
-        run: python3 monster_service/tests/bruno/make_environment.py
+        run: python3 tests/bruno/monster/bruno/make_environment.py
 
       - name: Monster Bruno tests
-        working-directory: monster_service/tests/bruno
+        working-directory: tests/bruno/monster/bruno
         run: bru run --env local-component --cacert ca.pem
 
       - name: Show the logs

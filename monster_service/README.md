@@ -33,8 +33,7 @@ monster_service/
 │   └── static/assets/monsters/  # Monster artwork (.jpeg)
 ├── db/                          # PostgreSQL 17.11-alpine TLS image & least-privilege role
 ├── tests/
-│   ├── test_monsters.py         # Unit/API pytest suite (SQLite in-memory)
-│   └── bruno/                   # Bruno component collection + make_environment.py
+│   └── test_monsters.py         # Unit/API pytest suite (SQLite in-memory)
 ├── compose.yaml                 # Service fragment included by root docker-compose.yaml & compose.monster.yaml
 ├── docker-compose.yaml          # Legacy standalone Compose file (prefer root compose.monster.yaml)
 ├── Dockerfile                   # Non-root Gunicorn HTTPS image
@@ -45,6 +44,8 @@ monster_service/
 ├── requirements-dev.txt         # Pinned test dependencies
 └── THREAT_MODEL.md              # Service STRIDE threat model
 ```
+
+The Bruno component collection is at the repository root in `tests/bruno/monster/bruno/`.
 
 ## Data Model & Security
 
@@ -102,8 +103,8 @@ Starts `tls-init`, `monster-db` (PostgreSQL 17 with TLS), `monster-service` on `
 # From the repository root:
 cp .env.example .env   # once, then replace change-me values
 docker compose -f compose.monster.yaml up --build -d --wait
-docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem monster_service/tests/bruno/ca.pem
-curl --cacert monster_service/tests/bruno/ca.pem https://localhost:5002/health
+docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem tests/bruno/monster/bruno/ca.pem
+curl --cacert tests/bruno/monster/bruno/ca.pem https://localhost:5002/health
 ```
 
 ### Unit tests (`pytest`)
@@ -122,8 +123,8 @@ With `compose.monster.yaml` running and `ca.pem` copied:
 
 ```bash
 # From the repository root:
-python monster_service/tests/bruno/make_environment.py
-cd monster_service/tests/bruno
+python tests/bruno/monster/bruno/make_environment.py
+cd tests/bruno/monster/bruno
 bru run --env local-component --cacert ca.pem
 ```
 

@@ -246,11 +246,11 @@ Starts `monster-service`, `monster-db`, and `player_stub` (to mint valid/expired
 
 ```bash
 docker compose -f compose.monster.yaml up --build -d --wait
-docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem monster_service/tests/bruno/ca.pem
-python monster_service/tests/bruno/make_environment.py
-cd monster_service/tests/bruno
+docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem tests/bruno/monster/bruno/ca.pem
+python tests/bruno/monster/bruno/make_environment.py
+cd tests/bruno/monster/bruno
 bru run --env local-component --cacert ca.pem
-cd ../../..
+cd ../../../../
 docker compose -f compose.monster.yaml down -v
 ```
 
@@ -396,4 +396,4 @@ Shared parts:
 | `tls_init/` | Generates the development CA, TLS certificates, JWT keys, and Fernet data keys at `docker compose up` |
 | `monster_stub/`, `player_stub/` | Stand-ins for the Monster and Player services in component tests |
 | `tests/bruno/` | Bruno collections for `encounter`, `encounter-stub`, `encounter-security`, `player`, and `gateway` (`gateway/encounter`) |
-| `monster_service/tests/bruno/` | Bruno component collection for `monster_service` |
+| `tests/bruno/monster/bruno/` | Bruno component collection for `monster_service` |

@@ -729,6 +729,239 @@
           },
           "examples": [],
           "uid": "ebb622cca807bd112a240"
+        },
+        {
+          "name": "Grant Reward NUL char",
+          "type": "http-request",
+          "seq": 4,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{monsterUrl}}/internal/rewards",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json",
+                "enabled": true
+              },
+              {
+                "name": "X-Internal-Secret",
+                "value": "{{internalSecret}}",
+                "enabled": true
+              }
+            ],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "text": "{\n  \"player_id\": \"player_01\\u0000\",\n  \"captured_species_id\": 11,\n  \"encounter_id\": \"enc_nul\"\n}",
+              "mode": "text"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_input",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "e31f12a83b9130aa01c42"
+        },
+        {
+          "name": "Grant Reward newline",
+          "type": "http-request",
+          "seq": 5,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{monsterUrl}}/internal/rewards",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json",
+                "enabled": true
+              },
+              {
+                "name": "X-Internal-Secret",
+                "value": "{{internalSecret}}",
+                "enabled": true
+              }
+            ],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "text": "{\n  \"player_id\": \"player_01\",\n  \"captured_species_id\": 11,\n  \"encounter_id\": \"enc_nl\\n\"\n}",
+              "mode": "text"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_input",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "e31f12a83b9130aa01c43"
+        },
+        {
+          "name": "Grant Reward int overflow",
+          "type": "http-request",
+          "seq": 6,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{monsterUrl}}/internal/rewards",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json",
+                "enabled": true
+              },
+              {
+                "name": "X-Internal-Secret",
+                "value": "{{internalSecret}}",
+                "enabled": true
+              }
+            ],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "text": "{\n  \"player_id\": \"player_01\",\n  \"captured_species_id\": 999999999999,\n  \"encounter_id\": \"enc_overflow\"\n}",
+              "mode": "text"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 400",
+                "enabled": true
+              },
+              {
+                "name": "res.body.error",
+                "value": "eq invalid_input",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "e31f12a83b9130aa01c44"
+        },
+        {
+          "name": "Grant Reward payload too large",
+          "type": "http-request",
+          "seq": 7,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "POST",
+            "url": "{{monsterUrl}}/internal/rewards",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/json",
+                "enabled": true
+              },
+              {
+                "name": "X-Internal-Secret",
+                "value": "{{internalSecret}}",
+                "enabled": true
+              }
+            ],
+            "auth": {
+              "mode": "none"
+            },
+            "body": {
+              "text": "{}",
+              "mode": "text"
+            },
+            "script": {
+              "req": "req.setBody(JSON.stringify({\n  player_id: \"a\".repeat(10500),\n  captured_species_id: 11,\n  encounter_id: \"enc_huge\"\n}));"
+            },
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 413",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "e31f12a83b9130aa01c45"
+        },
+        {
+          "name": "Collection With Wrong-Key Token",
+          "type": "http-request",
+          "seq": 8,
+          "settings": {},
+          "app": null,
+          "tags": [],
+          "request": {
+            "method": "GET",
+            "url": "{{monsterUrl}}/collection",
+            "headers": [],
+            "auth": {
+              "bearer": {
+                "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJwbGF5ZXItc2VydmljZSIsInN1YiI6InRlc3RfcGxheWVyXzAxIiwiYXVkIjoibW9uc3Rlci10YW1lcnMiLCJ1c2VybmFtZSI6InRlc3QiLCJleHAiOjk5OTk5OTk5OTl9.XqcU-KbjdnKbAGo8T39MoTOIYPsokdooByk9Z_bZ4M1nK5B-R-PKsdtUOCyBlWE-2GOzS7FbQGiqLih46oLXObHAYbH3Ykioao6PHqX3k3OcVj16JUNjZeyp9S8byBlQl-L9FVJhrkqqHSqOJGOAFo7xTOCeoiiWeUCOwDBnkE4w1KfKyuOFKUc8HyJn-0meGFb68uuzTOCun8gGYv_vJQ5GlQYib5idvxhyir73itUBP_IoTd2mbcjs6oifZahdvIdqxfgLrSPekYAJI_AhFasltwigGtVAul_mCMcrFEefJ6-d5-2Dda5M1Dq9dubQVrrPRhOaBzCq1rbaE9lCew"
+              },
+              "mode": "bearer"
+            },
+            "body": {
+              "mode": "none"
+            },
+            "script": {},
+            "vars": {},
+            "assertions": [
+              {
+                "name": "res.status",
+                "value": "eq 401",
+                "enabled": true
+              }
+            ],
+            "tests": "",
+            "docs": "",
+            "params": []
+          },
+          "examples": [],
+          "uid": "e31f12a83b9130aa01c46"
         }
       ],
       "root": {

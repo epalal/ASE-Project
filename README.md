@@ -28,7 +28,7 @@ Both diagrams are also in [docs/architecture.md](docs/architecture.md) as Mermai
 
 Every HTTP service exposes an OpenAPI specification (originals in service folders, copies in `docs/openapi/`):
 
-- [Gateway API](gateway/openapi.yaml) ([copy in docs/](docs/openapi/gateway_openapi.yaml))
+- [Gateway API](gateway/openapi.yaml) ([copy in docs/](docs/openapi/gateway.openapi.yaml))
 - [Player Service API](player_service/openapi.yaml) ([copy in docs/](docs/openapi/player_service.openapi.yaml))
 - [Monster Service API](monster_service/openapi.yaml) ([copy in docs/](docs/openapi/monster_service.openapi.yaml))
 - [Encounter Service API](encounter_service/openapi.yaml) ([copy in docs/](docs/openapi/encounter_service.openapi.yaml))

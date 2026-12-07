@@ -17,6 +17,13 @@ info:
     it refuses (400), and 502 or 504 when a service is down or too slow. An error
     from a service that has no `message` comes back as `upstream_error`, with the
     service's code as the message.
+
+    The answer to `POST /auth` carries `Cache-Control: no-store` and `Pragma: no-cache`
+    (RFC 6749, section 5.1): the gateway adds them itself, so no cache keeps a token.
+
+    Every answer has the CORS headers `Access-Control-Allow-Origin` (the frontend's address
+    only), `Access-Control-Allow-Headers: Authorization, Content-Type` and
+    `Access-Control-Allow-Methods: GET, POST, PUT, OPTIONS`, plus `Vary: Origin`.
 servers:
 - url: https://localhost:5005
 tags:
@@ -49,10 +56,19 @@ paths:
               properties:
                 username:
                   type: string
-                  description: The username for the new account.
+                  minLength: 1
+                  maxLength: 64
+                  description: |-
+                    The username for the new account. 1 to 64 printable characters, with no spaces
+                    and no control characters. Capital and small letters count: `Anna` and `anna`
+                    are two different players.
                 password:
                   type: string
-                  description: The password for the new account.
+                  minLength: 8
+                  maxLength: 72
+                  description: |-
+                    The password for the new account. At least 8 characters and at most 72 bytes
+                    in UTF-8 (the limit of bcrypt), with no control characters.
               required:
               - username
               - password
@@ -73,6 +89,7 @@ paths:
                     type: string
                   id:
                     type: string
+                    format: uuid
               example:
                 message: Account created successfully
                 username: new_user
@@ -91,9 +108,15 @@ paths:
                     type: string
                   message:
                     type: string
-              example:
-                error: invalid_input
-                message: Username and password must be strings
+              examples:
+                from the Player Service:
+                  value:
+                    error: invalid_input
+                    message: Username and password must be strings
+                from the gateway:
+                  value:
+                    error: invalid_request
+                    message: Request body must be a valid JSON object
         '409':
           description: Conflict (e.g., user already exists)
           content:
@@ -125,7 +148,7 @@ paths:
                     type: string
               example:
                 error: server_error
-                message: Could not save user data
+                message: An unexpected error occurred
         '502':
           $ref: '#/components/responses/UpstreamError'
         '504':
@@ -133,11 +156,11 @@ paths:
       tags:
       - Players
       security: []
-  /login:
+  /auth:
     post:
       summary: Log in to an existing account
       description: This endpoint allows a user to log in to their account.
-      operationId: login
+      operationId: auth
       requestBody:
         required: true
         content:
@@ -147,10 +170,14 @@ paths:
               properties:
                 username:
                   type: string
-                  description: The username of the account.
+                  minLength: 1
+                  maxLength: 64
+                  description: The username of the account (1 to 64 printable characters, no spaces).
                 password:
                   type: string
-                  description: The password of the account.
+                  minLength: 8
+                  maxLength: 72
+                  description: The password of the account (8 characters to 72 bytes in UTF-8).
               required:
               - username
               - password
@@ -160,24 +187,35 @@ paths:
       responses:
         '200':
           description: Authentication successful
+          headers:
+            Cache-Control:
+              description: Always `no-store`, because the answer holds an access token (RFC 6749, section 5.1).
+              schema:
+                type: string
+                const: no-store
+            Pragma:
+              description: Always `no-cache` (RFC 6749, section 5.1).
+              schema:
+                type: string
+                const: no-cache
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  message:
+                  access_token:
                     type: string
-                  username:
+                    description: JWT to send as a Bearer token
+                  token_type:
                     type: string
-                  id:
-                    type: string
-                  token:
-                    type: string
+                    const: Bearer
+                  expires_in:
+                    type: integer
+                    description: Token lifetime in seconds
               example:
-                message: Successful Authentication
-                username: test_user
-                id: 123e4567-e89b-12d3-a456-426614174000
-                token: 123e4567-e89b-12d3-a456-426614174001
+                access_token: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjMifQ.signature
+                token_type: Bearer
+                expires_in: 900
         '400':
           description: |-
             Invalid input or request
@@ -192,9 +230,15 @@ paths:
                     type: string
                   message:
                     type: string
-              example:
-                error: invalid_input
-                message: Username and password must be strings
+              examples:
+                from the Player Service:
+                  value:
+                    error: invalid_input
+                    message: Username and password must be strings
+                from the gateway:
+                  value:
+                    error: invalid_request
+                    message: Request body must be a valid JSON object
         '401':
           description: Unauthorized
           content:
@@ -212,7 +256,33 @@ paths:
         '413':
           $ref: '#/components/responses/TooLarge'
         '429':
-          $ref: '#/components/responses/RateLimited'
+          description: |-
+            Two different answers have this status:
+
+            - `rate_limit_exceeded`: more than 20 logins a minute from this address. The limit is the gateway's own, and only this answer carries the rate limit headers.
+            - `too_many_attempts`: the Player Service locked this username after 5 wrong passwords, for 60 seconds, even for the right password. The gateway passes the answer on unchanged.
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+            X-RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            X-RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            X-RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                from the gateway:
+                  value:
+                    error: rate_limit_exceeded
+                    message: Too many requests
+                from the Player Service:
+                  value:
+                    error: too_many_attempts
+                    message: Too many failed login attempts. Try again in 60 seconds.
         '500':
           description: Server error
           content:
@@ -936,6 +1006,23 @@ components:
         Login token from the Player Service, signed with RS256 and checked with the
         Player Service's public key. Required claims: `exp`, `sub` (the player ID),
         `aud` = monster-tamers and `iss` = player-service.
+  headers:
+    RetryAfter:
+      description: Seconds to wait before the request is tried again.
+      schema:
+        type: integer
+    RateLimitLimit:
+      description: How many requests the gateway allows in the window of this route.
+      schema:
+        type: integer
+    RateLimitRemaining:
+      description: How many requests are left in the window.
+      schema:
+        type: integer
+    RateLimitReset:
+      description: When the window ends (seconds since 1970).
+      schema:
+        type: integer
   responses:
     TooLarge:
       description: '`request_entity_too_large`: the body is bigger than 10 KB; it is refused before it is read'
@@ -1018,6 +1105,15 @@ components:
             message: Invalid encounter ID
     RateLimited:
       description: '`rate_limit_exceeded`: too many requests a minute from this address. The limit is the gateway''s own.'
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+        X-RateLimit-Limit:
+          $ref: '#/components/headers/RateLimitLimit'
+        X-RateLimit-Remaining:
+          $ref: '#/components/headers/RateLimitRemaining'
+        X-RateLimit-Reset:
+          $ref: '#/components/headers/RateLimitReset'
       content:
         application/json:
           schema:

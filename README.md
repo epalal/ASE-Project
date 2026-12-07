@@ -28,7 +28,7 @@ Both diagrams are also in [docs/architecture.md](docs/architecture.md) as Mermai
 
 Every HTTP service exposes an OpenAPI specification (originals in service folders, copies in `docs/openapi/`):
 
-- [Gateway API](gateway/openapi.yaml) ([copy in docs/](docs/openapi/gateway.openapi.yaml))
+- [Gateway API](gateway/openapi.yaml) ([copy in docs/](docs/openapi/gateway_openapi.yaml))
 - [Player Service API](player_service/openapi.yaml) ([copy in docs/](docs/openapi/player_service.openapi.yaml))
 - [Monster Service API](monster_service/openapi.yaml) ([copy in docs/](docs/openapi/monster_service.openapi.yaml))
 - [Encounter Service API](encounter_service/openapi.yaml) ([copy in docs/](docs/openapi/encounter_service.openapi.yaml))
@@ -40,7 +40,7 @@ Every HTTP service exposes an OpenAPI specification (originals in service folder
 - **Player Service:** registration, login with per-account Redis brute-force lockout (5 attempts / 60s), bcrypt password hashing, RS256 JWT issuance (15-minute TTL), least-privilege PostgreSQL role (`player-db`).
 - **Monster Service:** 16-monster catalogue seeded on startup, lazy initialization of 3 starter monsters (`Sproutpaw`, `Drifin`, `Emberbun`), artwork serving, HMAC-indexed + Fernet-encrypted `player_id` at rest, idempotent `/internal/rewards` (`monster-db`).
 - **Encounter Service:** team management (`GET`/`PUT /team`), 16 challenges, server-side encounter resolution (`attack`/`capture`/`escape`), 30s background retry for pending rewards, Fernet-encrypted snapshots at rest (`encounter-db`), per-player rate limit (`10/min` on `POST /encounters`).
-- **API Gateway:** single public HTTPS entry point (`https://localhost:5005`), Redis-backed per-IP rate limiting (`20/min` on `/account` and `/login`, `30/min` on `/monsters` and `/collection`), JSON & path hardening, audit logging.
+- **API Gateway:** single public HTTPS entry point (`https://localhost:5005`), Redis-backed per-IP rate limiting (`20/min` on `/account` and `/auth`, `30/min` on `/monsters` and `/collection`), JSON & path hardening, audit logging.
 - **Standalone Frontend:** non-root Flask container serving the Godot web export over HTTPS outside the backend Compose network, communicating exclusively with the Gateway.
 - **Security & Testing:** `tls-init` CA/certificates/keys, TLS-enforced PostgreSQL (`sslmode=verify-full`), non-root containers (`read_only` + `cap_drop: ALL` on gateway & player-service), `pytest` suites, Bruno component & integration suites, Locust load test, and GitHub Actions CI.
 
@@ -180,12 +180,15 @@ cd encounter_service && pip install -r requirements-dev.txt && python -m pytest 
 # Monster Service
 cd monster_service && pip install -r requirements-dev.txt && python -m pytest -q && cd ..
 
+# Player Service
+cd player_service && pip install -r requirements-dev.txt && python -m pytest -q && cd ..
+
 # API Gateway (also validates all OpenAPI schemas)
 cd gateway && pip install -r requirements-dev.txt && python -m pytest -q && cd ..
 
 # Player Service (requires disposable PostgreSQL + Redis containers, see player_service/tests/conftest.py)
 docker run --rm -d --name mt-test-pg -e POSTGRES_USER=test_user -e POSTGRES_PASSWORD=test_password -e POSTGRES_DB=player_test -p 127.0.0.1:5432:5432 postgres:17-alpine
-docker run --rm -d --name mt-test-redis -p 127.0.0.1:56379:6379 redis:7-alpine
+docker run --rm -d --name mt-test-redis -p 127.0.0.1:56380:6379 redis:7-alpine
 cd player_service && pip install -r requirements-dev.txt
 TEST_DATABASE_URL="postgresql+psycopg2://test_user:test_password@127.0.0.1:5432/player_test" python -m pytest -q
 cd ..
@@ -278,7 +281,7 @@ locust -f gateway/tests/locustfile.py --host https://localhost:5005
 
 Open `http://localhost:8089` in your browser, set the number of users and spawn rate, and click **Start** (or run headless, e.g. `locust -f gateway/tests/locustfile.py --host https://localhost:5005 --headless -u 10 -r 2 -t 30s`).
 
-> **Note on Rate Limits & Kept Test Behavior:** `locustfile.py` is intentionally kept unmodified against the Gateway's per-IP rate limits (`20/min` on `/account` and `/login`; `30/min` on `/monsters` and `/collection`). When running Locust from a single host (`127.0.0.1`) at higher user counts or spawn rates, hitting those thresholds produces `429 Too Many Requests` responses—and cascading `401 Unauthorized` errors on `/collection`, `/team`, and `/challenges` if `on_start()` fails to retrieve a JWT. This behavior is expected and validates that anti-brute-force and anti-abuse protections work as designed; use a low concurrency/spawn rate when measuring baseline latency under the thresholds.
+> **Note on Rate Limits & Kept Test Behavior:** `locustfile.py` is intentionally kept unmodified against the Gateway's per-IP rate limits (`20/min` on `/account` and `/auth`; `30/min` on `/monsters` and `/collection`). When running Locust from a single host (`127.0.0.1`) at higher user counts or spawn rates, hitting those thresholds produces `429 Too Many Requests` responses—and cascading `401 Unauthorized` errors on `/collection`, `/team`, and `/challenges` if `on_start()` fails to retrieve a JWT. This behavior is expected and validates that anti-brute-force and anti-abuse protections work as designed; use a low concurrency/spawn rate when measuring baseline latency under the thresholds.
 
 ---
 

@@ -1,0 +1,17 @@
+info:
+  name: monster image
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{gatewayUrl}}/assets/monsters/Monster%20collection_1.jpeg"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true

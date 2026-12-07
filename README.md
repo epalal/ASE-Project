@@ -265,7 +265,7 @@ bru run gateway -r --env integration --cacert ca.pem
 cd ../..
 ```
 
-This runs account/login checks and the complete end-to-end gameplay journey (`gateway/encounter`) through `https://localhost:5005`.
+This runs account/login checks, Monster Service catalog, detail, image, and collection proxy checks, and the complete end-to-end gameplay journey (`gateway/encounter`) through `https://localhost:5005`.
 
 ### 4. Performance Tests (Locust)
 

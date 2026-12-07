@@ -1,0 +1,305 @@
+openapi: 3.1.0
+
+info:
+  title: ASE Project - Monster Tamer
+  version: 1.0.0
+  description: |-
+    API for management of sign in and login operations.
+
+    `POST /auth` is the password grant of OAuth2 (RFC 6749, section 4.3), simplified: the
+    credentials come as JSON, a wrong password and an unknown user give the same 401, and the
+    answer is a JWT signed with RS256 (the claims are in `AccessTokenClaims`).
+
+    Any other path answers 404, and a wrong method 405, with the same JSON body as the other
+    errors: `{"error": "not_found" | "method_not_allowed", "message": "..."}`.
+
+servers:
+  - url: https://localhost:5001
+
+paths:
+  /account:
+    post:
+      summary: Create a new user account
+      description: This endpoint allows the creation of a new user account.
+      operationId: Account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+                  description: |-
+                    The username for the new account. 1 to 64 printable characters, with no spaces
+                    and no control characters. Capital and small letters count: `Anna` and `anna`
+                    are two different players.
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 72
+                  description: |-
+                    The password for the new account. At least 8 characters and at most 72 bytes
+                    in UTF-8 (the limit of bcrypt), with no control characters.
+              required:
+                - username
+                - password
+            example:
+              username: new_user
+              password: new_password
+      responses:
+        '201':
+          description: Account created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  username:
+                    type: string
+                  id:
+                    type: string
+                    format: uuid
+              example:
+                message: Account created successfully
+                username: new_user
+                id: 123e4567-e89b-12d3-a456-426614174000
+        '400':
+          description: Invalid input or request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+              example:
+                error: invalid_input
+                message: Username and password must be strings
+        '409':
+          description: Conflict (e.g., user already exists)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+              example:
+                error: user_exists
+                message: Username already exists
+        '413':
+          description: Body larger than 10000 bytes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+              example:
+                error: request_entity_too_large
+                message: The data value transmitted exceeds the capacity limit.
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+              example:
+                error: server_error
+                message: An unexpected error occurred
+
+  /auth:
+    post:
+      summary: Log in to an existing account and creation of a token 
+      description: This endpoint allows a user to log in to their account and in doing so creates also a JWT token.
+      operationId: auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+                  description: The username of the account (1 to 64 printable characters, no spaces).
+                password:
+                  type: string
+                  minLength: 8
+                  maxLength: 72
+                  description: The password of the account (8 characters to 72 bytes in UTF-8).
+              required:
+                - username
+                - password
+            example:
+              username: test_user
+              password: test_password
+      responses:
+        '200':
+          description: Successful authentication
+          headers:
+            Cache-Control:
+              description: Always `no-store`, because the answer holds an access token (RFC 6749, section 5.1).
+              schema:
+                type: string
+                const: no-store
+            Pragma:
+              description: Always `no-cache` (RFC 6749, section 5.1).
+              schema:
+                type: string
+                const: no-cache
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                    description: JWT to send as a Bearer token
+                  token_type:
+                    type: string
+                    const: Bearer
+                  expires_in:
+                    type: integer
+                    description: Token lifetime in seconds
+              example:
+                access_token: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjMifQ.signature
+                token_type: Bearer
+                expires_in: 900
+        '400':
+          description: Invalid input or request
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+              example:
+                error: invalid_input
+                message: Username and password must be strings
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+              example:
+                error: unauthorized
+                message: Invalid username or password
+        '413':
+          description: Body larger than 10000 bytes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+              example:
+                error: request_entity_too_large
+                message: The data value transmitted exceeds the capacity limit.
+        '429':
+          description: Too many failed logins for this username; wait before retrying
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+              example:
+                error: too_many_attempts
+                message: Too many failed login attempts. Try again in 60 seconds.
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+              example:
+                error: server_error
+                message: An unexpected error occurred
+
+  /health:
+    get:
+      summary: Check the health of the service
+      description: This endpoint checks if the service is running and healthy.
+      operationId: health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+              example:
+                status: healthy
+
+components:
+  schemas:
+    AccessTokenClaims:
+      description: The payload of the access token that `POST /auth` returns (JWT, RS256).
+      type: object
+      required: [iss, aud, sub, username, iat, exp]
+      properties:
+        iss:
+          type: string
+          const: player-service
+          description: Who made the token.
+        aud:
+          type: string
+          const: monster-tamers
+          description: Who the token is for. The services refuse any other audience.
+        sub:
+          type: string
+          format: uuid
+          description: The ID of the player (the same `id` that `POST /account` returns).
+        username:
+          type: string
+          description: The username of the player.
+        iat:
+          type: integer
+          description: When the token was issued (seconds since 1970).
+        exp:
+          type: integer
+          description: When the token stops being valid; `expires_in` seconds after `iat`.

@@ -3,7 +3,15 @@ x-certificate-group: &certificate-group
 
 services:
   player-redis:
-    image: redis:7.4-alpine
+    build:
+      # Built, not pulled, so the CI scans it and the Alpine fixes published after the base
+      # image was made are applied (Lab 9). gosu is only for starting as root and has known
+      # vulnerabilities; the image runs as redis.
+      dockerfile_inline: |
+        FROM redis:7-alpine
+        RUN apk upgrade --no-cache && rm -f /usr/local/bin/gosu
+        USER redis
+    image: player-redis:ci
     user: redis
     <<: *certificate-group
     # --port 0: no plain-text port. TLS only; the client proves nothing (the password does).

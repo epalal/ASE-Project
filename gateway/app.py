@@ -66,8 +66,14 @@ def _safe_path_segment(value: str) -> str | None:
 def _downstream_failure(response: requests.Response):
     try:
         payload = response.json()
-        if isinstance(payload, dict) and "error" in payload and "message" not in payload:
+        # Only `error` and `message` leave the gateway (the Error schema of the OpenAPI):
+        # any other field a service puts in its error stays inside.
+        if isinstance(payload, dict) and "error" in payload and "message" in payload:
+            payload = {"error": payload["error"], "message": payload["message"]}
+        elif isinstance(payload, dict) and "error" in payload:
             payload = {"error": "upstream_error", "message": str(payload["error"])}
+        else:
+            payload = {"error": "upstream_error", "message": "An internal service request failed"}
         return jsonify(payload), response.status_code
     except ValueError:
         return error("upstream_error", "An internal service request failed", 502)

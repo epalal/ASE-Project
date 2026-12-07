@@ -1,7 +1,7 @@
 """Every test gets an empty, disposable Redis.
 
 Start one before running pytest:
-    docker run --rm -d -p 127.0.0.1:56379:6379 redis:7-alpine
+    docker run --rm -d -p 127.0.0.1:56380:6379 redis:7-alpine
 The tests ERASE database 15 of that server.
 """
 import os

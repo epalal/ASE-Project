@@ -5,6 +5,7 @@ Put this file in player_service/tests/ and run, from player_service/:
 It needs the disposable Redis described in tests/conftest.py.
 """
 import json
+import uuid
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -48,9 +49,13 @@ def same(clients, method, path, **kwargs):
     assert stub.status_code == real.status_code
     real_body, stub_body = real.get_json(), stub.get_json()
     assert stub_body.keys() == real_body.keys()
-    # The access token changes at every run; everything else must be identical.
-    for field in real_body.keys() - {"access_token"}:
+    # The access token and the ID of a new account are different at every run (each
+    # service makes its own); everything else must be identical.
+    for field in real_body.keys() - {"access_token", "id"}:
         assert stub_body[field] == real_body[field]
+    if "id" in real_body:  # the ID of a new account: both are UUIDs
+        assert str(uuid.UUID(real_body["id"])) == real_body["id"]
+        assert str(uuid.UUID(stub_body["id"])) == stub_body["id"]
     # RFC 6749 5.1: the token answer must never be cached
     for header in ("Cache-Control", "Pragma"):
         assert stub.headers.get(header) == real.headers.get(header)

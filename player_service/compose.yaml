@@ -3,7 +3,7 @@ x-certificate-group: &certificate-group
 
 services:
   player-redis:
-    image: redis:7-alpine
+    image: redis:7.4-alpine
     user: redis
     <<: *certificate-group
     # --port 0: no plain-text port. TLS only; the client proves nothing (the password does).

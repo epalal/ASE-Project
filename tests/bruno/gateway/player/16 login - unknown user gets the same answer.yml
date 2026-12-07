@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{playerUrl}}/auth"
+  url: "{{gatewayUrl}}/auth"
   body:
     type: json
     data: |-

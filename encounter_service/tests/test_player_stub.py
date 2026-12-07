@@ -18,7 +18,17 @@ def tls(tmp_path):
 
 @pytest.fixture
 def player_stub(tls):
-    return create_stub((tls / "player-service" / "jwt_private.pem").read_bytes()).test_client()
+    # /__tokens exists only with STUB_TEST_HELPERS=1 (compose.encounter.yaml sets it); a test asks for it
+    return create_stub(
+        (tls / "player-service" / "jwt_private.pem").read_bytes(), test_helpers=True
+    ).test_client()
+
+
+def test_without_the_test_helper_flag_the_route_does_not_exist(tls, monkeypatch):
+    monkeypatch.delenv("STUB_TEST_HELPERS", raising=False)
+    stub = create_stub((tls / "player-service" / "jwt_private.pem").read_bytes()).test_client()
+
+    assert stub.post("/__tokens", json={"player_ids": ["tamer-a"]}).status_code == 404
 
 
 def test_a_token_from_the_player_stub_is_accepted_by_the_encounter_service(tls, player_stub, monster_service):

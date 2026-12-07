@@ -33,6 +33,8 @@ services:
   player-service:
     build: ./player_stub
     <<: *certificate-group
+    environment:
+      STUB_TEST_HELPERS: "1"  # turns on POST /__tokens
     volumes:
       - player-service-certs:/certs:ro
     ports:

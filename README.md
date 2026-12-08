@@ -304,6 +304,13 @@ Settings, all optional:
 | `FAIL_RATIO` | `0.01` | With `--headless`, the exit code is 1 when more than this share of requests fail |
 | `P95_MS` | `0` (off) | When set, the exit code is 1 if the 95th percentile of all requests is above this many milliseconds |
 
+To check only that the gateway enforces its limit on `/monsters`, name the `RateLimitProbe` user. It sends 35 requests in a row, expects a `429` after 30, waits until the minute has passed and checks that the route answers again. A normal run never starts it.
+
+```bash
+GATEWAY_CA_CERT=tests/bruno/ca.pem locust -f gateway/tests/locustfile.py RateLimitProbe \
+  --host https://localhost:5005 --headless -u 1 -r 1 -t 3m
+```
+
 ---
 
 ## Security Analyses & CI Pipeline

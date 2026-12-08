@@ -61,6 +61,7 @@ import itertools
 import logging
 import os
 import random
+import sys
 import time
 import uuid
 
@@ -551,7 +552,11 @@ class RateLimitProbe(HttpUser):
 
     host = HOST
     wait_time = constant(1)
-    weight = 0  # never spawned unless named on the command line
+    # Locust drops a class with weight 0 even when it is named on the command line, but it
+    # keeps one with a fixed count. So the probe gets one user only when its name is on the
+    # command line, and a normal run never starts it.
+    weight = 0
+    fixed_count = 1 if "RateLimitProbe" in sys.argv else 0
 
     def on_start(self):
         self.client.verify = CA_CERT

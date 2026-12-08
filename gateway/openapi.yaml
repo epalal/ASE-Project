@@ -18,19 +18,32 @@ info:
     from a service that has no `message` comes back as `upstream_error`, with the
     service's code as the message.
 
+    Every route can also answer 404 `not_found` (a path the gateway does not have) or 405
+    `method_not_allowed`, both in the same JSON shape, and 500 `server_error` for an
+    unexpected failure. A service's 500 comes back as it is.
+
+    The gateway passes on only the `error` and `message` of a service's error, never its
+    headers: the `WWW-Authenticate` header that the services add to a 401 does not reach
+    the client.
+
     The answer to `POST /auth` carries `Cache-Control: no-store` and `Pragma: no-cache`
     (RFC 6749, section 5.1): the gateway adds them itself, so no cache keeps a token.
 
-    Every answer has the CORS headers `Access-Control-Allow-Origin` (the frontend's address
-    only), `Access-Control-Allow-Headers: Authorization, Content-Type` and
+    Every answer has the CORS headers `Access-Control-Allow-Origin`,
+    `Access-Control-Allow-Headers: Authorization, Content-Type` and
     `Access-Control-Allow-Methods: GET, POST, PUT, OPTIONS`, plus `Vary: Origin`.
+    `Access-Control-Allow-Origin` repeats the request's `Origin` when it is the frontend's
+    address (`FRONTEND_ORIGIN`), `https://localhost:8080` or `https://127.0.0.1:8080`;
+    for any other origin it is the frontend's address.
 servers:
 - url: https://localhost:5005
 tags:
 - name: Players
   description: Accounts and Authentication (Player Service)
-- name: Monsters
-  description: The catalogue, images and the player's collection (Monster Service)
+- name: Catalog
+  description: The monsters of the game, their details and images (Monster Service)
+- name: Collection
+  description: The monsters a player owns (Monster Service)
 - name: Team
   description: The three monsters a player takes into an encounter (Encounter Service)
 - name: Challenges
@@ -383,6 +396,7 @@ paths:
                     error:
                       enum:
                       - invalid_input
+                      - invalid_request
                       - team_size
                       - duplicate_monster
                       - not_owned
@@ -599,7 +613,7 @@ paths:
                 closed_at: null
         '400':
           description: |-
-            `invalid_input`: the body is not `{"challenge_id": <whole number from 1>}`
+            `invalid_input`: the body is not `{"challenge_id": <whole number from 1 to 2147483647>}`
 
             The gateway answers 400 `invalid_request` itself, without asking the service, when the body is not a JSON object (empty, not JSON, `NaN` or `Infinity`, or a list).
           content:
@@ -609,7 +623,9 @@ paths:
                 - $ref: '#/components/schemas/Error'
                 - properties:
                     error:
-                      const: invalid_input
+                      enum:
+                      - invalid_input
+                      - invalid_request
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -701,7 +717,7 @@ paths:
           description: |-
             `encounter_not_found`: the player has no encounter with this ID. An
             encounter of another player gives the same answer, so nobody can learn
-            which IDs exist.
+            which IDs exist. An ID that is not a valid UUID gives the same answer.
           content:
             application/json:
               schema:
@@ -740,7 +756,9 @@ paths:
         seconds until the Monster Service answers, without waiting for the player,
         and also before the player's next encounter, so that fight uses the new
         stats. If the Monster Service refuses the reward, `reward_status` is `failed`
-        and it is not sent again. This endpoint never answers 502 or 504.
+        and it is not sent again. The Monster Service never makes this endpoint answer 502 or 504 (a reward that cannot be sent stays
+        `pending`), but the gateway answers `upstream_error` (502) or `upstream_timeout` (504) when it
+        cannot reach the Encounter Service.
       operationId: chooseAction
       parameters:
       - name: encounter_id
@@ -818,14 +836,16 @@ paths:
                 - $ref: '#/components/schemas/Error'
                 - properties:
                     error:
-                      const: invalid_input
+                      enum:
+                      - invalid_input
+                      - invalid_request
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           description: |-
             `encounter_not_found`: the player has no encounter with this ID. An
             encounter of another player gives the same answer, so nobody can learn
-            which IDs exist.
+            which IDs exist. An ID that is not a valid UUID gives the same answer.
           content:
             application/json:
               schema:
@@ -887,6 +907,7 @@ paths:
   /monsters/{monster_id}:
     get:
       summary: Returns the details of a specific monster (US-11)
+      description: The catalogue has the monsters with ID 1 to 16. Any other ID, including a text or a negative number, gives 404.
       tags:
       - Catalog
       parameters:
@@ -965,11 +986,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/OwnedMonster'
         '401':
-          description: Token JWT missing, expired, or invalid
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/Unauthorized'
         '429':
           $ref: '#/components/responses/RateLimited'
         '502':
@@ -1036,14 +1053,6 @@ components:
                   const: request_entity_too_large
     Unauthorized:
       description: '`unauthorized`: no token, or a token that is forged, expired, for another audience or issuer, or missing a claim'
-      headers:
-        WWW-Authenticate:
-          description: 'RFC 6750: `Bearer` when no token was sent, `Bearer error="invalid_token"` when the token was refused.'
-          schema:
-            type: string
-            enum:
-            - Bearer
-            - Bearer error="invalid_token"
       content:
         application/json:
           schema:
@@ -1085,15 +1094,6 @@ components:
             - properties:
                 error:
                   const: monster_service_timeout
-    InvalidBody:
-      description: The gateway answers 400 `invalid_request` itself, without asking the service, when the body is not a JSON object (empty, not JSON, `NaN` or `Infinity`, or a list).
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-          example:
-            error: invalid_request
-            message: Request body must be a JSON object
     InvalidPathId:
       description: '`invalid_request`: an ID or file name in the URL is longer than 128 characters or has a control character, `/`, `\` or `..`. The gateway answers this itself.'
       content:

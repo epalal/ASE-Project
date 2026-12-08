@@ -275,7 +275,7 @@ This runs account/login checks, Monster Service catalog, detail, image, and coll
 With the full backend stack running (`docker compose up --build -d --wait`):
 
 ```bash
-pip install locust
+pip install locust==2.48.0
 locust -f gateway/tests/locustfile.py --host https://localhost:5005
 ```
 

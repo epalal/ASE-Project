@@ -206,6 +206,43 @@ def proxy_get_monster_details(monster_id):
         with_auth=False,
     )
 
+@gateway_bp.get("/players/me")
+def proxy_get_player():
+    """Returns the details of a specific player."""
+    return _proxy_json(
+        "GET",
+        f"{current_app.config['SOCIAL_URL']}/players/me"
+    )
+
+@gateway_bp.put("/players/me")
+def proxy_put_player():
+    return _proxy_json("PUT", f"{current_app.config['SOCIAL_URL']}/players/me", with_body=True)
+
+@gateway_bp.get("/players/me/friends")
+def proxy_get_friends():
+    """Returns the friends of a specific player."""
+    return _proxy_json(
+        "GET",
+        f"{current_app.config['SOCIAL_URL']}/players/me/friends"
+    )
+
+@gateway_bp.post("/players/me/friends")
+def proxy_put_friends():
+    return _proxy_json("POST", f"{current_app.config['SOCIAL_URL']}/players/me/friends", with_body=True)
+
+@gateway_bp.get("/players/<string:player_2_id>/challenge")
+def proxy_get_challenge(player_2_id):
+    """Returns the friends of a specific player."""
+    return _proxy_json(
+        "GET",
+        f"{current_app.config['SOCIAL_URL']}/players/{player_2_id}/challenge"
+    )
+
+@gateway_bp.post("/players/<string:player_2_id>/challenge")
+def proxy_put_challenge(player_2_id):
+    return _proxy_json("POST", f"{current_app.config['SOCIAL_URL']}/players/{player_2_id}/challenge", with_body=True)
+
+
 @gateway_bp.get("/assets/monsters/<filename>")
 def proxy_get_monster_asset(filename):
     """Serves monster artwork from the Monster Service (US-11)."""
@@ -257,6 +294,7 @@ def create_app(test_config=None):
         AUTH_URL=os.environ.get("AUTH_URL", "https://player-service:5001").rstrip("/"),
         MONSTER_URL=os.environ.get("MONSTER_URL", "https://monster-service:5002").rstrip("/"),
         ENCOUNTER_URL=os.environ.get("ENCOUNTER_URL", "https://encounter-service:5003").rstrip("/"),
+        SOCIAL_URL=os.environ.get("SOCIAL_URL", "https://social-service:5006").rstrip("/"),
         CA_CERT_PATH=os.environ.get("CA_CERT_PATH", "/certs/ca.pem"),
         FRONTEND_ORIGIN=os.environ.get("FRONTEND_ORIGIN", "https://localhost:8080"),
         REQUEST_TIMEOUT=float(os.environ.get("REQUEST_TIMEOUT", REQUEST_TIMEOUT)),

@@ -1,0 +1,184 @@
+import json
+import random
+from flask import Flask, g, jsonify, request
+import requests
+from player_db import PlayerDatabase
+from auth import require_player
+import os
+
+import rules
+
+app = Flask(__name__)
+# DATABASE = "players.db"
+DATABASE = os.environ.get("DATABASE_PATH", "/data/players.db")
+
+
+def get_db():
+    if "db" not in g:
+        g.db = PlayerDatabase(DATABASE)
+    return g.db
+
+
+@app.teardown_appcontext
+def close_db(_error=None):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
+
+
+def json_object():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return None, (jsonify(error="Request body must be a JSON object."), 400)
+    return data, None
+
+
+
+@app.route("/players/me", methods=["GET", "PUT"])
+@require_player
+def player_route():
+    db = get_db()
+
+    if request.method == "GET":
+        player = db.get_player(g.player_id)
+        if player is None:
+            db.set_player(
+                player_id=g.player_id,
+                name=g.username,
+                avatar="1",
+                faction="red",
+            )
+            player = db.get_player(g.player_id)
+        return jsonify(player)
+
+    data, error = json_object()
+    if error:
+        return error
+
+    if "name" not in data:
+        return jsonify(error="Missing required field: name."), 400
+
+    # PUT replaces the player's data; omitted optional fields become null.
+    db.set_player(
+        player_id=g.player_id,
+        name=data["name"],
+        avatar=data.get("avatar"),
+        faction=data.get("faction"),
+    )
+    return jsonify(db.get_player(g.player_id)), 200
+
+
+@app.route("/players/me/friends", methods=["GET", "POST"])
+@require_player
+def friends_route():
+    db = get_db()
+
+    if db.get_player(g.player_id) is None:
+        return jsonify(error="Player not found."), 404
+
+    if request.method == "GET":
+        return jsonify(friends=db.get_friends(g.player_id))
+
+    data, error = json_object()
+    if error:
+        return error
+
+    try:
+        friend_id = data.get("friend_id")
+        added = db.add_friend(g.player_id, friend_id)
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
+    except Exception:
+        return jsonify(error="Could not add friendship; check that both players exist."), 400
+
+    # POST creates a relationship; report whether it was newly created.
+    if added:
+        return jsonify(player_id=g.player_id, friend_id=friend_id), 201
+    return jsonify(message="Friendship already exists."), 200
+
+
+@app.route(
+    "/players/<string:player_2_id>/challenge",
+    methods=["GET", "POST"],
+)
+@require_player
+def challenge_route(player_2_id):
+    db = get_db()
+    session = requests.Session()
+    session.verify = os.getenv("CA_PATH")
+
+    if g.player_id == player_2_id:
+        return jsonify(error="A player cannot challenge themselves."), 400
+
+    if db.get_player(g.player_id) is None or db.get_player(player_2_id) is None:
+        return jsonify(error="Both players must exist."), 404
+
+    # Normalize the pair so /players/1/.../2 and /players/2/.../1
+    # refer to the same challenge.
+    first, second = sorted((g.player_id, player_2_id))
+
+    if request.method == "GET":
+        row = db.conn.execute("""
+            SELECT challenge_id, player_1, player_2, winner,
+                   CASE WHEN winner IS NULL THEN 'pending'
+                        ELSE 'completed'
+                   END AS status
+            FROM Challenge
+            WHERE MIN(player_1, player_2) = ?
+              AND MAX(player_1, player_2) = ?
+        """, (first, second)).fetchone()
+        print(dict(row))
+
+        if row is None:
+            return jsonify(error="Challenge not found."), 404
+        data = dict(row)
+        if data["player_2"] and not data["winner"]:
+            
+            # session.headers["X-Internal-Secret"] = "internal_service_secret"
+            
+            # b'{"monster_ids":["4","2","3"]}\n'
+            # b'{"error":"invalid_input","message":"Send a valid friend_id."}\n'
+            team_1 = json.loads(session.get("https://encounter-service:5003/friend_team", params={"friend_id": data["player_1"]}).content)
+            team_2 = json.loads(session.get("https://encounter-service:5003/friend_team", params={"friend_id": data["player_2"]}).content)
+            # if "monster_ids" not in team_1 or "monster_ids" not in team_2:
+            #     return jsonify(error="Setup a team first."), 400
+            monsters = json.loads(session.get("https://monster-service:5002/monsters").content)
+            winner = rules.extract_winner(team_1, team_2, monsters)
+            winner = data["player_1"] if winner == 1 else data["player_2"]
+            print("Winner:", winner)
+            # except: winner = random.choice([data["player_1"], data["player_2"]])
+            cursor = db.conn.execute("""
+                UPDATE Challenge
+                SET winner=?
+                WHERE challenge_id=?
+            """, (winner, data["challenge_id"]))
+            db.conn.commit()
+            data["status"] = "completed"
+        return jsonify(dict(row))
+
+    team = json.loads(session.get("https://encounter-service:5003/friend_team", params={"friend_id": g.player_id}).content)
+    if "monster_ids" not in team:
+        return jsonify(error="Setup a team first."), 400
+    try:
+        cursor = db.conn.execute("""
+            DELETE FROM Challenge
+            WHERE player_1=? AND player_2=?
+        """, (first, second))
+        db.conn.commit()
+        cursor = db.conn.execute("""
+            INSERT INTO Challenge (player_1, player_2)
+            VALUES (?, ?)
+        """, (first, second))
+        db.conn.commit()
+    except Exception:
+        db.conn.rollback()
+        return jsonify(error="A challenge for this player pair already exists."), 409
+
+    challenge = db.get_challenge_status(cursor.lastrowid)
+    return jsonify(challenge), 201
+
+
+if __name__ == "__main__":
+    server_pem = os.getenv("SERVER_PEM", "/certs/server.pem")
+    server_key = os.getenv("SERVER_KEY", "/certs/server.key")
+    app.run(debug=True, host=os.environ.get("HOST", "127.0.0.1"), ssl_context=(server_pem, server_key), port=5006)

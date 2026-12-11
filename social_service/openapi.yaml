@@ -1,0 +1,251 @@
+openapi: 3.0.3
+info:
+  title: Player API
+  version: 1.0.0
+  description: API for players, friendships, and player challenges.
+
+servers:
+  - url: http://localhost:5000
+
+paths:
+  /players/{player_id}:
+    parameters:
+      - $ref: "#/components/parameters/PlayerId"
+    get:
+      summary: Get a player
+      operationId: getPlayer
+      responses:
+        "200":
+          description: Player found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Player"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    put:
+      summary: Create or replace a player
+      description: >
+        Creates or replaces the player at this ID. Omitted optional fields
+        are set to null.
+      operationId: putPlayer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlayerInput"
+      responses:
+        "200":
+          description: Player created or updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Player"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /players/{player_id}/friends:
+    parameters:
+      - $ref: "#/components/parameters/PlayerId"
+    get:
+      summary: List a player's friends
+      operationId: getFriends
+      responses:
+        "200":
+          description: Friends list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [friends]
+                properties:
+                  friends:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Player"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    post:
+      summary: Add a friend
+      operationId: addFriend
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [friend_id]
+              properties:
+                friend_id:
+                  type: integer
+                  example: 2
+      responses:
+        "201":
+          description: Friendship created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  player_id:
+                    type: integer
+                  friend_id:
+                    type: integer
+        "200":
+          description: Friendship already existed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Friendship already exists.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /players/{player_id}/friends/{player_2_id}/challenge:
+    parameters:
+      - name: player_id
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: player_2_id
+        in: path
+        required: true
+        schema:
+          type: integer
+
+    get:
+      summary: Get the challenge between two players
+      description: >
+        The player pair is treated as unordered, so reversing the IDs refers
+        to the same challenge.
+      operationId: getChallenge
+      responses:
+        "200":
+          description: Challenge found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Challenge"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+    post:
+      summary: Create a challenge between two players
+      operationId: createChallenge
+      responses:
+        "201":
+          description: Challenge created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Challenge"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: A challenge for this pair already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+components:
+  parameters:
+    PlayerId:
+      name: player_id
+      in: path
+      required: true
+      schema:
+        type: integer
+
+  schemas:
+    Player:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Ari
+        avatar:
+          type: string
+          nullable: true
+          example: ari.png
+        faction:
+          type: string
+          nullable: true
+          example: North
+
+    PlayerInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          example: Ari
+        avatar:
+          type: string
+          nullable: true
+          example: ari.png
+        faction:
+          type: string
+          nullable: true
+          example: North
+
+    Challenge:
+      type: object
+      required: [challenge_id, player_1, player_2, winner, status]
+      properties:
+        challenge_id:
+          type: integer
+          example: 42
+        player_1:
+          type: integer
+          example: 1
+        player_2:
+          type: integer
+          example: 2
+        winner:
+          type: integer
+          nullable: true
+          example: null
+        status:
+          type: string
+          enum: [pending, completed]
+          example: pending
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: Player not found.
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"

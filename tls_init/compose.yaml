@@ -19,6 +19,7 @@ services:
       - rate-limit-store-certs:/tls/rate-limit-store
       - monster-db-certs:/tls/monster-db
       - encounter-db-certs:/tls/encounter-db
+      - social-service-certs:/tls/social-service
 
 volumes:
   tls-ca:  # the certificate authority and the token keys: only tls-init mounts it
@@ -31,3 +32,4 @@ volumes:
   rate-limit-store-certs:
   monster-db-certs:
   encounter-db-certs:
+  social-service-certs:

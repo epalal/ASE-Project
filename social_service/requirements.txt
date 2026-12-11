@@ -1,0 +1,4 @@
+flask
+gunicorn
+pyjwt[crypto]
+requests

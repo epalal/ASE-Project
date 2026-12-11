@@ -1,0 +1,21 @@
+x-certificate-group: &certificate-group
+  group_add: ["10000"]
+
+services:
+  social-service:
+    build: .
+    <<: *certificate-group
+    volumes:
+      - player_data:/data
+      - social-service-certs:/certs:ro
+    restart: unless-stopped
+    environment:
+      JWT_PUBLIC_KEY_PATH: /certs/jwt_public.pem
+      CA_PATH: /certs/ca.pem
+    depends_on:
+      tls-init:
+        condition: service_completed_successfully
+
+volumes:
+  player_data:
+  social-service-certs:

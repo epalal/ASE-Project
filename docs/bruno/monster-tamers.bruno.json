@@ -1,16 +1,16 @@
 {
   "name": "Monster Tamers",
   "version": "1",
-  "uid": "RK5o50AWlV8DoxA4kUEV4",
+  "uid": "2288kdFgilQ9mslzpVv2t",
   "items": [
     {
       "name": "encounter",
       "type": "folder",
-      "uid": "2PkUa8FODBP4E0Oy6WfRW",
+      "uid": "N2VnhJNVx2QFs5qGU0pCd",
       "items": [
         {
           "name": "log in the test players",
-          "uid": "RO0muYHNhzo2Ss6pWTrFs",
+          "uid": "2WdfgRrHok0lkyXPqwRI8",
           "type": "http-request",
           "seq": 1,
           "tags": [],
@@ -52,7 +52,7 @@
             },
             "assertions": [
               {
-                "uid": "PpVAjgHzdRuaMzMjbnA9O",
+                "uid": "ss9CXj9vhKIcKMBwCThuQ",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
@@ -77,7 +77,7 @@
         },
         {
           "name": "health",
-          "uid": "rmm4sYOVEfJVGATh0iwVW",
+          "uid": "sXWJNHLTixrfVR3C5ubKG",
           "type": "http-request",
           "seq": 2,
           "tags": [],
@@ -119,13 +119,13 @@
             },
             "assertions": [
               {
-                "uid": "Jjb5nGabrXljmVsTeT9uT",
+                "uid": "rqHWM4Nt6vs1aaxHT86PZ",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
               },
               {
-                "uid": "73omh8GMpw7h3Wa4nq7qP",
+                "uid": "TteELybGghmLCS2ssobD2",
                 "name": "res.body.status",
                 "value": "eq ok",
                 "enabled": true
@@ -150,7 +150,7 @@
         },
         {
           "name": "no token",
-          "uid": "twDyQs1mZ0PpwaAU8pgEC",
+          "uid": "BwUrou8w2diuzwxObE7Qr",
           "type": "http-request",
           "seq": 3,
           "tags": [],
@@ -192,13 +192,13 @@
             },
             "assertions": [
               {
-                "uid": "bqc6nLUKDDOGpBOP62HZD",
+                "uid": "a3RpHkU7CAWFIMyLVHLfz",
                 "name": "res.status",
                 "value": "eq 401",
                 "enabled": true
               },
               {
-                "uid": "U8B2vsxGtTIzrDs7yW6h2",
+                "uid": "srMfQJuFD9JYkVsVCDpt2",
                 "name": "res.body.error",
                 "value": "eq unauthorized",
                 "enabled": true
@@ -223,7 +223,7 @@
         },
         {
           "name": "broken token",
-          "uid": "xrqI6bHQgXUJ3s4WOttkz",
+          "uid": "u30YI2GiLOMx0fch2F7kj",
           "type": "http-request",
           "seq": 4,
           "tags": [],
@@ -267,13 +267,13 @@
             },
             "assertions": [
               {
-                "uid": "tf01lqoVrj9M4sfoorzNi",
+                "uid": "5dwm61I5yQ5IkD6X6k4TX",
                 "name": "res.status",
                 "value": "eq 401",
                 "enabled": true
               },
               {
-                "uid": "DKGx00eu6f7baiFITwcUM",
+                "uid": "SXNkYpiNwIDsgyBsYpngg",
                 "name": "res.body.error",
                 "value": "eq unauthorized",
                 "enabled": true
@@ -298,7 +298,7 @@
         },
         {
           "name": "save team - body is not a list",
-          "uid": "lECVZqMWInBuHsscEd1rj",
+          "uid": "hOVfQ2Dsy3ojSPlazdp8q",
           "type": "http-request",
           "seq": 5,
           "tags": [],
@@ -342,13 +342,13 @@
             },
             "assertions": [
               {
-                "uid": "7GwRGETdxNHF3MgYMfMaM",
+                "uid": "jcJsbGfb8b8uQ6i2mx5pV",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "GCEnADe2MfDtUbLVbJd3N",
+                "uid": "UAPatxUWIBR6Fci4UBa7r",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -373,7 +373,7 @@
         },
         {
           "name": "save team - two monsters",
-          "uid": "PBxHJIIy34TrVd0SV5t4W",
+          "uid": "2R1BuDlwdx2Ab4unZKwZ5",
           "type": "http-request",
           "seq": 6,
           "tags": [],
@@ -417,13 +417,13 @@
             },
             "assertions": [
               {
-                "uid": "a7gHcF2Kcs6eW8f37NTd1",
+                "uid": "e5FOcWE1mZjkwX7bxxRhB",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "ZG6HAbLv150QOSo6brrX9",
+                "uid": "9CaKVVjjk7ivB8CNqtZvw",
                 "name": "res.body.error",
                 "value": "eq team_size",
                 "enabled": true
@@ -448,7 +448,7 @@
         },
         {
           "name": "save team - same monster twice",
-          "uid": "uIK02Jr0uRG10NNpIVaX3",
+          "uid": "Idta6s3CvlZfuNeWSH1ZQ",
           "type": "http-request",
           "seq": 7,
           "tags": [],
@@ -492,13 +492,13 @@
             },
             "assertions": [
               {
-                "uid": "cZbwxZ0KwlXp8B4N9KP0J",
+                "uid": "JkZXFgRtGNDKodyVDmk7C",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "hXEhY8zma9Lx4kg78Wlnc",
+                "uid": "n3x7YS8KeBzwcx7L0BnHZ",
                 "name": "res.body.error",
                 "value": "eq duplicate_monster",
                 "enabled": true
@@ -523,7 +523,7 @@
         },
         {
           "name": "save team - monster not owned",
-          "uid": "b3A92jhbdm05r0KclV8KU",
+          "uid": "aovStQUJZPFoHKQjUelC1",
           "type": "http-request",
           "seq": 8,
           "tags": [],
@@ -567,13 +567,13 @@
             },
             "assertions": [
               {
-                "uid": "JvbIbiQNeUj1iY3DUpTC1",
+                "uid": "ORW7dA6iewvdLoSU9rEa7",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "EJ22t04Z053xOCqxWtOKm",
+                "uid": "rD58f4KtCU9h7RCfTDX36",
                 "name": "res.body.error",
                 "value": "eq not_owned",
                 "enabled": true
@@ -598,7 +598,7 @@
         },
         {
           "name": "save team",
-          "uid": "7YWl7qw21lN7OB6MkbWQx",
+          "uid": "JFY3bytIqLS5GaypSpSET",
           "type": "http-request",
           "seq": 9,
           "tags": [],
@@ -642,19 +642,19 @@
             },
             "assertions": [
               {
-                "uid": "UOYA1KFhf1IpyT3vpZXS5",
+                "uid": "bX8bEzSX63E1br2BzHvPT",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
               },
               {
-                "uid": "cATeKMsCx59zPrfkrjmUu",
+                "uid": "vafZsh6AqQLJGKdHMWB9y",
                 "name": "res.body.monster_ids",
                 "value": "length 3",
                 "enabled": true
               },
               {
-                "uid": "R39M2sfhv5AUPLoDg3gx1",
+                "uid": "Yze1IX3fBtxaDa5OehHO2",
                 "name": "res.body.monster_ids[0]",
                 "value": "eq \"101\"",
                 "enabled": true
@@ -679,7 +679,7 @@
         },
         {
           "name": "read the team",
-          "uid": "2zuuPJGK0VjJ6rcv0KezP",
+          "uid": "4fVUvkyQs2gUbaggekjHN",
           "type": "http-request",
           "seq": 10,
           "tags": [],
@@ -723,13 +723,13 @@
             },
             "assertions": [
               {
-                "uid": "1cd0nkaBTB9CUr1p6bnP2",
+                "uid": "9XgmR7zSYo2rhOxMjW75T",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
               },
               {
-                "uid": "Jn7CltPvO70ET2EeCWoaY",
+                "uid": "ZCBg60o12E8q7zLS5RkV0",
                 "name": "res.body.monster_ids[2]",
                 "value": "eq \"109\"",
                 "enabled": true
@@ -754,7 +754,7 @@
         },
         {
           "name": "list the challenges",
-          "uid": "kbzMTp3LH7K0nV7ejSWt7",
+          "uid": "XExzP2ymNjv06W5hTK59S",
           "type": "http-request",
           "seq": 11,
           "tags": [],
@@ -798,19 +798,19 @@
             },
             "assertions": [
               {
-                "uid": "iIQAWdItfzsjHAhkhK9t7",
+                "uid": "4jhlCTgUtcFED6aodetpd",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
               },
               {
-                "uid": "H9ox8f3q5FoiHYg5AiuBg",
+                "uid": "J0yYbCLT1Kx1agPj5gQtD",
                 "name": "res.body.challenges",
                 "value": "length 16",
                 "enabled": true
               },
               {
-                "uid": "zoTVzl5FUPkG51OgnMQma",
+                "uid": "WCUJ0wMPDjAO6rasRd7Vo",
                 "name": "res.body.challenges[11].name",
                 "value": "eq Wild Ashwing",
                 "enabled": true
@@ -835,7 +835,7 @@
         },
         {
           "name": "open - challenge_id is text",
-          "uid": "7WvrVvjCi7owm2xRK8DeF",
+          "uid": "lqDnPUEHlYHG28BrTSbdJ",
           "type": "http-request",
           "seq": 12,
           "tags": [],
@@ -879,13 +879,13 @@
             },
             "assertions": [
               {
-                "uid": "e49F9qLo7estkiEdlmEsr",
+                "uid": "j6XuZHJUhOA83VchhZI3V",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "JiOT2dRneeNFYNM92xSdo",
+                "uid": "ncTv1beZYLjkLoz9U0tOz",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -910,7 +910,7 @@
         },
         {
           "name": "open - unknown challenge",
-          "uid": "AeeGTTB64vqoEXkEMkXfg",
+          "uid": "bxEAnH6QAS7ZXJ4MxCg2i",
           "type": "http-request",
           "seq": 13,
           "tags": [],
@@ -954,13 +954,13 @@
             },
             "assertions": [
               {
-                "uid": "l7Ckgug691iv8rakrR3Zb",
+                "uid": "tWD941iDLXXbYF2iUG2G8",
                 "name": "res.status",
                 "value": "eq 404",
                 "enabled": true
               },
               {
-                "uid": "8BqACozaVLgYCGotYsMa1",
+                "uid": "bZqA5xdvhS7c4AKr0V2YD",
                 "name": "res.body.error",
                 "value": "eq challenge_not_found",
                 "enabled": true
@@ -985,7 +985,7 @@
         },
         {
           "name": "open - player without a team",
-          "uid": "BDnJSRjF376cr1Su644u1",
+          "uid": "1Z7k0IHgbvH5COaVCQCgr",
           "type": "http-request",
           "seq": 14,
           "tags": [],
@@ -1029,13 +1029,13 @@
             },
             "assertions": [
               {
-                "uid": "3ehxGaB5xgeU2QsxKiM0L",
+                "uid": "e9x5Yc3hEu092rak1NdML",
                 "name": "res.status",
                 "value": "eq 409",
                 "enabled": true
               },
               {
-                "uid": "xXzn1Fp9FQjh5D1UWmO0M",
+                "uid": "FE2j9mukvvZeJwk4qHlP6",
                 "name": "res.body.error",
                 "value": "eq no_team",
                 "enabled": true
@@ -1060,7 +1060,7 @@
         },
         {
           "name": "open against Ashwing",
-          "uid": "ZouwCN3HVOcN0g8L08LNN",
+          "uid": "ZuI0Oox32IvKEDFaCF7Zv",
           "type": "http-request",
           "seq": 15,
           "tags": [],
@@ -1104,43 +1104,43 @@
             },
             "assertions": [
               {
-                "uid": "qDaYQ0WUYQvtvvEfWSpc4",
+                "uid": "ktPwu4N0SXEcTnUrQxdob",
                 "name": "res.status",
                 "value": "eq 201",
                 "enabled": true
               },
               {
-                "uid": "Zi2HgGLV3mlLrR76lzgq8",
+                "uid": "uO739mvjz9a8q2oKrJ0W9",
                 "name": "res.body.status",
                 "value": "eq open",
                 "enabled": true
               },
               {
-                "uid": "yjAhiJHcxxvaidmYmRkot",
+                "uid": "Yu5lVJMFNIAoKXZDZcEqQ",
                 "name": "res.body.team_power",
                 "value": "eq 8",
                 "enabled": true
               },
               {
-                "uid": "Ke4UPrtt6QIEyhtrZUUk1",
+                "uid": "zGm699yHhCyD2S51i91Ix",
                 "name": "res.body.challenge_power",
                 "value": "eq 7.5",
                 "enabled": true
               },
               {
-                "uid": "SwQAw3m18kDjTMSduqpve",
+                "uid": "U4B1Qoy6Xs2EHoKIwbbF9",
                 "name": "res.body.p_win",
                 "value": "between 0.5744, 0.5745",
                 "enabled": true
               },
               {
-                "uid": "vfAsRR0s8aAtmwKufswul",
+                "uid": "TADvJBGXFb4JozKf9jXq5",
                 "name": "res.body.p_capture",
                 "value": "between 0.4308, 0.4309",
                 "enabled": true
               },
               {
-                "uid": "CoF9bwIgnfkJ6sn3ZmVQQ",
+                "uid": "tcV1oko9OGDgmWYrowFjY",
                 "name": "res.body.result",
                 "value": "isNull",
                 "enabled": true
@@ -1165,7 +1165,7 @@
         },
         {
           "name": "action - unknown action",
-          "uid": "6yfxV1bgmqj4wKfs0ISK7",
+          "uid": "wt29oBE4oIcN1ZvM5IOFm",
           "type": "http-request",
           "seq": 16,
           "tags": [],
@@ -1209,13 +1209,13 @@
             },
             "assertions": [
               {
-                "uid": "1eJ8ccXnBr8IgtlRtDjWx",
+                "uid": "zPrjWSDzrrlHsBwcs3cbc",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "P7epIIOOlQ2tssPzl4VF4",
+                "uid": "ap4jImtnrySMLoZ7BIc8Z",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -1240,7 +1240,7 @@
         },
         {
           "name": "action - another player's encounter",
-          "uid": "awXrfDJVrKgqJJLh0Otdp",
+          "uid": "cmFRIddoyHv8qfpJiNmrE",
           "type": "http-request",
           "seq": 17,
           "tags": [],
@@ -1284,13 +1284,13 @@
             },
             "assertions": [
               {
-                "uid": "aIhpS00ePx8fAfMccy6Y1",
+                "uid": "Hn4rTVCeO3Oxp6DH85cb9",
                 "name": "res.status",
                 "value": "eq 404",
                 "enabled": true
               },
               {
-                "uid": "kuhcM438fe8bFVyic9oty",
+                "uid": "wOxJSkU9ViWImRr6EC6kx",
                 "name": "res.body.error",
                 "value": "eq encounter_not_found",
                 "enabled": true
@@ -1315,7 +1315,7 @@
         },
         {
           "name": "action - unknown encounter",
-          "uid": "8UPUyFYP8H7VT5HItR3ng",
+          "uid": "91UPWoQzpL0teMeS2NxKX",
           "type": "http-request",
           "seq": 18,
           "tags": [],
@@ -1359,13 +1359,13 @@
             },
             "assertions": [
               {
-                "uid": "bCfAmbB8ltKuSRLaWC32d",
+                "uid": "LHIqjspqg61yvgfhuIgtr",
                 "name": "res.status",
                 "value": "eq 404",
                 "enabled": true
               },
               {
-                "uid": "xzJ81R2KoUP9qXHX8sYFo",
+                "uid": "90ULJqLM3cdOUGfRLnERz",
                 "name": "res.body.error",
                 "value": "eq encounter_not_found",
                 "enabled": true
@@ -1390,7 +1390,7 @@
         },
         {
           "name": "escape",
-          "uid": "rwq9CGsuBRCUV66qlcqeD",
+          "uid": "Oa8qaahEEMxZe6Wphpuwh",
           "type": "http-request",
           "seq": 19,
           "tags": [],
@@ -1434,31 +1434,31 @@
             },
             "assertions": [
               {
-                "uid": "B1nBc5L4mxHDrQ1xEbrHH",
+                "uid": "IqkAh5w9MrSWAyI5dgpaN",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
               },
               {
-                "uid": "xbKfetqntY4AsU9Ha81dG",
+                "uid": "z5usPuBjCGTyW94marYdK",
                 "name": "res.body.status",
                 "value": "eq closed",
                 "enabled": true
               },
               {
-                "uid": "iMIVoyvAG9709gSSPSqJU",
+                "uid": "zRlsxexkqaCUyKBq0X9mT",
                 "name": "res.body.result",
                 "value": "eq escaped",
                 "enabled": true
               },
               {
-                "uid": "0L6QJTl54ASbbtp8Iqbju",
+                "uid": "mAmDYkPmCMcib1T9r0ry2",
                 "name": "res.body.roll",
                 "value": "isNull",
                 "enabled": true
               },
               {
-                "uid": "W5xiz4va8YGSfW0REP5NV",
+                "uid": "TeXlBBMqJ2K7CYiKumbvw",
                 "name": "res.body.reward_status",
                 "value": "eq none",
                 "enabled": true
@@ -1483,7 +1483,7 @@
         },
         {
           "name": "act twice",
-          "uid": "6K9ZwMbiFDuSusjpHBw7y",
+          "uid": "YJfbLFhVpPIp2k0gUZexc",
           "type": "http-request",
           "seq": 20,
           "tags": [],
@@ -1527,13 +1527,13 @@
             },
             "assertions": [
               {
-                "uid": "ny3h4fARJZo4FSno1IDvI",
+                "uid": "bKQpe8RFGH50ySjEiQ09G",
                 "name": "res.status",
                 "value": "eq 409",
                 "enabled": true
               },
               {
-                "uid": "ZIbFQzZQYDdUVusNolHfb",
+                "uid": "yFQF4fcwxYYHkkzpor7fi",
                 "name": "res.body.error",
                 "value": "eq encounter_closed",
                 "enabled": true
@@ -1558,7 +1558,7 @@
         },
         {
           "name": "open against a species you own",
-          "uid": "B4vxLb8Kc8R2kjxXCQUWJ",
+          "uid": "RedRZFglEajnIZkc4XbSz",
           "type": "http-request",
           "seq": 21,
           "tags": [],
@@ -1602,13 +1602,13 @@
             },
             "assertions": [
               {
-                "uid": "PQSdyV2ghaOjaCWsS6pzt",
+                "uid": "v3IRpXgIPzJ02stF7IpDu",
                 "name": "res.status",
                 "value": "eq 201",
                 "enabled": true
               },
               {
-                "uid": "v6qyLF8YYLC4lBJJaWjTL",
+                "uid": "1RDqz5gjR42DGT7NRxXrQ",
                 "name": "res.body.p_capture",
                 "value": "isNull",
                 "enabled": true
@@ -1633,7 +1633,7 @@
         },
         {
           "name": "capture a species you own",
-          "uid": "AsYSpqltFGCDF8bEyFcjb",
+          "uid": "Auru0NjjEpX9zLjwxVd5f",
           "type": "http-request",
           "seq": 22,
           "tags": [],
@@ -1677,13 +1677,13 @@
             },
             "assertions": [
               {
-                "uid": "emrlhqaz1xmWTVETYQrkm",
+                "uid": "2g4qjTEL5RB9LYMnUJzKX",
                 "name": "res.status",
                 "value": "eq 409",
                 "enabled": true
               },
               {
-                "uid": "AZEznO0fLSnm4hTvpnooR",
+                "uid": "2chqpWSDiVI3Uyj3jU06z",
                 "name": "res.body.error",
                 "value": "eq capture_not_offered",
                 "enabled": true
@@ -1708,7 +1708,7 @@
         },
         {
           "name": "attack",
-          "uid": "B7HLJqjMnQij7fjc7CZwO",
+          "uid": "2O6iJnGgBlxndnzFbVDbd",
           "type": "http-request",
           "seq": 23,
           "tags": [],
@@ -1752,25 +1752,25 @@
             },
             "assertions": [
               {
-                "uid": "eJP7i98DVfJbJ9Y6mpzzH",
+                "uid": "eb1Vaq2GDaVfU88JCWJ2R",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
               },
               {
-                "uid": "S1GkmquHuwyEQwHsqSdi0",
+                "uid": "5H0tjFNyLOOO5kOMlX3tj",
                 "name": "res.body.status",
                 "value": "eq closed",
                 "enabled": true
               },
               {
-                "uid": "x5l8ItOIUL4uy6Pj6WA62",
+                "uid": "4NUi1ED1JdH1t9wQSTuOq",
                 "name": "res.body.action",
                 "value": "eq attack",
                 "enabled": true
               },
               {
-                "uid": "gpTUqoBYJynYPURJrfF7x",
+                "uid": "naL2mZ2RaNKFAsyiPSxib",
                 "name": "res.body.roll",
                 "value": "isNumber",
                 "enabled": true
@@ -1795,7 +1795,7 @@
         },
         {
           "name": "history - newest first",
-          "uid": "VFDibN9TMosTliivCV5VA",
+          "uid": "go6I9eXSH8f9hsLfrlqpc",
           "type": "http-request",
           "seq": 24,
           "tags": [],
@@ -1839,25 +1839,25 @@
             },
             "assertions": [
               {
-                "uid": "ihXAaqwLuO5Bp3B9VjR04",
+                "uid": "sHD7FfLd0B1IkSSVWF5P4",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
               },
               {
-                "uid": "BrOpJzsm5JI4owFUUJ44G",
+                "uid": "TE27cBX8Y77SIyK2Zk34N",
                 "name": "res.body.encounters[0].id",
                 "value": "eq {{ownedEncounterId}}",
                 "enabled": true
               },
               {
-                "uid": "A97nFfC4rkwoMJfpzRw7s",
+                "uid": "fkLcRisubHf5HJ02gGHia",
                 "name": "res.body.encounters[1].id",
                 "value": "eq {{encounterId}}",
                 "enabled": true
               },
               {
-                "uid": "ILqt472nTmZSqD8HyPDEC",
+                "uid": "Saqj3a4QKAUPkLXFbRh8U",
                 "name": "res.body.encounters[0].closed_at",
                 "value": "isString",
                 "enabled": true
@@ -1882,7 +1882,7 @@
         },
         {
           "name": "one encounter",
-          "uid": "9xbI4QtKVLB47bpwymTNf",
+          "uid": "1cckEZXC7SIxINiammvbI",
           "type": "http-request",
           "seq": 25,
           "tags": [],
@@ -1926,25 +1926,25 @@
             },
             "assertions": [
               {
-                "uid": "58sygdkjaw7oRJ23UJMwW",
+                "uid": "qlPwldgXQ6j1yMVq5HiKf",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
               },
               {
-                "uid": "Nb1DPDdPuE9l8pd1AYEL1",
+                "uid": "4TdAwycJeVeUVaCiQk7Lk",
                 "name": "res.body.id",
                 "value": "eq {{encounterId}}",
                 "enabled": true
               },
               {
-                "uid": "PhHE4OR64pDM4nNPaZHbM",
+                "uid": "wSFkSCwUe1o8B9vhrd0jz",
                 "name": "res.body.result",
                 "value": "eq escaped",
                 "enabled": true
               },
               {
-                "uid": "XI5NqyuplU5D5ejlrlpAU",
+                "uid": "wRVI8bPvWDzqDJqYZorMG",
                 "name": "res.body.created_at",
                 "value": "isString",
                 "enabled": true
@@ -1969,7 +1969,7 @@
         },
         {
           "name": "one encounter - another player's",
-          "uid": "b3HuH3JCf7wdGNJx0qmzP",
+          "uid": "YbHJpmG8MG51TOE0cYwRs",
           "type": "http-request",
           "seq": 26,
           "tags": [],
@@ -2013,13 +2013,13 @@
             },
             "assertions": [
               {
-                "uid": "2gme9o95CIsUvKlR6PHeM",
+                "uid": "oOSpy5eQUHzV635i7glWY",
                 "name": "res.status",
                 "value": "eq 404",
                 "enabled": true
               },
               {
-                "uid": "i5GB95fifajRTzv3YS941",
+                "uid": "L2Az85AuphlAEe5FDDGzV",
                 "name": "res.body.error",
                 "value": "eq encounter_not_found",
                 "enabled": true
@@ -2044,7 +2044,7 @@
         },
         {
           "name": "save team - new order",
-          "uid": "7NOjNzeGXyAgenFPyMXWv",
+          "uid": "AkMOUOn6AbYv3gYMDhUe3",
           "type": "http-request",
           "seq": 27,
           "tags": [],
@@ -2088,7 +2088,7 @@
             },
             "assertions": [
               {
-                "uid": "g74gSEL26HZhmcHUHqdfK",
+                "uid": "prtHoX7lGAJjSeooi937g",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
@@ -2113,7 +2113,7 @@
         },
         {
           "name": "read the new team",
-          "uid": "vTQSwvRizc5ZvlobUDqYg",
+          "uid": "NTdaHVxD7DfMuCJFEqSIu",
           "type": "http-request",
           "seq": 28,
           "tags": [],
@@ -2157,7 +2157,7 @@
             },
             "assertions": [
               {
-                "uid": "cJzQFFbMrM18eVfZdFRGD",
+                "uid": "kNaOTuPfJDA6BWr0lNAww",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
@@ -2182,7 +2182,7 @@
         },
         {
           "name": "challenges - no token",
-          "uid": "rXokPlPOlJlwyocPWZrDG",
+          "uid": "LNFji0cmUPBImAW61iNsT",
           "type": "http-request",
           "seq": 29,
           "tags": [],
@@ -2224,13 +2224,13 @@
             },
             "assertions": [
               {
-                "uid": "A3892Wwem6Tis7of2RKhF",
+                "uid": "4x9emIxKa300nohzYPTRd",
                 "name": "res.status",
                 "value": "eq 401",
                 "enabled": true
               },
               {
-                "uid": "sU8VVzOSvKvTdqHnBjkzM",
+                "uid": "pf2eYmkRhzRvP45dhH2AS",
                 "name": "res.body.error",
                 "value": "eq unauthorized",
                 "enabled": true
@@ -2255,7 +2255,7 @@
         },
         {
           "name": "history - no token",
-          "uid": "T2v4c2w2mNFANY5Vcf8if",
+          "uid": "cwLUp5rzehfOnz2t8B6le",
           "type": "http-request",
           "seq": 30,
           "tags": [],
@@ -2297,13 +2297,13 @@
             },
             "assertions": [
               {
-                "uid": "ZHVWYjMoAG9zDXF7rjCxb",
+                "uid": "m6WQghvciHbFui72RejRA",
                 "name": "res.status",
                 "value": "eq 401",
                 "enabled": true
               },
               {
-                "uid": "NktNhBoJioFtAE2lhIxtj",
+                "uid": "hfgosfz0iI2uu58ldwm9O",
                 "name": "res.body.error",
                 "value": "eq unauthorized",
                 "enabled": true
@@ -2331,11 +2331,11 @@
     {
       "name": "encounter-security",
       "type": "folder",
-      "uid": "O1gOuvZdhvvQTNscAALao",
+      "uid": "IeXeuNC4a3IY59vA1PWkM",
       "items": [
         {
           "name": "log in the test player",
-          "uid": "JYQGJDSqooXRv3aDxhn8S",
+          "uid": "II6sHwdMw7MoanLmzCflc",
           "type": "http-request",
           "seq": 1,
           "tags": [],
@@ -2377,7 +2377,7 @@
             },
             "assertions": [
               {
-                "uid": "ZBs3lT3zn011M1S6VjMBH",
+                "uid": "kGGZoNfYXQ9wJmiCRsuHB",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
@@ -2402,7 +2402,7 @@
         },
         {
           "name": "body bigger than 10 KB",
-          "uid": "rbUUgSDnKUEmCiBnQjzi4",
+          "uid": "A0rRq8RFy5NMfnF4PlWCY",
           "type": "http-request",
           "seq": 2,
           "tags": [],
@@ -2411,7 +2411,7 @@
             "method": "PUT",
             "headers": [
               {
-                "uid": "85eYSHEQGGhQSSp2PMJCZ",
+                "uid": "8OVpLGD2qzcCnXq3YQTZu",
                 "name": "Content-Type",
                 "value": "application/json",
                 "enabled": true
@@ -2453,13 +2453,13 @@
             },
             "assertions": [
               {
-                "uid": "grE0yPvJvxrfnY0hjMwfg",
+                "uid": "Rs2NhIxG06UIslx26egCF",
                 "name": "res.status",
                 "value": "eq 413",
                 "enabled": true
               },
               {
-                "uid": "xNGOmfQk0AfaxPSWA9tpV",
+                "uid": "BvKxwhQhbV72uWne3NQC1",
                 "name": "res.body.error",
                 "value": "eq request_entity_too_large",
                 "enabled": true
@@ -2484,7 +2484,7 @@
         },
         {
           "name": "monster id with a NUL character",
-          "uid": "gf7jQNJXSRNYlyruIqc0M",
+          "uid": "6g2bMzKOt7eCoKfMfpGSw",
           "type": "http-request",
           "seq": 3,
           "tags": [],
@@ -2493,7 +2493,7 @@
             "method": "PUT",
             "headers": [
               {
-                "uid": "3ueYzWwparNctOnYXJ0YC",
+                "uid": "wiptM52PZvr9OQXN1Tcc9",
                 "name": "Content-Type",
                 "value": "application/json",
                 "enabled": true
@@ -2535,13 +2535,13 @@
             },
             "assertions": [
               {
-                "uid": "K4PZ22XJRWi4PTryplsLx",
+                "uid": "qfpOS90cBMEofNH600G4g",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "N4bGSeZsWALhddgHTcB92",
+                "uid": "hbe6Mkvo0pQ1eQe1vn83i",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -2566,7 +2566,7 @@
         },
         {
           "name": "monster id with a new line",
-          "uid": "G5eJlMGxYPw0Fg1AHuXAw",
+          "uid": "F6Qj2Cepg1dhK3sJ5McqF",
           "type": "http-request",
           "seq": 4,
           "tags": [],
@@ -2575,7 +2575,7 @@
             "method": "PUT",
             "headers": [
               {
-                "uid": "2DNOX2eKeXVWIfcD3NjiR",
+                "uid": "yRlv6aHbUq6bsGh1sYP85",
                 "name": "Content-Type",
                 "value": "application/json",
                 "enabled": true
@@ -2617,13 +2617,13 @@
             },
             "assertions": [
               {
-                "uid": "WdoqIobvj9fWrdKCCC5Sb",
+                "uid": "x04zh6Wrewntwa3Ts22xn",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "IywoM29Jzzc1guuHZsLYu",
+                "uid": "BEl82GdxE48V0U97AWmaH",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -2648,7 +2648,7 @@
         },
         {
           "name": "challenge id NaN",
-          "uid": "cjrAN1xChPcMC5pwivQ2j",
+          "uid": "Hoev79jXFCZkDNwBxrFWT",
           "type": "http-request",
           "seq": 5,
           "tags": [],
@@ -2657,7 +2657,7 @@
             "method": "POST",
             "headers": [
               {
-                "uid": "1biOuwshPViQBF3R1OnwO",
+                "uid": "kWxF2DEO54rNU7hpnLiPW",
                 "name": "Content-Type",
                 "value": "application/json",
                 "enabled": true
@@ -2699,13 +2699,13 @@
             },
             "assertions": [
               {
-                "uid": "MQ7RwaHkvD3Bkk59Yfvr3",
+                "uid": "ajXodhWFejJ34bjzYHIMC",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "QUOLOFKpIziCxhT9gXfhi",
+                "uid": "5SfckjAuSpMK8oFrjTiyS",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -2730,7 +2730,7 @@
         },
         {
           "name": "challenge id 1e999",
-          "uid": "zwK2He7ySNdRWZNt9mCmF",
+          "uid": "7X5nIglfaarFjXqV0jsyB",
           "type": "http-request",
           "seq": 6,
           "tags": [],
@@ -2739,7 +2739,7 @@
             "method": "POST",
             "headers": [
               {
-                "uid": "dRhCC25CMAifmVWl8DQlO",
+                "uid": "xcEUYs5crVQPdFLfRCu2I",
                 "name": "Content-Type",
                 "value": "application/json",
                 "enabled": true
@@ -2781,13 +2781,13 @@
             },
             "assertions": [
               {
-                "uid": "lTvzTULfAKXbkuHlslcK2",
+                "uid": "4MglJuphww5WvVvG6RIO1",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "QKVJCKAPzpX3sz6IXVu1U",
+                "uid": "Y7WT5o6d7u24rFJ0NjRre",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -2812,7 +2812,7 @@
         },
         {
           "name": "challenge id too big",
-          "uid": "vsuKfdcjqiHKKaBvb8TXR",
+          "uid": "J3XnQbeLIddG6D4HXv69C",
           "type": "http-request",
           "seq": 7,
           "tags": [],
@@ -2821,7 +2821,7 @@
             "method": "POST",
             "headers": [
               {
-                "uid": "KjpreiffuSnNA7nASZhVH",
+                "uid": "1A8YGxANvyo4lWwgSLblw",
                 "name": "Content-Type",
                 "value": "application/json",
                 "enabled": true
@@ -2863,13 +2863,13 @@
             },
             "assertions": [
               {
-                "uid": "Em1SCirE2Bj5zMypZ4Aiv",
+                "uid": "15L2GwnUSqm82pOp87Em3",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "3jKNFTCXPm6Jo1fJPAiK6",
+                "uid": "pOv4rZio4kVWhwDRO9JVx",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -2894,7 +2894,7 @@
         },
         {
           "name": "not json at all",
-          "uid": "buBNaiJiUwc5Kn1PTybV3",
+          "uid": "Ux6QI8oeRfJ6nBim87TOJ",
           "type": "http-request",
           "seq": 8,
           "tags": [],
@@ -2903,7 +2903,7 @@
             "method": "POST",
             "headers": [
               {
-                "uid": "GcXFFK6qavjI5p5DOLeAg",
+                "uid": "J8q6QZppSFeMQSAgEqNwc",
                 "name": "Content-Type",
                 "value": "application/json",
                 "enabled": true
@@ -2945,13 +2945,13 @@
             },
             "assertions": [
               {
-                "uid": "IEyen4FslaxNwYRi622CL",
+                "uid": "i4ZQgrCLyWsVANCoQDJi8",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "GwMxkgPfxD8yul5Qq1Wxg",
+                "uid": "eBnHYxl1ojTEFw2b5Au41",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -2976,7 +2976,7 @@
         },
         {
           "name": "save team",
-          "uid": "88KsgmPBOMjQxOqr2Apd7",
+          "uid": "XKGSBl93PrMdzPmxH6WCM",
           "type": "http-request",
           "seq": 9,
           "tags": [],
@@ -3020,7 +3020,7 @@
             },
             "assertions": [
               {
-                "uid": "PKW0JvTiizmPUWpsouyNF",
+                "uid": "DW5J9d8JNHVd1aiOMIe6J",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
@@ -3045,7 +3045,7 @@
         },
         {
           "name": "open an encounter",
-          "uid": "sXfCwGn1GFOrtiS01Z5nS",
+          "uid": "uT6Jj3Ebg9mHlOF8W0SMn",
           "type": "http-request",
           "seq": 10,
           "tags": [],
@@ -3089,7 +3089,7 @@
             },
             "assertions": [
               {
-                "uid": "WdhzfnfhkaNohoSl3n1yA",
+                "uid": "LiogerfNzEzLYYQoerUYo",
                 "name": "res.status",
                 "value": "eq 201",
                 "enabled": true
@@ -3114,7 +3114,7 @@
         },
         {
           "name": "action with a NUL character",
-          "uid": "UFeU4HkU9qRqxZZg4LVCT",
+          "uid": "1VcJE0REXG5OeQw1t5spf",
           "type": "http-request",
           "seq": 11,
           "tags": [],
@@ -3123,7 +3123,7 @@
             "method": "POST",
             "headers": [
               {
-                "uid": "6caGL6bOpmpqQuL4Mf1PK",
+                "uid": "lk7eDknb8rnlGLKluB2bW",
                 "name": "Content-Type",
                 "value": "application/json",
                 "enabled": true
@@ -3165,13 +3165,13 @@
             },
             "assertions": [
               {
-                "uid": "RYdb6m02ZDeSjzMNZbMk9",
+                "uid": "iU1SUdWZQMU8JYiBsqvcG",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "26ilDi1NSrIgA6bn8soDg",
+                "uid": "dDkgRRcgLNK3KwLXbpYns",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -3196,7 +3196,7 @@
         },
         {
           "name": "unsigned token (alg none)",
-          "uid": "0xASvqgWRPNV0q1Ayluyy",
+          "uid": "8uqoBnlkKL0Cm5vqTVbTi",
           "type": "http-request",
           "seq": 12,
           "tags": [],
@@ -3240,19 +3240,19 @@
             },
             "assertions": [
               {
-                "uid": "SNcKoXVlCiKThHq3iGrmh",
+                "uid": "E7M7nmSIPDHaAZ6Eph0Tr",
                 "name": "res.status",
                 "value": "eq 401",
                 "enabled": true
               },
               {
-                "uid": "GzcHSuOSv5orj7y9Puqwc",
+                "uid": "1wHuxnNczs9zZOvAAFgQR",
                 "name": "res.body.error",
                 "value": "eq unauthorized",
                 "enabled": true
               },
               {
-                "uid": "ocbBepsm0sGaXzbuGg7ix",
+                "uid": "25vzOs2HfjZrbnrYePEbO",
                 "name": "res.headers[\"www-authenticate\"]",
                 "value": "contains invalid_token",
                 "enabled": true
@@ -3277,7 +3277,7 @@
         },
         {
           "name": "token signed with another key",
-          "uid": "S5CuEfJdYk7ZAtrBbJ3qE",
+          "uid": "vVAsCVAZtIlUe2mXxEO8g",
           "type": "http-request",
           "seq": 13,
           "tags": [],
@@ -3321,19 +3321,19 @@
             },
             "assertions": [
               {
-                "uid": "O9lzQiOCHyeWQP9Vg833n",
+                "uid": "DQHyqoeWFXj7krxSh5ngH",
                 "name": "res.status",
                 "value": "eq 401",
                 "enabled": true
               },
               {
-                "uid": "evoZbpDgBufawTmQyUDdV",
+                "uid": "IA3QcQmMjc313B04EpNPF",
                 "name": "res.body.error",
                 "value": "eq unauthorized",
                 "enabled": true
               },
               {
-                "uid": "OqUyZAa1S4mxIMH9YxyHl",
+                "uid": "by2Pa1JFp0lNIoFC3b3MM",
                 "name": "res.headers[\"www-authenticate\"]",
                 "value": "contains invalid_token",
                 "enabled": true
@@ -3358,7 +3358,7 @@
         },
         {
           "name": "get an expired token",
-          "uid": "jxnT0txEwjii4Jk4Dxubq",
+          "uid": "cKvSDwd7FYdxN6n2Zq5Bu",
           "type": "http-request",
           "seq": 14,
           "tags": [],
@@ -3400,7 +3400,7 @@
             },
             "assertions": [
               {
-                "uid": "E9PMaZ8k4GFw9NRQLJNro",
+                "uid": "pfEJLFrSL4f88InGdF78z",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
@@ -3425,7 +3425,7 @@
         },
         {
           "name": "expired token",
-          "uid": "8aKCmGOrwwhr02yrA7MHM",
+          "uid": "GNpkkzuYq6ZcdiBOToqWI",
           "type": "http-request",
           "seq": 15,
           "tags": [],
@@ -3469,19 +3469,19 @@
             },
             "assertions": [
               {
-                "uid": "qVzXEUiGEW5hAVDVE4n8b",
+                "uid": "YVJ0mxDRHYW54TNcnbvoY",
                 "name": "res.status",
                 "value": "eq 401",
                 "enabled": true
               },
               {
-                "uid": "2WXucxUNTq71X7TaclGBQ",
+                "uid": "fuV5kxtE3DaMyRnaVD0CT",
                 "name": "res.body.error",
                 "value": "eq unauthorized",
                 "enabled": true
               },
               {
-                "uid": "ln1sh63OIUnU5GYxHMh50",
+                "uid": "pUUMIyqMpjGsd3l6zd44J",
                 "name": "res.headers[\"www-authenticate\"]",
                 "value": "contains invalid_token",
                 "enabled": true
@@ -3509,11 +3509,11 @@
     {
       "name": "encounter-stub",
       "type": "folder",
-      "uid": "OszErk0Rujsqatjjmz1sQ",
+      "uid": "7fifVYqOjOozCsfFgg5vP",
       "items": [
         {
           "name": "log in the test players",
-          "uid": "QSuQHhGIavz31LQuBHEw8",
+          "uid": "TX0mosQ2s3cIboEPVi88c",
           "type": "http-request",
           "seq": 1,
           "tags": [],
@@ -3555,7 +3555,7 @@
             },
             "assertions": [
               {
-                "uid": "hNe6VusXC0Bn2FnMqcvUv",
+                "uid": "0tJ3aL6mYIqFBWNRJwZYn",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
@@ -3580,7 +3580,7 @@
         },
         {
           "name": "reset the stub",
-          "uid": "4LafeYxYsAzUTSJaGlxYM",
+          "uid": "Zjkv8jGfr6kOk0O6KraKO",
           "type": "http-request",
           "seq": 2,
           "tags": [],
@@ -3622,7 +3622,7 @@
             },
             "assertions": [
               {
-                "uid": "CZQTPq7QIbVgZvRRmY9TR",
+                "uid": "azlWtYRHseZ57duMcnhFq",
                 "name": "res.status",
                 "value": "eq 204",
                 "enabled": true
@@ -3647,7 +3647,7 @@
         },
         {
           "name": "save team",
-          "uid": "cXbWTysoyMbLIrQiXGePt",
+          "uid": "0R7uRfugb53lLH1du0Fo7",
           "type": "http-request",
           "seq": 3,
           "tags": [],
@@ -3691,7 +3691,7 @@
             },
             "assertions": [
               {
-                "uid": "OrKBDMMIQDutHW3rHTjKj",
+                "uid": "c1qEh11665yb7ERxRTWcA",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
@@ -3716,7 +3716,7 @@
         },
         {
           "name": "stub was asked for the player's monsters",
-          "uid": "I5ostX59SmLaUZi0YchFu",
+          "uid": "m1fTHjsik7bjphlRjFQSk",
           "type": "http-request",
           "seq": 4,
           "tags": [],
@@ -3758,19 +3758,19 @@
             },
             "assertions": [
               {
-                "uid": "gtfkJAXQ8rzIFb7BtESUi",
+                "uid": "krCdmGze1AoXR6QXmkZkz",
                 "name": "res.body",
                 "value": "length 1",
                 "enabled": true
               },
               {
-                "uid": "Qnq1M9wbqdxOIxUyOZCX6",
+                "uid": "c1uJIEqxI5wnZrsEGfwxS",
                 "name": "res.body[0].method",
                 "value": "eq GET",
                 "enabled": true
               },
               {
-                "uid": "ArXEE7Dy1uYLqw3AVIXAZ",
+                "uid": "YXL1V9uiybbE2KOcclwyM",
                 "name": "res.body[0].path",
                 "value": "eq /internal/players/stub-strong/monsters",
                 "enabled": true
@@ -3795,7 +3795,7 @@
         },
         {
           "name": "open against Cindrake",
-          "uid": "XYNLmrBLNuUvNVrrW8M8p",
+          "uid": "a8mah8BY3U2tR9sFN1cty",
           "type": "http-request",
           "seq": 5,
           "tags": [],
@@ -3839,13 +3839,13 @@
             },
             "assertions": [
               {
-                "uid": "K86dZ1wrzT5tx9sRrvkCi",
+                "uid": "K0BBHEtsOtgmE6oj6xguB",
                 "name": "res.status",
                 "value": "eq 201",
                 "enabled": true
               },
               {
-                "uid": "QVCZu3VezU61GLEet3ZZX",
+                "uid": "kEDRApAaDakaNgrXyh8qA",
                 "name": "res.body.p_win",
                 "value": "eq 1",
                 "enabled": true
@@ -3870,7 +3870,7 @@
         },
         {
           "name": "stub was asked for the wild monster",
-          "uid": "KyZVWfooxCXwCl7pBh0Ei",
+          "uid": "JWYmuvaA65sVPvzQa0CR9",
           "type": "http-request",
           "seq": 6,
           "tags": [],
@@ -3912,13 +3912,13 @@
             },
             "assertions": [
               {
-                "uid": "NTLNgKBxDkfk5ShoUZm0e",
+                "uid": "Qvxpq6xejopRTldLaBHHN",
                 "name": "res.body",
                 "value": "length 3",
                 "enabled": true
               },
               {
-                "uid": "80FbcL24FSnvUu4K1whW4",
+                "uid": "9eKOIuNmZw3fYCwAjKElj",
                 "name": "res.body[2].path",
                 "value": "eq /monsters/11",
                 "enabled": true
@@ -3943,7 +3943,7 @@
         },
         {
           "name": "attack always wins",
-          "uid": "YYnBAhVOe6NApsgZsejO3",
+          "uid": "Af4KRgSJrX8snQXQMwlMJ",
           "type": "http-request",
           "seq": 7,
           "tags": [],
@@ -3987,19 +3987,19 @@
             },
             "assertions": [
               {
-                "uid": "OcM4xc8jbRbHc8wE44zWv",
+                "uid": "fZ8sG6M2R6fMWayDTxTsH",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
               },
               {
-                "uid": "NFJGCjtPRxO9vohl5NQeE",
+                "uid": "4QXAHtr7CKYkpDYr1pE9x",
                 "name": "res.body.result",
                 "value": "eq win",
                 "enabled": true
               },
               {
-                "uid": "hHx3GjVEFcyusMTCxlqPw",
+                "uid": "aSHMFs9qDxXjSLD5hGsjj",
                 "name": "res.body.reward_status",
                 "value": "eq applied",
                 "enabled": true
@@ -4024,7 +4024,7 @@
         },
         {
           "name": "stub received the stats reward",
-          "uid": "t7TQN5wneCYZFdknYAKc0",
+          "uid": "NxJ816t7LS4E1bLTHT866",
           "type": "http-request",
           "seq": 8,
           "tags": [],
@@ -4066,49 +4066,49 @@
             },
             "assertions": [
               {
-                "uid": "OpddAB9XUwBunHMbJmYgj",
+                "uid": "lwc8wMdYoAmJgTlZIxudx",
                 "name": "res.body",
                 "value": "length 4",
                 "enabled": true
               },
               {
-                "uid": "yvfIqBAuO41RrLYO4Optw",
+                "uid": "vIWA0LSKzXme3LScaxPp0",
                 "name": "res.body[3].method",
                 "value": "eq POST",
                 "enabled": true
               },
               {
-                "uid": "hDEosOWNDfLv1TplSykGT",
+                "uid": "ofFIQl4hq7nJM0nhWc0JD",
                 "name": "res.body[3].path",
                 "value": "eq /internal/rewards",
                 "enabled": true
               },
               {
-                "uid": "SuFk5npzdv21refgPNi8n",
+                "uid": "a2xWnLrmENmh2oA2OEbmg",
                 "name": "res.body[3].json.encounter_id",
                 "value": "eq {{strongEncounterId}}",
                 "enabled": true
               },
               {
-                "uid": "zVEP5tBzLOeu4n3lb0lVr",
+                "uid": "UVSdsyHVSLtWpqfL9u1NZ",
                 "name": "res.body[3].json.player_id",
                 "value": "eq stub-strong",
                 "enabled": true
               },
               {
-                "uid": "prlxEXkXKBsyh2vGrrynA",
+                "uid": "jzoY6NnS2viT1xA1UODjF",
                 "name": "res.body[3].json.owned_monster_ids",
                 "value": "length 3",
                 "enabled": true
               },
               {
-                "uid": "6FXXjKMJKVOsbsfIBHrtP",
+                "uid": "NsI7dTkCbKru8hchnwxdt",
                 "name": "res.body[3].json.atk_bonus",
                 "value": "eq 1",
                 "enabled": true
               },
               {
-                "uid": "K7v2JKMZ9Jse1Zcm0273O",
+                "uid": "6csKxOS24Iyy0r8OPXzBg",
                 "name": "res.body[3].json.hp_bonus",
                 "value": "eq 1",
                 "enabled": true
@@ -4133,7 +4133,7 @@
         },
         {
           "name": "save team - refused player",
-          "uid": "XeHMaYKSgXaSvziMrnWF1",
+          "uid": "9dBIzTTNnjxRizwUihoRB",
           "type": "http-request",
           "seq": 9,
           "tags": [],
@@ -4177,7 +4177,7 @@
             },
             "assertions": [
               {
-                "uid": "HotiQYPyflQde5Q3mNYl7",
+                "uid": "FQSSb3SoDwpLKXNoLzcnz",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
@@ -4202,7 +4202,7 @@
         },
         {
           "name": "open - refused player",
-          "uid": "hbFuyljrCjr11vZ8pgdhT",
+          "uid": "hoLDjnvonPyenb1JbZqA3",
           "type": "http-request",
           "seq": 10,
           "tags": [],
@@ -4246,7 +4246,7 @@
             },
             "assertions": [
               {
-                "uid": "j2dwwWhtrFpAkWb21wIZs",
+                "uid": "181OQAyjni3Gi8M628vcJ",
                 "name": "res.status",
                 "value": "eq 201",
                 "enabled": true
@@ -4271,7 +4271,7 @@
         },
         {
           "name": "win but the reward is refused",
-          "uid": "x1MvZWRiAGPtDGYZtdmpe",
+          "uid": "VPfREM2uxsZKYV7RHHMwx",
           "type": "http-request",
           "seq": 11,
           "tags": [],
@@ -4315,19 +4315,19 @@
             },
             "assertions": [
               {
-                "uid": "C8qU91wdcGo36Y1Ne8ixx",
+                "uid": "yICTI5R1qxAuNFkiESC6A",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
               },
               {
-                "uid": "USjDx88IZUEGGvI9pBkTp",
+                "uid": "oKguBEz6DVNCczAqwrvrl",
                 "name": "res.body.result",
                 "value": "eq win",
                 "enabled": true
               },
               {
-                "uid": "EzW63BDNH4bFbNzMmDT0c",
+                "uid": "ldP13GEVZhFAI1FhwMe6J",
                 "name": "res.body.reward_status",
                 "value": "eq failed",
                 "enabled": true
@@ -4352,7 +4352,7 @@
         },
         {
           "name": "monster service fails",
-          "uid": "WQMEHND4mJvuPrYologk8",
+          "uid": "fKhve9ND3o5bHvGeUIKBU",
           "type": "http-request",
           "seq": 12,
           "tags": [],
@@ -4396,13 +4396,13 @@
             },
             "assertions": [
               {
-                "uid": "yt3ZnsZMjBBJHDSaVNN4G",
+                "uid": "hJb52I8rKlAL2vj30PwW8",
                 "name": "res.status",
                 "value": "eq 502",
                 "enabled": true
               },
               {
-                "uid": "UyLLuvGLNd56hpPX8S1tY",
+                "uid": "YfMT7icQJOkjyhH6SA7tA",
                 "name": "res.body.error",
                 "value": "eq monster_service_unavailable",
                 "enabled": true
@@ -4427,7 +4427,7 @@
         },
         {
           "name": "monster service too slow",
-          "uid": "4EkZHecuHOdWJzH0AcA1b",
+          "uid": "csN9VU5YRQi5P2DHQpXYt",
           "type": "http-request",
           "seq": 13,
           "tags": [],
@@ -4471,13 +4471,13 @@
             },
             "assertions": [
               {
-                "uid": "10sVjUBABec7wke0SgFns",
+                "uid": "LGsQUK6vsduOONnrxgFcG",
                 "name": "res.status",
                 "value": "eq 504",
                 "enabled": true
               },
               {
-                "uid": "iIsanwiQTcSNXOZfLZx5q",
+                "uid": "tDuwk4dedDVw8qSSYNqa7",
                 "name": "res.body.error",
                 "value": "eq monster_service_timeout",
                 "enabled": true
@@ -4505,16 +4505,16 @@
     {
       "name": "gateway",
       "type": "folder",
-      "uid": "y4aQLv6gyrfpzz79jMJ6w",
+      "uid": "vluLytH2dlQAS8eaRam3q",
       "items": [
         {
           "name": "encounter",
           "type": "folder",
-          "uid": "DyX9COLJ1w7SNFkwaVLxO",
+          "uid": "isrk77wPa5StAMOcXhSBO",
           "items": [
             {
               "name": "create player A",
-              "uid": "Cl6rqBdk5CakPh82NIo7i",
+              "uid": "E4jlRJLxx45NSnO0IxKz6",
               "type": "http-request",
               "seq": 1,
               "tags": [],
@@ -4556,7 +4556,7 @@
                 },
                 "assertions": [
                   {
-                    "uid": "0oSjvTQzHcVqNRKiYhIiZ",
+                    "uid": "SrXKrznzHmTpBACFzLMoS",
                     "name": "res.status",
                     "value": "eq 201",
                     "enabled": true
@@ -4581,7 +4581,7 @@
             },
             {
               "name": "log in player A",
-              "uid": "3P3p7QcAPdRnjyEndhEf5",
+              "uid": "AuCKHmp7K9EnET1uMY6iE",
               "type": "http-request",
               "seq": 2,
               "tags": [],
@@ -4623,13 +4623,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "wAAjfN41ttZFltAVyNiI9",
+                    "uid": "yR71TnJopHQMd9XkrcQwP",
                     "name": "res.status",
                     "value": "eq 200",
                     "enabled": true
                   },
                   {
-                    "uid": "lLozaUbfiyOYDg4ZqGUfq",
+                    "uid": "5C76qomCMJtsbw4rbmFXl",
                     "name": "res.body.access_token",
                     "value": "isString",
                     "enabled": true
@@ -4654,7 +4654,7 @@
             },
             {
               "name": "create player B",
-              "uid": "fRMDalRWwfsQ638IHKseu",
+              "uid": "j6s9mfFDP0j0rEmTetFMh",
               "type": "http-request",
               "seq": 3,
               "tags": [],
@@ -4696,7 +4696,7 @@
                 },
                 "assertions": [
                   {
-                    "uid": "Vb0xfQY5MqVPiNqygNJoN",
+                    "uid": "3WPuKGRjYIR1sTQ1ro202",
                     "name": "res.status",
                     "value": "eq 201",
                     "enabled": true
@@ -4721,7 +4721,7 @@
             },
             {
               "name": "log in player B",
-              "uid": "sApE1KnXyScr3oYzXXeVg",
+              "uid": "H76oEIsV51vsOw9L3ZcRL",
               "type": "http-request",
               "seq": 4,
               "tags": [],
@@ -4763,13 +4763,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "9dMdWHygq2dpU2xwhGekZ",
+                    "uid": "8WBg6z227AUMBh60wRCjB",
                     "name": "res.status",
                     "value": "eq 200",
                     "enabled": true
                   },
                   {
-                    "uid": "Et0nFhrEtAl3II3y4I56w",
+                    "uid": "xxRzYhakiH4MyfH3KZHr5",
                     "name": "res.body.access_token",
                     "value": "isString",
                     "enabled": true
@@ -4794,7 +4794,7 @@
             },
             {
               "name": "team - no token",
-              "uid": "Di5XjTGp3VCaVoXExSVTG",
+              "uid": "xLRXmwGroiR7lApV3H2U2",
               "type": "http-request",
               "seq": 5,
               "tags": [],
@@ -4836,13 +4836,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "5dWc8lNPF94dcO8Wrdh05",
+                    "uid": "A24dnExuzlA3h709VKVxS",
                     "name": "res.status",
                     "value": "eq 401",
                     "enabled": true
                   },
                   {
-                    "uid": "f4d4uuGbPGrwUAU1HIdQ9",
+                    "uid": "awrAKBDkmESN59Fv1lZGd",
                     "name": "res.body.error",
                     "value": "eq unauthorized",
                     "enabled": true
@@ -4867,7 +4867,7 @@
             },
             {
               "name": "collection - the three starters",
-              "uid": "zu548LUPMF08VK9t8kNXz",
+              "uid": "D0pPd3KPHh0JHYyEFJQTB",
               "type": "http-request",
               "seq": 6,
               "tags": [],
@@ -4911,13 +4911,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "xFoQBoTmMqzsaa2bhREOy",
+                    "uid": "mF4INXvUSU6tZFmIky6mG",
                     "name": "res.status",
                     "value": "eq 200",
                     "enabled": true
                   },
                   {
-                    "uid": "rUiEt3XJ9Ane8AlVoFJkX",
+                    "uid": "Y3eJhC62XWiQsxOv5jPIm",
                     "name": "res.body.count",
                     "value": "eq 3",
                     "enabled": true
@@ -4942,7 +4942,7 @@
             },
             {
               "name": "save team - monsters of another player",
-              "uid": "siNgEZpVXBwOordpmc5hS",
+              "uid": "GH07wAmB4UUyVm2JRzAZ0",
               "type": "http-request",
               "seq": 7,
               "tags": [],
@@ -4986,13 +4986,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "3ICwiUHTguyqO8O0Goq94",
+                    "uid": "P1VDLO4g3iPo0NJQqy8eu",
                     "name": "res.status",
                     "value": "eq 400",
                     "enabled": true
                   },
                   {
-                    "uid": "Czymk7vWW5OG69KBQlpVy",
+                    "uid": "mSFyMQxevYM3zpG45JSO5",
                     "name": "res.body.error",
                     "value": "eq not_owned",
                     "enabled": true
@@ -5017,7 +5017,7 @@
             },
             {
               "name": "save team",
-              "uid": "jCtjsdj1oyxcw94gwxeBS",
+              "uid": "M6LZb4JWWRTfx4BSVQ7XQ",
               "type": "http-request",
               "seq": 8,
               "tags": [],
@@ -5061,13 +5061,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "XeIgD6FlIYHEJAKu9FuO6",
+                    "uid": "mkNUxqKnfBiO7gB5kmG0t",
                     "name": "res.status",
                     "value": "eq 200",
                     "enabled": true
                   },
                   {
-                    "uid": "QfI9ouAtoMcqa4aXeTEXt",
+                    "uid": "eadX2z1Ewt525Qizo7YqX",
                     "name": "res.body.monster_ids",
                     "value": "length 3",
                     "enabled": true
@@ -5092,7 +5092,7 @@
             },
             {
               "name": "read the team",
-              "uid": "3bKoMxh0MqqbFkmH4q62q",
+              "uid": "HTgs77JfKgtPwDd1SYOij",
               "type": "http-request",
               "seq": 9,
               "tags": [],
@@ -5136,13 +5136,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "sldhZfFt2umhq2iusWoPl",
+                    "uid": "te1UgvXVQunpISueTbJnJ",
                     "name": "res.status",
                     "value": "eq 200",
                     "enabled": true
                   },
                   {
-                    "uid": "DkF8CAgjjNok84k3uvEdH",
+                    "uid": "Z8jN2wnIxgOsjxlpVgBaG",
                     "name": "res.body.monster_ids[0]",
                     "value": "eq \"{{monster1}}\"",
                     "enabled": true
@@ -5167,7 +5167,7 @@
             },
             {
               "name": "list the challenges",
-              "uid": "rXDRxTcsOgmewb8ZjPvaT",
+              "uid": "vsdzdgLa7gVkrOYcTSQGn",
               "type": "http-request",
               "seq": 10,
               "tags": [],
@@ -5211,19 +5211,19 @@
                 },
                 "assertions": [
                   {
-                    "uid": "Hizbije8O9gR7UlZdHbSu",
+                    "uid": "m0UHDDMbP4z1Wkoch6em4",
                     "name": "res.status",
                     "value": "eq 200",
                     "enabled": true
                   },
                   {
-                    "uid": "iNwWZHBBf9OhV4wWNHoci",
+                    "uid": "9FuYNzTuxhu1GkfKqUw8X",
                     "name": "res.body.challenges",
                     "value": "length 16",
                     "enabled": true
                   },
                   {
-                    "uid": "gJyD8BjnaHhEDxwy2xBm4",
+                    "uid": "ulp8UzPQKrlzXvNUaQObF",
                     "name": "res.body.challenges[11].name",
                     "value": "eq Wild Ashwing",
                     "enabled": true
@@ -5248,7 +5248,7 @@
             },
             {
               "name": "open - player without a team",
-              "uid": "skpTJMC0RZ0bGEoA5EzXn",
+              "uid": "GWRbl5mNjhzaGT4zl3PjD",
               "type": "http-request",
               "seq": 11,
               "tags": [],
@@ -5292,13 +5292,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "mnh4TWLxNDmFnoTDAxZK1",
+                    "uid": "HAGOx89RHyrHLcEY7Cu5O",
                     "name": "res.status",
                     "value": "eq 409",
                     "enabled": true
                   },
                   {
-                    "uid": "Dk0QTB0cSOrN07ZJgPr70",
+                    "uid": "6tGY1bkBpInoE5cJC4F8N",
                     "name": "res.body.error",
                     "value": "eq no_team",
                     "enabled": true
@@ -5323,7 +5323,7 @@
             },
             {
               "name": "open against Ashwing",
-              "uid": "yqHAF5nUXTEgfxQDx1bzB",
+              "uid": "9PJugSjx2GJHEM80viUZl",
               "type": "http-request",
               "seq": 12,
               "tags": [],
@@ -5367,37 +5367,37 @@
                 },
                 "assertions": [
                   {
-                    "uid": "Bu47SPhf2ExhddN61348S",
+                    "uid": "fL2zpSrQQlVfD8hTOLGmY",
                     "name": "res.status",
                     "value": "eq 201",
                     "enabled": true
                   },
                   {
-                    "uid": "tOfmm12l5YgbX0KDoX6Xb",
+                    "uid": "PLJcbg8GsgPacoLSjaSQq",
                     "name": "res.body.status",
                     "value": "eq open",
                     "enabled": true
                   },
                   {
-                    "uid": "gQzd3XqKc9toyBowIZ60c",
+                    "uid": "vKLijlis1PEPCcmqzbnzE",
                     "name": "res.body.team_power",
                     "value": "eq 8",
                     "enabled": true
                   },
                   {
-                    "uid": "bcLvaL4S4HzResGRdtb7p",
+                    "uid": "DAqLQ8nTaoWPFfRRH2AQ5",
                     "name": "res.body.challenge_power",
                     "value": "eq 7.5",
                     "enabled": true
                   },
                   {
-                    "uid": "6kMC5uJyCI4qmqrDaDUhs",
+                    "uid": "wFxyPgBwURJddwfIOfkPP",
                     "name": "res.body.p_win",
                     "value": "between 0.5744, 0.5745",
                     "enabled": true
                   },
                   {
-                    "uid": "zgh9DnN4gUWsz4q6EliOe",
+                    "uid": "2oSLKIh8mdkojtuoUz5Gu",
                     "name": "res.body.p_capture",
                     "value": "between 0.4308, 0.4309",
                     "enabled": true
@@ -5422,7 +5422,7 @@
             },
             {
               "name": "action - another player's encounter",
-              "uid": "ymZpeBuzY0mo1XXm0ggXM",
+              "uid": "ii5CWZCljlcUCGpcCSazo",
               "type": "http-request",
               "seq": 13,
               "tags": [],
@@ -5466,13 +5466,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "K2cfz4wqVMZDsW3cPRo0A",
+                    "uid": "rJ6yvbRzvHsmKj36pQQxA",
                     "name": "res.status",
                     "value": "eq 404",
                     "enabled": true
                   },
                   {
-                    "uid": "kRSe3s52ZcL71BMHYyAc2",
+                    "uid": "sU1r5Eky1xWnfTQPQTJFC",
                     "name": "res.body.error",
                     "value": "eq encounter_not_found",
                     "enabled": true
@@ -5497,7 +5497,7 @@
             },
             {
               "name": "escape",
-              "uid": "o10d7fyrF1kPz3d0ay8ck",
+              "uid": "bUFtLTMvBnlGWOfF3SKk5",
               "type": "http-request",
               "seq": 14,
               "tags": [],
@@ -5541,25 +5541,25 @@
                 },
                 "assertions": [
                   {
-                    "uid": "mxxdXhrZUiYul0yj2vEf6",
+                    "uid": "8HwSfd5vpXfntlqVgEveE",
                     "name": "res.status",
                     "value": "eq 200",
                     "enabled": true
                   },
                   {
-                    "uid": "U8zCQ3vZ2QlP2HJi27ah9",
+                    "uid": "g3V1zHVEnzCkCITuHoFuh",
                     "name": "res.body.status",
                     "value": "eq closed",
                     "enabled": true
                   },
                   {
-                    "uid": "ZLGhOlFE5GnB0SgFw5hgQ",
+                    "uid": "HyoN8zRXBAZ6xl9v2plBz",
                     "name": "res.body.result",
                     "value": "eq escaped",
                     "enabled": true
                   },
                   {
-                    "uid": "UDJ0nYMSc5bJnYCt5JT5g",
+                    "uid": "1oXldgU2k3Mnmv3HxJVho",
                     "name": "res.body.reward_status",
                     "value": "eq none",
                     "enabled": true
@@ -5584,7 +5584,7 @@
             },
             {
               "name": "act twice",
-              "uid": "JGjB9oaanYSUNry0V0Krd",
+              "uid": "rpTfpA3f68UTRTMx5oB8d",
               "type": "http-request",
               "seq": 15,
               "tags": [],
@@ -5628,13 +5628,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "IdI6XMqsCQS51HKYLF5tt",
+                    "uid": "qs2nqtyvVhs2sCc0sPvgq",
                     "name": "res.status",
                     "value": "eq 409",
                     "enabled": true
                   },
                   {
-                    "uid": "AAEcxle7TBC1hsxDxZi3K",
+                    "uid": "flEeQcVweBIvd7pWVsCXN",
                     "name": "res.body.error",
                     "value": "eq encounter_closed",
                     "enabled": true
@@ -5659,7 +5659,7 @@
             },
             {
               "name": "open against a species you own",
-              "uid": "M99wLhtv3araZ8ixqbzXH",
+              "uid": "NprC8aRVvvjgGpPuoU52u",
               "type": "http-request",
               "seq": 16,
               "tags": [],
@@ -5703,13 +5703,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "YLRsHYzhaTxD8mkTS4KiT",
+                    "uid": "hnX8Am7dVOeL2JdvBZCQP",
                     "name": "res.status",
                     "value": "eq 201",
                     "enabled": true
                   },
                   {
-                    "uid": "1P3GaTOQkv8n7tKR71hAT",
+                    "uid": "7Ph5qBmRCLP0XIzQQjlzU",
                     "name": "res.body.p_capture",
                     "value": "isNull",
                     "enabled": true
@@ -5734,7 +5734,7 @@
             },
             {
               "name": "capture a species you own",
-              "uid": "l5GXft3Usj8x0FAwB2QgJ",
+              "uid": "Y4ad9rG2PkzjusKVivY6R",
               "type": "http-request",
               "seq": 17,
               "tags": [],
@@ -5778,13 +5778,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "RNNloFifPpXvHGxPre0r9",
+                    "uid": "b9juzjvohkdqCIsK5SU54",
                     "name": "res.status",
                     "value": "eq 409",
                     "enabled": true
                   },
                   {
-                    "uid": "pgbpZ73UiPtddWji4Ds8h",
+                    "uid": "fLMG0KJGTQQpMTNfsfLj5",
                     "name": "res.body.error",
                     "value": "eq capture_not_offered",
                     "enabled": true
@@ -5809,7 +5809,7 @@
             },
             {
               "name": "attack",
-              "uid": "YUbIP71S6i6ibao9drhPZ",
+              "uid": "Bv5V8bXvLruyQeNIdO3Kr",
               "type": "http-request",
               "seq": 18,
               "tags": [],
@@ -5853,25 +5853,25 @@
                 },
                 "assertions": [
                   {
-                    "uid": "VSphMOFdmM4nu7RJCzNq2",
+                    "uid": "e5jkjb6Q2dKylqHZ9rhCb",
                     "name": "res.status",
                     "value": "eq 200",
                     "enabled": true
                   },
                   {
-                    "uid": "Ep7yl7lnsfIvMMN1y8J0Q",
+                    "uid": "jWbCoQ3QnYUQ6VnFmIjbG",
                     "name": "res.body.status",
                     "value": "eq closed",
                     "enabled": true
                   },
                   {
-                    "uid": "zqCGIIv99f9hH0NmzSTvx",
+                    "uid": "5ndXQXjRCe0kiDVZ5nXTX",
                     "name": "res.body.result",
                     "value": "matches ^(win|loss)$",
                     "enabled": true
                   },
                   {
-                    "uid": "UH5sdJesHuFl5pVvRZLVa",
+                    "uid": "IQoNupiSMKzx1sKQ9or8z",
                     "name": "res.body.roll",
                     "value": "isNumber",
                     "enabled": true
@@ -5896,7 +5896,7 @@
             },
             {
               "name": "history - newest first",
-              "uid": "n1X3tMIXLJ1QYZYb8sSAT",
+              "uid": "EU8Ksmads87IKzwdFu91t",
               "type": "http-request",
               "seq": 19,
               "tags": [],
@@ -5940,25 +5940,25 @@
                 },
                 "assertions": [
                   {
-                    "uid": "IvR5rM8bsmnnEZ3uVLX4B",
+                    "uid": "KIl2lSNrgUuO7ZtcN8NZ1",
                     "name": "res.status",
                     "value": "eq 200",
                     "enabled": true
                   },
                   {
-                    "uid": "sZzvQpmSzYieifgx2ItIE",
+                    "uid": "ArDBmjQTfMShg7AaWt9xJ",
                     "name": "res.body.encounters",
                     "value": "length 2",
                     "enabled": true
                   },
                   {
-                    "uid": "FxeHTLhsw0UpLn2W8jYPm",
+                    "uid": "XifgCL6wLhpDMtvj7e3W2",
                     "name": "res.body.encounters[0].id",
                     "value": "eq {{ownedEncounterId}}",
                     "enabled": true
                   },
                   {
-                    "uid": "kLxHtOMkAnNpKMwsPAdzQ",
+                    "uid": "BX7UoStgzHYBOQjXT4dBF",
                     "name": "res.body.encounters[1].id",
                     "value": "eq {{encounterId}}",
                     "enabled": true
@@ -5983,7 +5983,7 @@
             },
             {
               "name": "history - another player sees none of them",
-              "uid": "b2TfDO1g9iQ59btnN05SM",
+              "uid": "6QAUSYyN4xc9i5hFr8ibg",
               "type": "http-request",
               "seq": 20,
               "tags": [],
@@ -6027,13 +6027,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "JWyIAvOBXC6Sx8e1XfTTD",
+                    "uid": "pb0O8QnxgauZ7HThCMdOp",
                     "name": "res.status",
                     "value": "eq 200",
                     "enabled": true
                   },
                   {
-                    "uid": "RoIK00B9COS0S8IQ8fR2A",
+                    "uid": "xq7nTe9DMDNIB1eKrJKy6",
                     "name": "res.body.encounters",
                     "value": "length 0",
                     "enabled": true
@@ -6058,7 +6058,7 @@
             },
             {
               "name": "one encounter",
-              "uid": "RD0LTNVsuHs1JpTKNMfT9",
+              "uid": "X6CIfu4hyxz71XEDsXWw5",
               "type": "http-request",
               "seq": 21,
               "tags": [],
@@ -6102,19 +6102,19 @@
                 },
                 "assertions": [
                   {
-                    "uid": "Bz7BLaxt8jZdeQfW8yb58",
+                    "uid": "5HjHR5jfNtCiihXEV88YL",
                     "name": "res.status",
                     "value": "eq 200",
                     "enabled": true
                   },
                   {
-                    "uid": "rQnAV8Hpr95PZhlDXQlvP",
+                    "uid": "mVseyXB1TRc9g0h8ZsAsL",
                     "name": "res.body.id",
                     "value": "eq {{encounterId}}",
                     "enabled": true
                   },
                   {
-                    "uid": "z8m4I8KazACoegFIShYfT",
+                    "uid": "R61pYRfE1vQlIRYlxuvOS",
                     "name": "res.body.result",
                     "value": "eq escaped",
                     "enabled": true
@@ -6139,7 +6139,7 @@
             },
             {
               "name": "one encounter - another player's",
-              "uid": "mq8kGAHfVo7GN15zYrAMr",
+              "uid": "HQSSSXPKMNsD0rNk8S7kY",
               "type": "http-request",
               "seq": 22,
               "tags": [],
@@ -6183,13 +6183,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "0lE150wDk9DZNQel3UZ9j",
+                    "uid": "FJgIOT2ZqwWhWSYDJmB88",
                     "name": "res.status",
                     "value": "eq 404",
                     "enabled": true
                   },
                   {
-                    "uid": "hbPEUsKGJ9zSly3YyldxN",
+                    "uid": "7csQFIPX3qEXkNg8vLk5W",
                     "name": "res.body.error",
                     "value": "eq encounter_not_found",
                     "enabled": true
@@ -6214,7 +6214,7 @@
             },
             {
               "name": "one encounter - id with two dots",
-              "uid": "rr4OXXjZa0k8agNqx9vLc",
+              "uid": "eqWdXFSbBNci94qvnQ4iJ",
               "type": "http-request",
               "seq": 23,
               "tags": [],
@@ -6258,13 +6258,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "ZHcNsRoApQUkINfysTPeW",
+                    "uid": "SyfDXB16UUu6K3fy9igYP",
                     "name": "res.status",
                     "value": "eq 400",
                     "enabled": true
                   },
                   {
-                    "uid": "TBmRIg95J3euXfRcdNrcu",
+                    "uid": "dQInayD7M0BzLPhJfMYRf",
                     "name": "res.body.error",
                     "value": "eq invalid_request",
                     "enabled": true
@@ -6289,7 +6289,7 @@
             },
             {
               "name": "collection after the attack",
-              "uid": "o8sAffPtYfoUME1sXPnRB",
+              "uid": "x5Cr8lk6nVQ5uIx1tyQm5",
               "type": "http-request",
               "seq": 24,
               "tags": [],
@@ -6333,13 +6333,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "2XKDumaVEflvUxgYuD8fD",
+                    "uid": "urbc6meBykzHwaGolgWg5",
                     "name": "res.status",
                     "value": "eq 200",
                     "enabled": true
                   },
                   {
-                    "uid": "YM0CVm1ezuzMnXCPLlSz7",
+                    "uid": "o1pbyQJXU2XzGlTTSGXAX",
                     "name": "res.body.count",
                     "value": "eq 3",
                     "enabled": true
@@ -6364,7 +6364,7 @@
             },
             {
               "name": "history shows the reward of the attack",
-              "uid": "uKlDP9ogEan1fJDi3LNB2",
+              "uid": "2KY3fqCngZn1ALR3xMkIA",
               "type": "http-request",
               "seq": 25,
               "tags": [],
@@ -6408,7 +6408,7 @@
                 },
                 "assertions": [
                   {
-                    "uid": "F535eidAcdAuukCQilgKa",
+                    "uid": "1TZ3eMNt8kAGzZVOiORQP",
                     "name": "res.status",
                     "value": "eq 200",
                     "enabled": true
@@ -6435,13 +6435,624 @@
           "seq": 12
         },
         {
+          "name": "monster",
+          "type": "folder",
+          "uid": "8iHnpfejRKIq4HyjY5sBS",
+          "items": [
+            {
+              "name": "monster catalog",
+              "uid": "jzea7VuZUf7dLYp5jNzKr",
+              "type": "http-request",
+              "seq": 1,
+              "tags": [],
+              "request": {
+                "url": "{{gatewayUrl}}/monsters",
+                "method": "GET",
+                "headers": [],
+                "params": [],
+                "auth": {
+                  "mode": "none",
+                  "awsv4": null,
+                  "basic": null,
+                  "bearer": null,
+                  "digest": null,
+                  "ntlm": null,
+                  "oauth2": null,
+                  "wsse": null,
+                  "apikey": null,
+                  "akamaiEdgegrid": null
+                },
+                "body": {
+                  "mode": "none",
+                  "json": null,
+                  "text": null,
+                  "xml": null,
+                  "sparql": null,
+                  "formUrlEncoded": [],
+                  "multipartForm": [],
+                  "graphql": null,
+                  "file": []
+                },
+                "script": {
+                  "req": null,
+                  "res": null
+                },
+                "vars": {
+                  "req": [],
+                  "res": []
+                },
+                "assertions": [
+                  {
+                    "uid": "zu7zG2uf0bPZ1RTx5trVt",
+                    "name": "res.status",
+                    "value": "eq 200",
+                    "enabled": true
+                  },
+                  {
+                    "uid": "qTiLLE1ka8u0l3hGn2HMI",
+                    "name": "res.body",
+                    "value": "length 16",
+                    "enabled": true
+                  },
+                  {
+                    "uid": "2HX1Yrh9eF9oQ9QyjwhjB",
+                    "name": "res.body[0].id",
+                    "value": "eq 1",
+                    "enabled": true
+                  },
+                  {
+                    "uid": "RaZmh0HobdOtzhFPfBxdT",
+                    "name": "res.body[0].name",
+                    "value": "eq Sproutpaw",
+                    "enabled": true
+                  }
+                ],
+                "tests": null,
+                "docs": null
+              },
+              "settings": {
+                "encodeUrl": true,
+                "timeout": 0,
+                "followRedirects": true,
+                "maxRedirects": 5,
+                "forwardAuthorizationHeader": true
+              },
+              "app": null,
+              "fileContent": null,
+              "root": null,
+              "items": [],
+              "examples": [],
+              "filename": null
+            },
+            {
+              "name": "monster detail",
+              "uid": "uFYLLhBtqeDtGoLFrI1yk",
+              "type": "http-request",
+              "seq": 2,
+              "tags": [],
+              "request": {
+                "url": "{{gatewayUrl}}/monsters/1",
+                "method": "GET",
+                "headers": [],
+                "params": [],
+                "auth": {
+                  "mode": "none",
+                  "awsv4": null,
+                  "basic": null,
+                  "bearer": null,
+                  "digest": null,
+                  "ntlm": null,
+                  "oauth2": null,
+                  "wsse": null,
+                  "apikey": null,
+                  "akamaiEdgegrid": null
+                },
+                "body": {
+                  "mode": "none",
+                  "json": null,
+                  "text": null,
+                  "xml": null,
+                  "sparql": null,
+                  "formUrlEncoded": [],
+                  "multipartForm": [],
+                  "graphql": null,
+                  "file": []
+                },
+                "script": {
+                  "req": null,
+                  "res": null
+                },
+                "vars": {
+                  "req": [],
+                  "res": []
+                },
+                "assertions": [
+                  {
+                    "uid": "wGNWyLHV1nR855u4dRVwa",
+                    "name": "res.status",
+                    "value": "eq 200",
+                    "enabled": true
+                  },
+                  {
+                    "uid": "vKiD0BxG7lMwD9WHmBNuV",
+                    "name": "res.body.id",
+                    "value": "eq 1",
+                    "enabled": true
+                  },
+                  {
+                    "uid": "aFU7IZ5OcwYuuYyB4yvIS",
+                    "name": "res.body.name",
+                    "value": "eq Sproutpaw",
+                    "enabled": true
+                  }
+                ],
+                "tests": null,
+                "docs": null
+              },
+              "settings": {
+                "encodeUrl": true,
+                "timeout": 0,
+                "followRedirects": true,
+                "maxRedirects": 5,
+                "forwardAuthorizationHeader": true
+              },
+              "app": null,
+              "fileContent": null,
+              "root": null,
+              "items": [],
+              "examples": [],
+              "filename": null
+            },
+            {
+              "name": "unknown monster",
+              "uid": "acf0I1PW222HEZNJa0Bp6",
+              "type": "http-request",
+              "seq": 3,
+              "tags": [],
+              "request": {
+                "url": "{{gatewayUrl}}/monsters/99",
+                "method": "GET",
+                "headers": [],
+                "params": [],
+                "auth": {
+                  "mode": "none",
+                  "awsv4": null,
+                  "basic": null,
+                  "bearer": null,
+                  "digest": null,
+                  "ntlm": null,
+                  "oauth2": null,
+                  "wsse": null,
+                  "apikey": null,
+                  "akamaiEdgegrid": null
+                },
+                "body": {
+                  "mode": "none",
+                  "json": null,
+                  "text": null,
+                  "xml": null,
+                  "sparql": null,
+                  "formUrlEncoded": [],
+                  "multipartForm": [],
+                  "graphql": null,
+                  "file": []
+                },
+                "script": {
+                  "req": null,
+                  "res": null
+                },
+                "vars": {
+                  "req": [],
+                  "res": []
+                },
+                "assertions": [
+                  {
+                    "uid": "Kmb6tspjadRit2l3cMdwa",
+                    "name": "res.status",
+                    "value": "eq 404",
+                    "enabled": true
+                  },
+                  {
+                    "uid": "aPo2g1o5SIIaXd6h3W8kJ",
+                    "name": "res.body.error",
+                    "value": "eq monster_not_found",
+                    "enabled": true
+                  }
+                ],
+                "tests": null,
+                "docs": null
+              },
+              "settings": {
+                "encodeUrl": true,
+                "timeout": 0,
+                "followRedirects": true,
+                "maxRedirects": 5,
+                "forwardAuthorizationHeader": true
+              },
+              "app": null,
+              "fileContent": null,
+              "root": null,
+              "items": [],
+              "examples": [],
+              "filename": null
+            },
+            {
+              "name": "collection requires login",
+              "uid": "cSmPHmznI57rTXlhotJIR",
+              "type": "http-request",
+              "seq": 4,
+              "tags": [],
+              "request": {
+                "url": "{{gatewayUrl}}/collection",
+                "method": "GET",
+                "headers": [],
+                "params": [],
+                "auth": {
+                  "mode": "none",
+                  "awsv4": null,
+                  "basic": null,
+                  "bearer": null,
+                  "digest": null,
+                  "ntlm": null,
+                  "oauth2": null,
+                  "wsse": null,
+                  "apikey": null,
+                  "akamaiEdgegrid": null
+                },
+                "body": {
+                  "mode": "none",
+                  "json": null,
+                  "text": null,
+                  "xml": null,
+                  "sparql": null,
+                  "formUrlEncoded": [],
+                  "multipartForm": [],
+                  "graphql": null,
+                  "file": []
+                },
+                "script": {
+                  "req": null,
+                  "res": null
+                },
+                "vars": {
+                  "req": [],
+                  "res": []
+                },
+                "assertions": [
+                  {
+                    "uid": "SZW4iitWdIRFQdeSHML7C",
+                    "name": "res.status",
+                    "value": "eq 401",
+                    "enabled": true
+                  },
+                  {
+                    "uid": "gHK7xFUGRG1aar0nS5eF1",
+                    "name": "res.body.error",
+                    "value": "eq unauthorized",
+                    "enabled": true
+                  }
+                ],
+                "tests": null,
+                "docs": null
+              },
+              "settings": {
+                "encodeUrl": true,
+                "timeout": 0,
+                "followRedirects": true,
+                "maxRedirects": 5,
+                "forwardAuthorizationHeader": true
+              },
+              "app": null,
+              "fileContent": null,
+              "root": null,
+              "items": [],
+              "examples": [],
+              "filename": null
+            },
+            {
+              "name": "monster image",
+              "uid": "9D3NWdk8goMOGB5TN1uQu",
+              "type": "http-request",
+              "seq": 5,
+              "tags": [],
+              "request": {
+                "url": "{{gatewayUrl}}/assets/monsters/Monster%20collection_1.jpeg",
+                "method": "GET",
+                "headers": [],
+                "params": [],
+                "auth": {
+                  "mode": "none",
+                  "awsv4": null,
+                  "basic": null,
+                  "bearer": null,
+                  "digest": null,
+                  "ntlm": null,
+                  "oauth2": null,
+                  "wsse": null,
+                  "apikey": null,
+                  "akamaiEdgegrid": null
+                },
+                "body": {
+                  "mode": "none",
+                  "json": null,
+                  "text": null,
+                  "xml": null,
+                  "sparql": null,
+                  "formUrlEncoded": [],
+                  "multipartForm": [],
+                  "graphql": null,
+                  "file": []
+                },
+                "script": {
+                  "req": null,
+                  "res": null
+                },
+                "vars": {
+                  "req": [],
+                  "res": []
+                },
+                "assertions": [
+                  {
+                    "uid": "A8vluNMpwRwldV0ucWbCE",
+                    "name": "res.status",
+                    "value": "eq 200",
+                    "enabled": true
+                  }
+                ],
+                "tests": null,
+                "docs": null
+              },
+              "settings": {
+                "encodeUrl": true,
+                "timeout": 0,
+                "followRedirects": true,
+                "maxRedirects": 5,
+                "forwardAuthorizationHeader": true
+              },
+              "app": null,
+              "fileContent": null,
+              "root": null,
+              "items": [],
+              "examples": [],
+              "filename": null
+            },
+            {
+              "name": "missing monster image",
+              "uid": "rdUMj2NERq5dIwX43mEbY",
+              "type": "http-request",
+              "seq": 6,
+              "tags": [],
+              "request": {
+                "url": "{{gatewayUrl}}/assets/monsters/missing.jpeg",
+                "method": "GET",
+                "headers": [],
+                "params": [],
+                "auth": {
+                  "mode": "none",
+                  "awsv4": null,
+                  "basic": null,
+                  "bearer": null,
+                  "digest": null,
+                  "ntlm": null,
+                  "oauth2": null,
+                  "wsse": null,
+                  "apikey": null,
+                  "akamaiEdgegrid": null
+                },
+                "body": {
+                  "mode": "none",
+                  "json": null,
+                  "text": null,
+                  "xml": null,
+                  "sparql": null,
+                  "formUrlEncoded": [],
+                  "multipartForm": [],
+                  "graphql": null,
+                  "file": []
+                },
+                "script": {
+                  "req": null,
+                  "res": null
+                },
+                "vars": {
+                  "req": [],
+                  "res": []
+                },
+                "assertions": [
+                  {
+                    "uid": "sQr0MQPHmrw99Aezv846m",
+                    "name": "res.status",
+                    "value": "eq 404",
+                    "enabled": true
+                  },
+                  {
+                    "uid": "VI4jWg0kAT9W0xiBV2k9r",
+                    "name": "res.body.error",
+                    "value": "eq not_found",
+                    "enabled": true
+                  }
+                ],
+                "tests": null,
+                "docs": null
+              },
+              "settings": {
+                "encodeUrl": true,
+                "timeout": 0,
+                "followRedirects": true,
+                "maxRedirects": 5,
+                "forwardAuthorizationHeader": true
+              },
+              "app": null,
+              "fileContent": null,
+              "root": null,
+              "items": [],
+              "examples": [],
+              "filename": null
+            },
+            {
+              "name": "invalid monster image path",
+              "uid": "VD8jbflkXPvibIHpEoyr6",
+              "type": "http-request",
+              "seq": 7,
+              "tags": [],
+              "request": {
+                "url": "{{gatewayUrl}}/assets/monsters/bad..name.jpeg",
+                "method": "GET",
+                "headers": [],
+                "params": [],
+                "auth": {
+                  "mode": "none",
+                  "awsv4": null,
+                  "basic": null,
+                  "bearer": null,
+                  "digest": null,
+                  "ntlm": null,
+                  "oauth2": null,
+                  "wsse": null,
+                  "apikey": null,
+                  "akamaiEdgegrid": null
+                },
+                "body": {
+                  "mode": "none",
+                  "json": null,
+                  "text": null,
+                  "xml": null,
+                  "sparql": null,
+                  "formUrlEncoded": [],
+                  "multipartForm": [],
+                  "graphql": null,
+                  "file": []
+                },
+                "script": {
+                  "req": null,
+                  "res": null
+                },
+                "vars": {
+                  "req": [],
+                  "res": []
+                },
+                "assertions": [
+                  {
+                    "uid": "vvDrlXznti1uU1emUEAWn",
+                    "name": "res.status",
+                    "value": "eq 400",
+                    "enabled": true
+                  },
+                  {
+                    "uid": "MzCffWyptS3QJ2ojwln0R",
+                    "name": "res.body.error",
+                    "value": "eq invalid_request",
+                    "enabled": true
+                  }
+                ],
+                "tests": null,
+                "docs": null
+              },
+              "settings": {
+                "encodeUrl": true,
+                "timeout": 0,
+                "followRedirects": true,
+                "maxRedirects": 5,
+                "forwardAuthorizationHeader": true
+              },
+              "app": null,
+              "fileContent": null,
+              "root": null,
+              "items": [],
+              "examples": [],
+              "filename": null
+            },
+            {
+              "name": "collection with invalid token",
+              "uid": "ioWars5Xgy3c4TGi9RdlC",
+              "type": "http-request",
+              "seq": 8,
+              "tags": [],
+              "request": {
+                "url": "{{gatewayUrl}}/collection",
+                "method": "GET",
+                "headers": [
+                  {
+                    "uid": "g1ZCqHZ1fegYwSAqY28rd",
+                    "name": "Authorization",
+                    "value": "Bearer invalid.token",
+                    "enabled": true
+                  }
+                ],
+                "params": [],
+                "auth": {
+                  "mode": "none",
+                  "awsv4": null,
+                  "basic": null,
+                  "bearer": null,
+                  "digest": null,
+                  "ntlm": null,
+                  "oauth2": null,
+                  "wsse": null,
+                  "apikey": null,
+                  "akamaiEdgegrid": null
+                },
+                "body": {
+                  "mode": "none",
+                  "json": null,
+                  "text": null,
+                  "xml": null,
+                  "sparql": null,
+                  "formUrlEncoded": [],
+                  "multipartForm": [],
+                  "graphql": null,
+                  "file": []
+                },
+                "script": {
+                  "req": null,
+                  "res": null
+                },
+                "vars": {
+                  "req": [],
+                  "res": []
+                },
+                "assertions": [
+                  {
+                    "uid": "vRdEbFrf7Ju8UUGtCL4jO",
+                    "name": "res.status",
+                    "value": "eq 401",
+                    "enabled": true
+                  },
+                  {
+                    "uid": "FVOxc9MptwoNozK1uA1I5",
+                    "name": "res.body.error",
+                    "value": "eq unauthorized",
+                    "enabled": true
+                  }
+                ],
+                "tests": null,
+                "docs": null
+              },
+              "settings": {
+                "encodeUrl": true,
+                "timeout": 0,
+                "followRedirects": true,
+                "maxRedirects": 5,
+                "forwardAuthorizationHeader": true
+              },
+              "app": null,
+              "fileContent": null,
+              "root": null,
+              "items": [],
+              "examples": [],
+              "filename": null
+            }
+          ],
+          "seq": 13
+        },
+        {
           "name": "player",
           "type": "folder",
-          "uid": "DRrGosYWyh2InqTYJIH9c",
+          "uid": "MUfDkxVWlFswTAbIgnA6i",
           "items": [
             {
               "name": "health",
-              "uid": "t5eeBFLcoLtmqWS5Y2J2T",
+              "uid": "TwCtcYlmen6ahZZby0LWW",
               "type": "http-request",
               "seq": 1,
               "tags": [],
@@ -6483,13 +7094,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "CQFBtITD1rst4FeSfa4Vj",
+                    "uid": "0ri0o7rYRZMDO9eW5BHY1",
                     "name": "res.status",
                     "value": "eq 200",
                     "enabled": true
                   },
                   {
-                    "uid": "nzcv8zm3DfOXuUdEIdhnc",
+                    "uid": "JKbHJRakjQ2SczQUb5d3T",
                     "name": "res.body.status",
                     "value": "eq ok",
                     "enabled": true
@@ -6514,7 +7125,7 @@
             },
             {
               "name": "account - create a new player",
-              "uid": "OhOVO8YKAWRjjWYY9HhoA",
+              "uid": "lJMwgFpWr9ac4QSSRBQLi",
               "type": "http-request",
               "seq": 2,
               "tags": [],
@@ -6556,37 +7167,37 @@
                 },
                 "assertions": [
                   {
-                    "uid": "g6AZSIAVTSRbuaq1F57qX",
+                    "uid": "U1dwj6F45QQIXg1itJW2B",
                     "name": "res.status",
                     "value": "eq 201",
                     "enabled": true
                   },
                   {
-                    "uid": "0E51gMJDkq2hHm8AnJm7G",
+                    "uid": "jZoXPyKP1KcnVgx2IP3mo",
                     "name": "res.body.message",
                     "value": "eq Account created successfully",
                     "enabled": true
                   },
                   {
-                    "uid": "3k6cG4Jai8r460FPmNek4",
+                    "uid": "qQDVMrRsjdebcGmueEG39",
                     "name": "res.body.username",
                     "value": "eq {{usernameP}}",
                     "enabled": true
                   },
                   {
-                    "uid": "mbOsVLRSdaYBhna5rsrwf",
+                    "uid": "HwucfmntA5cT6uTffWKpF",
                     "name": "res.body.id",
                     "value": "matches ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
                     "enabled": true
                   },
                   {
-                    "uid": "YhBcmeyLXWmjbI7ha74r0",
+                    "uid": "yZubtTTlX5Zh8qV514iPV",
                     "name": "res.body.password",
                     "value": "isUndefined",
                     "enabled": true
                   },
                   {
-                    "uid": "o3l9zwzVRTdJ0JDMKsGOl",
+                    "uid": "HWtVbRZaWgiYq74KJzeyt",
                     "name": "res.body.password_hashed",
                     "value": "isUndefined",
                     "enabled": true
@@ -6611,7 +7222,7 @@
             },
             {
               "name": "account - username already taken",
-              "uid": "dXn3yyN9AB2XDWxHudZZD",
+              "uid": "rVNUhwi0bTYkEAMlpwin0",
               "type": "http-request",
               "seq": 3,
               "tags": [],
@@ -6653,13 +7264,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "2U9Qjygnlb8UkrG2JhA71",
+                    "uid": "aTnX90ktxSksfNiXWtpGu",
                     "name": "res.status",
                     "value": "eq 409",
                     "enabled": true
                   },
                   {
-                    "uid": "oM7IvVa9mcPqGZJ39aAZD",
+                    "uid": "55EFniSsvxLcBtOmSbqQT",
                     "name": "res.body.error",
                     "value": "eq user_exists",
                     "enabled": true
@@ -6684,7 +7295,7 @@
             },
             {
               "name": "account - no body",
-              "uid": "7LdiedjIIOahOZHEVbMQz",
+              "uid": "1PDzxubt010QDRQ5SDBjK",
               "type": "http-request",
               "seq": 4,
               "tags": [],
@@ -6726,13 +7337,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "EMIu85mpvglZZL2rnZpOI",
+                    "uid": "o7l9PH0YCpnd8wQ9wvpV7",
                     "name": "res.status",
                     "value": "eq 400",
                     "enabled": true
                   },
                   {
-                    "uid": "jJ5jz9bnyp5aTvuIloX5a",
+                    "uid": "CleCwIiKkNTWwkbEIbaT4",
                     "name": "res.body.message",
                     "value": "isString",
                     "enabled": true
@@ -6757,7 +7368,7 @@
             },
             {
               "name": "account - body is a list, not an object",
-              "uid": "BzBeDAFzDOgJC8IuQSluD",
+              "uid": "InAuE7DwTODQfgn9f5Qef",
               "type": "http-request",
               "seq": 5,
               "tags": [],
@@ -6766,7 +7377,7 @@
                 "method": "POST",
                 "headers": [
                   {
-                    "uid": "0VxmbgZsN0A5Zqqb134ch",
+                    "uid": "IDMb4cP3NIb3ngBDpzhHK",
                     "name": "Content-Type",
                     "value": "application/json",
                     "enabled": true
@@ -6806,7 +7417,7 @@
                 },
                 "assertions": [
                   {
-                    "uid": "qtDvQyXIsj9KuwvFoXqb4",
+                    "uid": "r4IIEB2cdI74s5Tm8VVDe",
                     "name": "res.status",
                     "value": "eq 400",
                     "enabled": true
@@ -6831,7 +7442,7 @@
             },
             {
               "name": "account - only the username",
-              "uid": "3917Rlhe66vRzWJyGR91S",
+              "uid": "BLnAFqQYFXoVceqMFLpSg",
               "type": "http-request",
               "seq": 6,
               "tags": [],
@@ -6873,13 +7484,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "tgMxtAzqot3Y1q7b0b7O4",
+                    "uid": "PdetVVcrLOSyzVJOZoVh2",
                     "name": "res.status",
                     "value": "eq 400",
                     "enabled": true
                   },
                   {
-                    "uid": "sNtw4oWOSddkeEajczKpF",
+                    "uid": "ZuSMSeMB2CebG8NTlcA6F",
                     "name": "res.body.error",
                     "value": "eq invalid_input",
                     "enabled": true
@@ -6904,7 +7515,7 @@
             },
             {
               "name": "account - only the password",
-              "uid": "OyExoXX4NhiecZ7mqbK0g",
+              "uid": "iKdfASPVQXWQa8QoJbRUZ",
               "type": "http-request",
               "seq": 7,
               "tags": [],
@@ -6946,13 +7557,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "Zy8r5eNWz82gqw0UvZeDY",
+                    "uid": "a2BlGw4bS2xjQ9NKr2lRr",
                     "name": "res.status",
                     "value": "eq 400",
                     "enabled": true
                   },
                   {
-                    "uid": "7jrqp6P19q8MjQ6NDVNku",
+                    "uid": "ZMukcIPiKizA0sp8nWmMq",
                     "name": "res.body.error",
                     "value": "eq invalid_input",
                     "enabled": true
@@ -6977,7 +7588,7 @@
             },
             {
               "name": "account - username of 65 characters",
-              "uid": "XUs5dENdv0xhQ6f2RMjZW",
+              "uid": "yLNYwnnUQx906hjjCcgmR",
               "type": "http-request",
               "seq": 8,
               "tags": [],
@@ -7019,13 +7630,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "c2BQCO9a6R5WGR5fHDvHr",
+                    "uid": "RuWBveKTcIexIO6ohMbLg",
                     "name": "res.status",
                     "value": "eq 400",
                     "enabled": true
                   },
                   {
-                    "uid": "WTgc4IF9hwvGdzBuFOsfn",
+                    "uid": "fHvv1AoaTNUMOJufV07Co",
                     "name": "res.body.error",
                     "value": "eq invalid_input",
                     "enabled": true
@@ -7050,7 +7661,7 @@
             },
             {
               "name": "account - username with a space",
-              "uid": "UNUiAuFLrL7rbbZfoiShX",
+              "uid": "F7FTC7Q5jDEzjUfPsZkC8",
               "type": "http-request",
               "seq": 9,
               "tags": [],
@@ -7092,13 +7703,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "AGogYRbbHuoF7a5Fxs8ee",
+                    "uid": "xko9BTmukTDRszXu2BGmM",
                     "name": "res.status",
                     "value": "eq 400",
                     "enabled": true
                   },
                   {
-                    "uid": "K0x7jxTkPxiPiohUBWFzi",
+                    "uid": "xyqd8A1PH7KPTuEFF4etM",
                     "name": "res.body.error",
                     "value": "eq invalid_input",
                     "enabled": true
@@ -7123,7 +7734,7 @@
             },
             {
               "name": "account - username with a NUL character",
-              "uid": "ThItdimVYmaSd1JKBJuRJ",
+              "uid": "nZH4OEn1DJ1sIhZTonmFY",
               "type": "http-request",
               "seq": 10,
               "tags": [],
@@ -7165,13 +7776,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "BVf67XwWh0nNc0FENlQSe",
+                    "uid": "YXu9IORJJzDgRPSBfN1vA",
                     "name": "res.status",
                     "value": "eq 400",
                     "enabled": true
                   },
                   {
-                    "uid": "Df9SNBkpGFlCRhkSFsPnZ",
+                    "uid": "wPrTpEmOlPopsB84ap8Qb",
                     "name": "res.body.error",
                     "value": "eq invalid_input",
                     "enabled": true
@@ -7196,7 +7807,7 @@
             },
             {
               "name": "account - password of 7 characters",
-              "uid": "GtM9PjtawIzo0ujCRAy7F",
+              "uid": "uYHGWGyLZVYhfZvRXcewe",
               "type": "http-request",
               "seq": 11,
               "tags": [],
@@ -7238,13 +7849,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "Sq5Hj54oTFpnhRvc4GRER",
+                    "uid": "ZzD2HfyUxwMiF7Grbe3Lx",
                     "name": "res.status",
                     "value": "eq 400",
                     "enabled": true
                   },
                   {
-                    "uid": "j3YKJeEgjRNgZQ4wW3MYG",
+                    "uid": "xL93Bx4rLphxwW76NGyzd",
                     "name": "res.body.error",
                     "value": "eq invalid_input",
                     "enabled": true
@@ -7269,7 +7880,7 @@
             },
             {
               "name": "account - password of 73 bytes",
-              "uid": "vfL1ONxR4G6IgwOSShHsz",
+              "uid": "G46RmASMegvnPh4xjePCM",
               "type": "http-request",
               "seq": 12,
               "tags": [],
@@ -7311,13 +7922,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "qQ6Fi0tCZZl0840PH8JN9",
+                    "uid": "ET5wVOSi4lgSv9QtXKYGL",
                     "name": "res.status",
                     "value": "eq 400",
                     "enabled": true
                   },
                   {
-                    "uid": "hEiL2uKl80W6r681ocG6R",
+                    "uid": "oH5emmjaYnudOrnoBqWbA",
                     "name": "res.body.error",
                     "value": "eq invalid_input",
                     "enabled": true
@@ -7342,7 +7953,7 @@
             },
             {
               "name": "account - body bigger than 10 KB",
-              "uid": "6p5SVrZKbzxTVy8DAK6XL",
+              "uid": "lmwl7Y5REqCI6ZoDGapJY",
               "type": "http-request",
               "seq": 13,
               "tags": [],
@@ -7351,7 +7962,7 @@
                 "method": "POST",
                 "headers": [
                   {
-                    "uid": "dV1L7IVwphFYiCGc1xIpg",
+                    "uid": "FJoxL7fWtYs6mJE6oYDgl",
                     "name": "Content-Type",
                     "value": "application/json",
                     "enabled": true
@@ -7391,13 +8002,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "dHyD9BHfCRsSeHqeYytoX",
+                    "uid": "fbczRGK9ryC0dX6OY5i98",
                     "name": "res.status",
                     "value": "eq 413",
                     "enabled": true
                   },
                   {
-                    "uid": "pkqLpYItAzjmtfdeANWxh",
+                    "uid": "lHIX6okYXCYiR0wG3uCjw",
                     "name": "res.body.error",
                     "value": "eq request_entity_too_large",
                     "enabled": true
@@ -7422,7 +8033,7 @@
             },
             {
               "name": "login - right credentials",
-              "uid": "XS0zc1wo5P54Nt2sh97CW",
+              "uid": "h8ltqjN6N4f8T5BT6wSK4",
               "type": "http-request",
               "seq": 14,
               "tags": [],
@@ -7464,25 +8075,25 @@
                 },
                 "assertions": [
                   {
-                    "uid": "XLEPS8yeU6cVu3rHqC5PG",
+                    "uid": "ZV15a2DO7aDH2w5HPzfGg",
                     "name": "res.status",
                     "value": "eq 200",
                     "enabled": true
                   },
                   {
-                    "uid": "PtQz3wkmN2cj4l44L0oEY",
+                    "uid": "ataTwXgZF0lX5UEx0PJer",
                     "name": "res.body.token_type",
                     "value": "eq Bearer",
                     "enabled": true
                   },
                   {
-                    "uid": "LS2Wjhe0MJ1d8w7iyqFJM",
+                    "uid": "awm75LJYTaxf7gyK6svrH",
                     "name": "res.body.expires_in",
                     "value": "eq 900",
                     "enabled": true
                   },
                   {
-                    "uid": "DNMzQUMxUBoPTCXBurfrM",
+                    "uid": "AQobJwwG8TDTmtRFZwYCG",
                     "name": "res.body.access_token",
                     "value": "matches ^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
                     "enabled": true
@@ -7507,7 +8118,7 @@
             },
             {
               "name": "login - wrong password",
-              "uid": "MGgtpqASuf8XVaj2vFoAu",
+              "uid": "keG6mxq0kOlzJVGCkJxMa",
               "type": "http-request",
               "seq": 15,
               "tags": [],
@@ -7549,25 +8160,25 @@
                 },
                 "assertions": [
                   {
-                    "uid": "IZxCMCprQi7n1EaYVzs5B",
+                    "uid": "gEL8f0dDWYH0615lOy9kP",
                     "name": "res.status",
                     "value": "eq 401",
                     "enabled": true
                   },
                   {
-                    "uid": "aE3gp0igBL0DMwThAevLW",
+                    "uid": "NlHsren5PCU9RYS7oVQdQ",
                     "name": "res.body.error",
                     "value": "eq unauthorized",
                     "enabled": true
                   },
                   {
-                    "uid": "7BJNiAvlYi0fg8HIyYTXq",
+                    "uid": "zczu7Ju7bfyti6MBAPbZI",
                     "name": "res.body.message",
                     "value": "eq Invalid username or password",
                     "enabled": true
                   },
                   {
-                    "uid": "NVj8LwHTeFtoZMPv3doMT",
+                    "uid": "xewE6DDSI6S07JOOgO8r4",
                     "name": "res.body.access_token",
                     "value": "isUndefined",
                     "enabled": true
@@ -7592,7 +8203,7 @@
             },
             {
               "name": "login - unknown user gets the same answer",
-              "uid": "H3iUHR2Yiwu9pxutmVSI0",
+              "uid": "RTaCgvP1LX6fGkBmaY9Af",
               "type": "http-request",
               "seq": 16,
               "tags": [],
@@ -7634,13 +8245,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "2eSRP6114t3X7Rjr5gy8c",
+                    "uid": "acX8TIxE3EV1W2slCdyGg",
                     "name": "res.status",
                     "value": "eq 401",
                     "enabled": true
                   },
                   {
-                    "uid": "NUNN7H3qkDnKVDy0HqIOH",
+                    "uid": "d5C1EhhzeR9oR4m6D9Ahn",
                     "name": "res.body.error",
                     "value": "eq unauthorized",
                     "enabled": true
@@ -7665,7 +8276,7 @@
             },
             {
               "name": "login - username of 65 characters",
-              "uid": "GVg4ITkv3omgcsED7rbPV",
+              "uid": "axudlriunULyoXeJv14zd",
               "type": "http-request",
               "seq": 17,
               "tags": [],
@@ -7707,13 +8318,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "YQ1y93AhunWRuCrxvqlyr",
+                    "uid": "97StHlxjzyZH3PQaQiJfU",
                     "name": "res.status",
                     "value": "eq 400",
                     "enabled": true
                   },
                   {
-                    "uid": "bUtPd0Ls8k4fR9SD01FkV",
+                    "uid": "BFkz0LOE1mbZQGVdsLHXC",
                     "name": "res.body.error",
                     "value": "eq invalid_input",
                     "enabled": true
@@ -7738,7 +8349,7 @@
             },
             {
               "name": "login - only the username",
-              "uid": "pDEMeeml6vIpCX76dgztB",
+              "uid": "P42zjsMk1rv7cGcYgc4ES",
               "type": "http-request",
               "seq": 18,
               "tags": [],
@@ -7780,13 +8391,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "zNFIF6ORlEcQ1JB5PQAnA",
+                    "uid": "QNmRZTsqFd6HOjmmiUKsL",
                     "name": "res.status",
                     "value": "eq 400",
                     "enabled": true
                   },
                   {
-                    "uid": "xUqbP80MA1Hso0uhcKHHN",
+                    "uid": "1Nl9WARifrcp66haRO1dk",
                     "name": "res.body.error",
                     "value": "eq invalid_input",
                     "enabled": true
@@ -7811,7 +8422,7 @@
             },
             {
               "name": "lockout - create a player to lock",
-              "uid": "lB8VjHkFUronuAGX2lU9U",
+              "uid": "gPuf2LaJWTrCbEzvB5Fl9",
               "type": "http-request",
               "seq": 19,
               "tags": [],
@@ -7853,7 +8464,7 @@
                 },
                 "assertions": [
                   {
-                    "uid": "dgv4dxAfDJsDhQ9HnXXsM",
+                    "uid": "RS1XGUG2xXDY7eHEVTLrL",
                     "name": "res.status",
                     "value": "eq 201",
                     "enabled": true
@@ -7878,7 +8489,7 @@
             },
             {
               "name": "lockout - wrong password 1 of 5",
-              "uid": "IfuDtKbDoH6wcWq5R0bNM",
+              "uid": "oFuX3Y1PmLiwHNtNA3D2x",
               "type": "http-request",
               "seq": 20,
               "tags": [],
@@ -7920,13 +8531,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "2lWpbpbKIFcb2dYs1pPJT",
+                    "uid": "ZI30PHVCTgwUPNcisL2ty",
                     "name": "res.status",
                     "value": "eq 401",
                     "enabled": true
                   },
                   {
-                    "uid": "ae8Sv7LfrbFCMbRfEvt2q",
+                    "uid": "LTIWpBTCLcmJuCIA7u4tf",
                     "name": "res.body.error",
                     "value": "eq unauthorized",
                     "enabled": true
@@ -7951,7 +8562,7 @@
             },
             {
               "name": "lockout - wrong password 2 of 5",
-              "uid": "z4TtBsWkqcGjGTvso7DiU",
+              "uid": "RBKs4Kf1oBmM2XdK8BugV",
               "type": "http-request",
               "seq": 21,
               "tags": [],
@@ -7993,13 +8604,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "Klt9fITj5TwuFqjw4F6Bm",
+                    "uid": "o7H6K1PzXrvinovHIxDyn",
                     "name": "res.status",
                     "value": "eq 401",
                     "enabled": true
                   },
                   {
-                    "uid": "kdCrhdbCNMM3gVQfZmhMa",
+                    "uid": "nsUVS6X6CFXuMsFPUR8t5",
                     "name": "res.body.error",
                     "value": "eq unauthorized",
                     "enabled": true
@@ -8024,7 +8635,7 @@
             },
             {
               "name": "lockout - wrong password 3 of 5",
-              "uid": "34JaFLuCl8N33KyjnZ5OP",
+              "uid": "Fi1vBAcv4Efe8CHiRbQKH",
               "type": "http-request",
               "seq": 22,
               "tags": [],
@@ -8066,13 +8677,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "qo2ri66daUzkVLKiXi4dj",
+                    "uid": "s1ULnbAb47RUHKFtSHVAP",
                     "name": "res.status",
                     "value": "eq 401",
                     "enabled": true
                   },
                   {
-                    "uid": "V5WOdI7aPl3X9IOZmyhqW",
+                    "uid": "XEuqeo2HBVGtGlKoBwZjq",
                     "name": "res.body.error",
                     "value": "eq unauthorized",
                     "enabled": true
@@ -8097,7 +8708,7 @@
             },
             {
               "name": "lockout - wrong password 4 of 5",
-              "uid": "lNJatHLZMU1HhYx7rO8bG",
+              "uid": "kGH7YD6z8VnEaBty3qgsK",
               "type": "http-request",
               "seq": 23,
               "tags": [],
@@ -8139,13 +8750,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "y5lG7fQD2ndHircI8gUAf",
+                    "uid": "zN9AwCmG9Vu8Zkr9ZFjZJ",
                     "name": "res.status",
                     "value": "eq 401",
                     "enabled": true
                   },
                   {
-                    "uid": "ySevjNqLGPe7ThAruNjYa",
+                    "uid": "xx1zKZVahLgBayTLGaCFM",
                     "name": "res.body.error",
                     "value": "eq unauthorized",
                     "enabled": true
@@ -8170,7 +8781,7 @@
             },
             {
               "name": "lockout - the 5th wrong password locks the account",
-              "uid": "7eF3VMEHsDAJlGXb6QBMS",
+              "uid": "SX8CdvVDCF9DY8B58hw6X",
               "type": "http-request",
               "seq": 24,
               "tags": [],
@@ -8212,13 +8823,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "4Vpd8cIsr6cjJ2T335AJX",
+                    "uid": "3Zaz6S91fX76Bu3e5byk8",
                     "name": "res.status",
                     "value": "eq 429",
                     "enabled": true
                   },
                   {
-                    "uid": "zo6PsmHuVINsGQdESBhT6",
+                    "uid": "HPRl1hpFmLqm7LUJ7fPxv",
                     "name": "res.body.error",
                     "value": "eq too_many_attempts",
                     "enabled": true
@@ -8243,7 +8854,7 @@
             },
             {
               "name": "lockout - even the right password is refused",
-              "uid": "5NIkkE2OIOufYqTkb0u4v",
+              "uid": "Iee3FV9U7RHIUHicM8uk0",
               "type": "http-request",
               "seq": 25,
               "tags": [],
@@ -8285,19 +8896,19 @@
                 },
                 "assertions": [
                   {
-                    "uid": "kWFmLbLQLHuQgnbgdxjKL",
+                    "uid": "85BWh1iunechyRoJATYFW",
                     "name": "res.status",
                     "value": "eq 429",
                     "enabled": true
                   },
                   {
-                    "uid": "tQ2TIz1kLuh3kdM4rEkOl",
+                    "uid": "B2rFe7KbSjXY3YzjIkibK",
                     "name": "res.body.error",
                     "value": "eq too_many_attempts",
                     "enabled": true
                   },
                   {
-                    "uid": "kAx2rAbDRLZANGKeitySz",
+                    "uid": "GvyodYWUMqaGu5QjLrveO",
                     "name": "res.body.access_token",
                     "value": "isUndefined",
                     "enabled": true
@@ -8322,7 +8933,7 @@
             },
             {
               "name": "unknown path answers with JSON",
-              "uid": "fngml2FmJ4JKal48fUHIu",
+              "uid": "gYl0kjsgGGNtuRpm95N87",
               "type": "http-request",
               "seq": 26,
               "tags": [],
@@ -8364,13 +8975,13 @@
                 },
                 "assertions": [
                   {
-                    "uid": "J0ruM0B4g8c0daWXfU41l",
+                    "uid": "DhU3IJMJtkLaY9hIB48ht",
                     "name": "res.status",
                     "value": "eq 404",
                     "enabled": true
                   },
                   {
-                    "uid": "v1yxZbukeyYCGG99K1eYb",
+                    "uid": "QNFCyLSIKxUZOtTOnc0AM",
                     "name": "res.body.error",
                     "value": "eq not_found",
                     "enabled": true
@@ -8400,11 +9011,11 @@
     {
       "name": "player",
       "type": "folder",
-      "uid": "pZEi3NUPZPulecfGEWtMa",
+      "uid": "kyIJJorXPpb2xczx0md4Q",
       "items": [
         {
           "name": "health",
-          "uid": "dFdwJjsUoRv1P8dSH04Bt",
+          "uid": "k4HN9SZOZv8mJQYIlVb0g",
           "type": "http-request",
           "seq": 1,
           "tags": [],
@@ -8446,13 +9057,13 @@
             },
             "assertions": [
               {
-                "uid": "ylpG9LpgsOIjFyUo1Udfq",
+                "uid": "Y4w7KrCYiWIYQ7ZcsQUX4",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
               },
               {
-                "uid": "Wr85aG0NFdLKuEBK8m4J5",
+                "uid": "eHM7TUsNEj4fRv3DfnGtD",
                 "name": "res.body.status",
                 "value": "eq healthy",
                 "enabled": true
@@ -8477,7 +9088,7 @@
         },
         {
           "name": "account - create a new player",
-          "uid": "fjPpyJm6Xrr6DSg5ux5fQ",
+          "uid": "CdBDoxEkGr3PQgs4holSe",
           "type": "http-request",
           "seq": 2,
           "tags": [],
@@ -8519,37 +9130,37 @@
             },
             "assertions": [
               {
-                "uid": "75zABHFpUmE3y8LHAH8wq",
+                "uid": "9gAi2SWAsFslP0n2vY7K3",
                 "name": "res.status",
                 "value": "eq 201",
                 "enabled": true
               },
               {
-                "uid": "bHrWQLbfOKcUQDpk1BDVG",
+                "uid": "E7KfrDJI6inH8m5zmtCOT",
                 "name": "res.body.message",
                 "value": "eq Account created successfully",
                 "enabled": true
               },
               {
-                "uid": "Lbm7jTqAMdT0TzvtPHzFP",
+                "uid": "w7c1nzPG1t4ZiWW2PR3m9",
                 "name": "res.body.username",
                 "value": "eq {{usernameP}}",
                 "enabled": true
               },
               {
-                "uid": "Itjbia6H0AkuBA7mtYJLQ",
+                "uid": "rp6zv6AZltXktBykuoKnA",
                 "name": "res.body.id",
                 "value": "matches ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
                 "enabled": true
               },
               {
-                "uid": "RHRYOq68AUo43OLjZngJn",
+                "uid": "aCLtzjl87qkizx0KY3EHE",
                 "name": "res.body.password",
                 "value": "isUndefined",
                 "enabled": true
               },
               {
-                "uid": "eCIjsnikwSZ2hjBt18jY5",
+                "uid": "PnPO6g6QfYz8328agBWLo",
                 "name": "res.body.password_hashed",
                 "value": "isUndefined",
                 "enabled": true
@@ -8574,7 +9185,7 @@
         },
         {
           "name": "account - username already taken",
-          "uid": "rV3uCXBsYIH6lVqVbjDhS",
+          "uid": "TSu1nWDSC2GDAXQPTslnz",
           "type": "http-request",
           "seq": 3,
           "tags": [],
@@ -8616,13 +9227,13 @@
             },
             "assertions": [
               {
-                "uid": "O1EUV9g9EqpB3FjSbNzNY",
+                "uid": "TsWS5WDt1keEKnslOxUlG",
                 "name": "res.status",
                 "value": "eq 409",
                 "enabled": true
               },
               {
-                "uid": "9Lkxzxt73xyxFek8xckPK",
+                "uid": "dfoXDJAJHZVvYMi5I9uXn",
                 "name": "res.body.error",
                 "value": "eq user_exists",
                 "enabled": true
@@ -8647,7 +9258,7 @@
         },
         {
           "name": "account - no body",
-          "uid": "PWRulKnb9VtGOS0iIEW4L",
+          "uid": "3FnfI3h4lmYtqU4XuT5Fj",
           "type": "http-request",
           "seq": 4,
           "tags": [],
@@ -8689,13 +9300,13 @@
             },
             "assertions": [
               {
-                "uid": "VdqLD1kcWFUYUbdVbb42q",
+                "uid": "ff4yn30uhJlkKQ2E7e7d0",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "NhkVbvCfTrPPDhIGvBLzD",
+                "uid": "USMR2ekjCdUQLPVJCUPeU",
                 "name": "res.body.message",
                 "value": "isString",
                 "enabled": true
@@ -8720,7 +9331,7 @@
         },
         {
           "name": "account - body is a list, not an object",
-          "uid": "1U3C73NGBO6uO60W9s2Wk",
+          "uid": "OrSxVP8BRjkyTiQfPpeAD",
           "type": "http-request",
           "seq": 5,
           "tags": [],
@@ -8729,7 +9340,7 @@
             "method": "POST",
             "headers": [
               {
-                "uid": "uLTLTM9rRupk8UTa7Ky93",
+                "uid": "qqbmJIZZpUDvomZwcZp7M",
                 "name": "Content-Type",
                 "value": "application/json",
                 "enabled": true
@@ -8769,7 +9380,7 @@
             },
             "assertions": [
               {
-                "uid": "jJCv1kvPwgFbCtnudD7Z2",
+                "uid": "fJ0M105mwHnjvOT50QZQ7",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
@@ -8794,7 +9405,7 @@
         },
         {
           "name": "account - only the username",
-          "uid": "zeKvzxzzA9Y5hJYCpmz4b",
+          "uid": "3WJOvJFFke7qMoilQNpGR",
           "type": "http-request",
           "seq": 6,
           "tags": [],
@@ -8836,13 +9447,13 @@
             },
             "assertions": [
               {
-                "uid": "iLhCdqkKgIh8tj3kCGMaI",
+                "uid": "vAeywcOwsPCL90oWDFSl8",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "cbpNtYgT8zlIfq4GSDNY6",
+                "uid": "ptDlVTMWI21jt0oboojFt",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -8867,7 +9478,7 @@
         },
         {
           "name": "account - only the password",
-          "uid": "mgFZH3RakVkT7E7HS4GH0",
+          "uid": "e9RIRusMxvNrGyYqHxdez",
           "type": "http-request",
           "seq": 7,
           "tags": [],
@@ -8909,13 +9520,13 @@
             },
             "assertions": [
               {
-                "uid": "A1MmmW5FVdcLmRUVW7j02",
+                "uid": "lzis27oodJWuObZ89ZlPq",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "chFgOSqoiKSJsX24GdTB5",
+                "uid": "bEpp7Fzz1kVFfaf5e7YSN",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -8940,7 +9551,7 @@
         },
         {
           "name": "account - username of 65 characters",
-          "uid": "kwmIx4W0cE2VrozjeNo4k",
+          "uid": "rDEBwiJ1sVvrx1tOIvA5b",
           "type": "http-request",
           "seq": 8,
           "tags": [],
@@ -8982,13 +9593,13 @@
             },
             "assertions": [
               {
-                "uid": "k7xx04VkWraV2qmWWFYwY",
+                "uid": "xPB6qrcUqWS04GKqGCarR",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "HZRf9c78XiQdw4ZvJ9c3x",
+                "uid": "jT542uGqhz9DFNT7JareA",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -9013,7 +9624,7 @@
         },
         {
           "name": "account - username with a space",
-          "uid": "rbPvyssLr8KJfh035U9DW",
+          "uid": "79yWte4Qv0zSWw1Nca4Gc",
           "type": "http-request",
           "seq": 9,
           "tags": [],
@@ -9055,13 +9666,13 @@
             },
             "assertions": [
               {
-                "uid": "EDMdLnLtQGI1PbEnOQxB8",
+                "uid": "mQ4NlsyYNJfDx8N00u1LC",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "Uja0XGdP8LobhYmiELy6o",
+                "uid": "tn48N7oIBKbDdmy6j6ut8",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -9086,7 +9697,7 @@
         },
         {
           "name": "account - username with a NUL character",
-          "uid": "K2IHjeyh0kGOSJq3fB0in",
+          "uid": "mgo80yIGJ6aRSlAEBoARM",
           "type": "http-request",
           "seq": 10,
           "tags": [],
@@ -9128,13 +9739,13 @@
             },
             "assertions": [
               {
-                "uid": "5ec31HxLoYWLFxBwdA2Ok",
+                "uid": "vRmFPbUzmI2gCzcTEe2YU",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "FRUKnbTZW3t9GKNdHh2g9",
+                "uid": "iEC9GKRdL8pghgrYE0den",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -9159,7 +9770,7 @@
         },
         {
           "name": "account - password of 7 characters",
-          "uid": "h4S7CrqbQIExAi7foy8y3",
+          "uid": "SKOmNgH84BgsiC7A4yGi1",
           "type": "http-request",
           "seq": 11,
           "tags": [],
@@ -9201,13 +9812,13 @@
             },
             "assertions": [
               {
-                "uid": "6KdaoyMobe8nbmwiLnKIm",
+                "uid": "WLj6QJMMjQy5h4v5YFQe7",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "ba4A8SS1Vgn8uacTfQwJX",
+                "uid": "9wXjHUxaKtwGauvqxdUxE",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -9232,7 +9843,7 @@
         },
         {
           "name": "account - password of 73 bytes",
-          "uid": "XQaGYp5Dzf4kTqrN0Auzs",
+          "uid": "qqQEVUkjXL7ihJXyWn7BD",
           "type": "http-request",
           "seq": 12,
           "tags": [],
@@ -9274,13 +9885,13 @@
             },
             "assertions": [
               {
-                "uid": "daOjF3wVFeCiAV8gbIpDN",
+                "uid": "lt4tBQJRzoQur8d9xPKEd",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "fSyUQ8dGEwfEmgZxo8XRv",
+                "uid": "tEXvc31yI3Joln42fFnsB",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -9305,7 +9916,7 @@
         },
         {
           "name": "account - body bigger than 10 KB",
-          "uid": "f8OT3zRv2fWPydjTh4ND6",
+          "uid": "zFLUVj8LsoC08oYCv4LwU",
           "type": "http-request",
           "seq": 13,
           "tags": [],
@@ -9314,7 +9925,7 @@
             "method": "POST",
             "headers": [
               {
-                "uid": "foddPSXh4TcI5Rh8NcGYe",
+                "uid": "LtQImd9Ij1tviO9dUgqKV",
                 "name": "Content-Type",
                 "value": "application/json",
                 "enabled": true
@@ -9354,13 +9965,13 @@
             },
             "assertions": [
               {
-                "uid": "rUfAXwgOi1iFiusDhSWcD",
+                "uid": "tkUI4sRYdn0rjFBSy6a4l",
                 "name": "res.status",
                 "value": "eq 413",
                 "enabled": true
               },
               {
-                "uid": "VC1ac8NgLlY8xbhEc3R3r",
+                "uid": "9GgYErTFe3lptWtOPIsl1",
                 "name": "res.body.error",
                 "value": "eq request_entity_too_large",
                 "enabled": true
@@ -9385,7 +9996,7 @@
         },
         {
           "name": "login - right credentials",
-          "uid": "SYJ5VkOVvvoYqbcZnHNvo",
+          "uid": "n5LDlgKMJYjuFHflvVe07",
           "type": "http-request",
           "seq": 14,
           "tags": [],
@@ -9427,25 +10038,25 @@
             },
             "assertions": [
               {
-                "uid": "pqLTD0JCP9tDofE9tXDb5",
+                "uid": "0Kumx16H5pq1XQwjCfnNI",
                 "name": "res.status",
                 "value": "eq 200",
                 "enabled": true
               },
               {
-                "uid": "sedx2hjsA2hUeATfzOPWL",
+                "uid": "UJEfwmEduHhwj1WdaFYjB",
                 "name": "res.body.token_type",
                 "value": "eq Bearer",
                 "enabled": true
               },
               {
-                "uid": "HRT1O6pakcIigZ7dMuXJv",
+                "uid": "7zeu8tb7S3Z5nv4DePoaq",
                 "name": "res.body.expires_in",
                 "value": "eq 900",
                 "enabled": true
               },
               {
-                "uid": "gixPXOpHLuBxZWMd4aaE3",
+                "uid": "eshdUKiUw1jU1DmP8uwW6",
                 "name": "res.body.access_token",
                 "value": "matches ^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
                 "enabled": true
@@ -9470,7 +10081,7 @@
         },
         {
           "name": "login - wrong password",
-          "uid": "3iZqLaMkkhVqtaelavcZj",
+          "uid": "xqOtivow37OwbwXthA6BZ",
           "type": "http-request",
           "seq": 15,
           "tags": [],
@@ -9512,25 +10123,25 @@
             },
             "assertions": [
               {
-                "uid": "Z71yS3SvkbcA90TKeyiKO",
+                "uid": "XtQyUBAlINKYCedk7ZG75",
                 "name": "res.status",
                 "value": "eq 401",
                 "enabled": true
               },
               {
-                "uid": "qH5Ye4uQ2fyumJMwQNa9f",
+                "uid": "lSaGJG2TRmtmLdoYsZV63",
                 "name": "res.body.error",
                 "value": "eq unauthorized",
                 "enabled": true
               },
               {
-                "uid": "h952Dq9rbfMxFfpU0mKiH",
+                "uid": "ViVwwOUP99cMh2yBXvFzN",
                 "name": "res.body.message",
                 "value": "eq Invalid username or password",
                 "enabled": true
               },
               {
-                "uid": "JXiwJLBrszR7EGJN9MhqZ",
+                "uid": "yWktFIXcggp3wnLmHgXA9",
                 "name": "res.body.access_token",
                 "value": "isUndefined",
                 "enabled": true
@@ -9555,7 +10166,7 @@
         },
         {
           "name": "login - unknown user gets the same answer",
-          "uid": "XM7Kta8ETX5zhAolyEAeH",
+          "uid": "u92NZagtXGKPAjI6dEJ2N",
           "type": "http-request",
           "seq": 16,
           "tags": [],
@@ -9597,13 +10208,13 @@
             },
             "assertions": [
               {
-                "uid": "tHWrnbslE58NMYb4HLBd9",
+                "uid": "s3VcFll6oar7AGXMUiMxG",
                 "name": "res.status",
                 "value": "eq 401",
                 "enabled": true
               },
               {
-                "uid": "V4XJXkNypWzfv5auktjuX",
+                "uid": "Caz5VOa3DGoVzmOnId3Zw",
                 "name": "res.body.error",
                 "value": "eq unauthorized",
                 "enabled": true
@@ -9628,7 +10239,7 @@
         },
         {
           "name": "login - username of 65 characters",
-          "uid": "eT4Kc6qRiliS04lRkpX1O",
+          "uid": "XKI7L7JNrR2OrOqed77qJ",
           "type": "http-request",
           "seq": 17,
           "tags": [],
@@ -9670,13 +10281,13 @@
             },
             "assertions": [
               {
-                "uid": "3D8Sj8aFXmioTQU6eMWkT",
+                "uid": "Bc82llrnyRpcFCT7leJU2",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "ZJcCslTbaNJZh4ERwnj3Q",
+                "uid": "kOrFzM57P65PWKoflNP2u",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -9701,7 +10312,7 @@
         },
         {
           "name": "login - only the username",
-          "uid": "SRum2xBmzm6ffOEyRUBkz",
+          "uid": "SDvX4Ptxrltco6WhjHVNN",
           "type": "http-request",
           "seq": 18,
           "tags": [],
@@ -9743,13 +10354,13 @@
             },
             "assertions": [
               {
-                "uid": "HPtMT7me1lfJKWVXOxou9",
+                "uid": "VGBOwYREH2nuX5CpN2ymJ",
                 "name": "res.status",
                 "value": "eq 400",
                 "enabled": true
               },
               {
-                "uid": "by4VA5akrs89vxiUHIDYd",
+                "uid": "Rue0WFpnptUpxv0nbqrXr",
                 "name": "res.body.error",
                 "value": "eq invalid_input",
                 "enabled": true
@@ -9774,7 +10385,7 @@
         },
         {
           "name": "lockout - create a player to lock",
-          "uid": "BsDpt9B0f43NJeec4qPVX",
+          "uid": "Yv4s3sHwP79brpOL9Feq4",
           "type": "http-request",
           "seq": 19,
           "tags": [],
@@ -9816,7 +10427,7 @@
             },
             "assertions": [
               {
-                "uid": "MJwwBlgST0TQ1F1PChObg",
+                "uid": "L6ALMLQZzfdsDIozhLajK",
                 "name": "res.status",
                 "value": "eq 201",
                 "enabled": true
@@ -9841,7 +10452,7 @@
         },
         {
           "name": "lockout - wrong password 1 of 5",
-          "uid": "rVjwNaV6J0RqanC1xTzkZ",
+          "uid": "2tBp4k3vZ9HrjbjCIm5r0",
           "type": "http-request",
           "seq": 20,
           "tags": [],
@@ -9883,13 +10494,13 @@
             },
             "assertions": [
               {
-                "uid": "lBV6zrcHgiH3zfkhYQ0jU",
+                "uid": "Q9JLRROIUUdv7hNFjwpbH",
                 "name": "res.status",
                 "value": "eq 401",
                 "enabled": true
               },
               {
-                "uid": "UgmDvJg5X9nleORrgiH1m",
+                "uid": "Nhl7Wy5MsRT45uJUMRtr5",
                 "name": "res.body.error",
                 "value": "eq unauthorized",
                 "enabled": true
@@ -9914,7 +10525,7 @@
         },
         {
           "name": "lockout - wrong password 2 of 5",
-          "uid": "mzexqHOZBSbaM9vjXBSww",
+          "uid": "EdbMTi6T8XUZGhV3XzJhV",
           "type": "http-request",
           "seq": 21,
           "tags": [],
@@ -9956,13 +10567,13 @@
             },
             "assertions": [
               {
-                "uid": "RAUqtkIxQ4ynR0SY8tSOa",
+                "uid": "AvU3PFkdPaeQJA2DdXZtf",
                 "name": "res.status",
                 "value": "eq 401",
                 "enabled": true
               },
               {
-                "uid": "MBaijAxOxmMHHvdZXHuoS",
+                "uid": "db9pTHubJyzB40PoLf9wa",
                 "name": "res.body.error",
                 "value": "eq unauthorized",
                 "enabled": true
@@ -9987,7 +10598,7 @@
         },
         {
           "name": "lockout - wrong password 3 of 5",
-          "uid": "6HeU4YOXoDWb2C1tb4A0L",
+          "uid": "bagNvtoGABnUIwFohIdnc",
           "type": "http-request",
           "seq": 22,
           "tags": [],
@@ -10029,13 +10640,13 @@
             },
             "assertions": [
               {
-                "uid": "g58MnhKbxBJBX6AfZBDep",
+                "uid": "q1QYTItSFZMb3kGECfjG4",
                 "name": "res.status",
                 "value": "eq 401",
                 "enabled": true
               },
               {
-                "uid": "eZxdWM3BMShBAM5B6IROa",
+                "uid": "OgnrcSk1ngaS8PEZ3pFsn",
                 "name": "res.body.error",
                 "value": "eq unauthorized",
                 "enabled": true
@@ -10060,7 +10671,7 @@
         },
         {
           "name": "lockout - wrong password 4 of 5",
-          "uid": "TZUQJxk1nbq86xtLLPtDq",
+          "uid": "SoFYOYyea2lO0phLL92UV",
           "type": "http-request",
           "seq": 23,
           "tags": [],
@@ -10102,13 +10713,13 @@
             },
             "assertions": [
               {
-                "uid": "8XQwEp39uznLzvvgCn5Wx",
+                "uid": "nECQ38wZaHs8SmA7ljPeS",
                 "name": "res.status",
                 "value": "eq 401",
                 "enabled": true
               },
               {
-                "uid": "f57JUETG5xChQZ8L9NfPa",
+                "uid": "5J2DMtr6LRa8S1HMiEWLe",
                 "name": "res.body.error",
                 "value": "eq unauthorized",
                 "enabled": true
@@ -10133,7 +10744,7 @@
         },
         {
           "name": "lockout - the 5th wrong password locks the account",
-          "uid": "wY1TXxTHtSKfh12wM6rrN",
+          "uid": "OQIods0pFp3JTwmF7w693",
           "type": "http-request",
           "seq": 24,
           "tags": [],
@@ -10175,13 +10786,13 @@
             },
             "assertions": [
               {
-                "uid": "jLXCUxA1p2XKSsVjr9E9c",
+                "uid": "TsNXdLJWnqSd6X5QsI3Xi",
                 "name": "res.status",
                 "value": "eq 429",
                 "enabled": true
               },
               {
-                "uid": "MgnToIvT8IXN3UhW2OHE2",
+                "uid": "45zGoo5XTgmEDcNBjlTje",
                 "name": "res.body.error",
                 "value": "eq too_many_attempts",
                 "enabled": true
@@ -10206,7 +10817,7 @@
         },
         {
           "name": "lockout - even the right password is refused",
-          "uid": "nq4SQn73T0IEQi2YDsHUR",
+          "uid": "EwsI6POTIn3BhQtPk9dSA",
           "type": "http-request",
           "seq": 25,
           "tags": [],
@@ -10248,19 +10859,19 @@
             },
             "assertions": [
               {
-                "uid": "04eYEifldpgkzNaYHpZH3",
+                "uid": "04YvBeBrFmBNDPO9C9Euo",
                 "name": "res.status",
                 "value": "eq 429",
                 "enabled": true
               },
               {
-                "uid": "fDnvth8xE3yHLRbbqW7NU",
+                "uid": "TOojusLlvAhNmuu16lhXr",
                 "name": "res.body.error",
                 "value": "eq too_many_attempts",
                 "enabled": true
               },
               {
-                "uid": "cZw1TQz8cTTgaTyyftOxa",
+                "uid": "GsrChu7RTYyvIIk3jbVtD",
                 "name": "res.body.access_token",
                 "value": "isUndefined",
                 "enabled": true
@@ -10285,7 +10896,7 @@
         },
         {
           "name": "unknown path answers with JSON",
-          "uid": "ienanA7G3jP2yC3xywnc8",
+          "uid": "crwRbP5igM0nqKSHPQY2o",
           "type": "http-request",
           "seq": 26,
           "tags": [],
@@ -10327,13 +10938,13 @@
             },
             "assertions": [
               {
-                "uid": "0jYJiZsUk7zd4NSpQ0vWN",
+                "uid": "jxgwogwRXYs6AtsY2p4aR",
                 "name": "res.status",
                 "value": "eq 404",
                 "enabled": true
               },
               {
-                "uid": "M30codSMef3DtvQffH3NY",
+                "uid": "df9NJpEj5Bxl33cFFiDAA",
                 "name": "res.body.error",
                 "value": "eq not_found",
                 "enabled": true
@@ -10361,11 +10972,11 @@
   ],
   "environments": [
     {
-      "uid": "ixsFc8fC6CWYfCmQWBdAX",
+      "uid": "C7vqvm7CohekqMqKrpDfK",
       "name": "encounter-component",
       "variables": [
         {
-          "uid": "HCY1EEmBHgHyjhk37XC6h",
+          "uid": "OhcwlMPOJn4BLwZ0LbtTc",
           "name": "encounterUrl",
           "value": "https://localhost:5003",
           "type": "text",
@@ -10373,7 +10984,7 @@
           "secret": false
         },
         {
-          "uid": "H3xTjAoY4nEfrNKhAsDI0",
+          "uid": "rkgKzAKndFUtHLV1rHyla",
           "name": "monsterStubUrl",
           "value": "https://localhost:5004",
           "type": "text",
@@ -10381,7 +10992,7 @@
           "secret": false
         },
         {
-          "uid": "Z3yHpjHSMTxw72sHe5T57",
+          "uid": "SFS7bTQMZezLklkyfq5wJ",
           "name": "playerStubUrl",
           "value": "https://localhost:5001",
           "type": "text",
@@ -10391,11 +11002,11 @@
       ]
     },
     {
-      "uid": "tYr4Dvb9g6Hpk5iZT3NeS",
+      "uid": "K88h6470nWa1uBJt0t0RX",
       "name": "integration",
       "variables": [
         {
-          "uid": "dCu2aaxkZPFdI37om2qDp",
+          "uid": "4qxDYbG2cXXfO5i08jeJv",
           "name": "gatewayUrl",
           "value": "https://localhost:5005",
           "type": "text",
@@ -10405,11 +11016,11 @@
       ]
     },
     {
-      "uid": "v9wATZJRi5MkyPs0NF3Ai",
+      "uid": "RwLIWikE1rIiN4S9J0nWv",
       "name": "player-component",
       "variables": [
         {
-          "uid": "TXNkIcf9ZiuBNy4DWEuSP",
+          "uid": "NVvNSYqErRUURGSerIGNG",
           "name": "playerUrl",
           "value": "https://localhost:5001",
           "type": "text",

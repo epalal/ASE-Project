@@ -28,7 +28,7 @@ Both diagrams are also in [docs/architecture.md](docs/architecture.md) as Mermai
 
 Every HTTP service exposes an OpenAPI specification (originals in service folders, copies in `docs/openapi/`):
 
-- [Gateway API](gateway/openapi.yaml) ([copy in docs/](docs/openapi/gateway_openapi.yaml))
+- [Gateway API](gateway/openapi.yaml) ([copy in docs/](docs/openapi/gateway.openapi.yaml))
 - [Player Service API](player_service/openapi.yaml) ([copy in docs/](docs/openapi/player_service.openapi.yaml))
 - [Monster Service API](monster_service/openapi.yaml) ([copy in docs/](docs/openapi/monster_service.openapi.yaml))
 - [Encounter Service API](encounter_service/openapi.yaml) ([copy in docs/](docs/openapi/encounter_service.openapi.yaml))
@@ -272,16 +272,44 @@ This runs account/login checks, Monster Service catalog, detail, image, and coll
 
 ### 4. Performance Tests (Locust)
 
-With the full backend stack running (`docker compose up --build -d --wait`):
+`gateway/tests/locustfile.py` loads only the gateway, as the frontend does. Each simulated player mostly plays the core loop (saves a team, opens an encounter, chooses an action, reads the result and the history), and now and then reads the catalogue, the collection and the challenges, logs in again, creates an account or sends an invalid request. Every answer is checked against the game rules as well as its status code.
+
+With the full backend stack running (`docker compose up --build -d --wait`), copy the gateway's CA so Locust can verify its certificate, then start Locust:
 
 ```bash
-pip install locust
-locust -f gateway/tests/locustfile.py --host https://localhost:5005
+docker compose cp gateway:/certs/ca.pem tests/bruno/ca.pem
+pip install locust==2.48.0
+GATEWAY_CA_CERT=tests/bruno/ca.pem locust -f gateway/tests/locustfile.py --host https://localhost:5005
 ```
 
-Open `http://localhost:8089` in your browser, set the number of users and spawn rate, and click **Start** (or run headless, e.g. `locust -f gateway/tests/locustfile.py --host https://localhost:5005 --headless -u 10 -r 2 -t 30s`).
+Open `http://localhost:8089`, set the number of users and the spawn rate, and click **Start**. To run it without the web page, for example with 10 users for 2 minutes:
 
-> **Note on Rate Limits & Kept Test Behavior:** `locustfile.py` is intentionally kept unmodified against the Gateway's per-IP rate limits (`20/min` on `/account` and `/auth`; `30/min` on `/monsters` and `/collection`). When running Locust from a single host (`127.0.0.1`) at higher user counts or spawn rates, hitting those thresholds produces `429 Too Many Requests` responses—and cascading `401 Unauthorized` errors on `/collection`, `/team`, and `/challenges` if `on_start()` fails to retrieve a JWT. This behavior is expected and validates that anti-brute-force and anti-abuse protections work as designed; use a low concurrency/spawn rate when measuring baseline latency under the thresholds.
+```bash
+GATEWAY_CA_CERT=tests/bruno/ca.pem locust -f gateway/tests/locustfile.py --host https://localhost:5005 \
+  --headless -u 10 -r 2 -t 2m
+```
+
+Without `GATEWAY_CA_CERT` the file still runs, but it does not verify the gateway's certificate.
+
+The gateway allows 20 requests a minute per IP address on `/account` and `/auth`, and 30 on `/monsters` and `/collection`, and all simulated players share one address. By default the file spaces those routes under 85% of their limits, so the load goes to the routes without a limit. A `429` that still happens shows as its own row (`... [429 throttled]`) and does not count as a failure. A player can also open at most 10 encounters a minute, so with more users than accounts some encounters get a `429` too.
+
+Settings, all optional:
+
+| Environment variable | Default | Meaning |
+|---|---|---|
+| `GATEWAY_HOST` | `https://localhost:5005` | The gateway's address |
+| `GATEWAY_CA_CERT` | none | The CA file (`ca.pem`); without it the certificate is not verified |
+| `ACCOUNT_POOL_SIZE` | `10` | Accounts created at the start and shared by the simulated players |
+| `RESPECT_LIMITS` | `1` | `0` sends requests at full speed and shows the `429` answers |
+| `FAIL_RATIO` | `0.01` | With `--headless`, the exit code is 1 when more than this share of requests fail |
+| `P95_MS` | `0` (off) | When set, the exit code is 1 if the 95th percentile of all requests is above this many milliseconds |
+
+To check only that the gateway enforces its limit on `/monsters`, name the `RateLimitProbe` user. It sends 35 requests in a row, expects a `429` after 30, waits until the minute has passed and checks that the route answers again. A normal run never starts it.
+
+```bash
+GATEWAY_CA_CERT=tests/bruno/ca.pem locust -f gateway/tests/locustfile.py RateLimitProbe \
+  --host https://localhost:5005 --headless -u 1 -r 1 -t 3m
+```
 
 ---
 

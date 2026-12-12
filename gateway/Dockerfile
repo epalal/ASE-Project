@@ -17,4 +17,7 @@ ENV PYTHONDONTWRITEBYTECODE=1
 
 EXPOSE 5005
 
-CMD ["gunicorn", "--bind", "0.0.0.0:5005", "--workers", "2", "--threads", "4", "--certfile", "/certs/server.pem", "--keyfile", "/certs/server.key", "--access-logfile", "-", "--access-logformat", "%(h)s %(m)s %(U)s %(s)s", "app:create_app()"]
+# --keep-alive 5: an idle connection stays open longer than a client's pause between two
+# requests (the Locust players wait 1 to 3 s). With gunicorn's default of 2 s, the gateway
+# sometimes closed a connection just as the client reused it ("Remote end closed connection").
+CMD ["gunicorn", "--bind", "0.0.0.0:5005", "--workers", "2", "--threads", "4", "--keep-alive", "5", "--certfile", "/certs/server.pem", "--keyfile", "/certs/server.key", "--access-logfile", "-", "--access-logformat", "%(h)s %(m)s %(U)s %(s)s", "app:create_app()"]

@@ -7,6 +7,11 @@ x-certificate-group: &certificate-group
   group_add: ["10000"]
 
 services:
+  db-init:
+    extends:
+      file: social_service/compose.yaml
+      service: db-init
+    container_name: db-init
 
   social-service:
     extends:

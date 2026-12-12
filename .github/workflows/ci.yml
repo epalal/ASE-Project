@@ -242,7 +242,7 @@ jobs:
 
       - name: Run Social Bruno tests
         working-directory: tests/bruno
-        run: bru run social --env social-component --cacert ca.pem
+        run: bru run social --env social-component --cacert ca.pem --verbose
 
       - name: Show logs on failure
         if: failure()

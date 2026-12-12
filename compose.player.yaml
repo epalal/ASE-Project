@@ -35,6 +35,11 @@ services:
     ports:
       - "127.0.0.1:5001:5001"
 
+secrets:
+  player_db_admin_password: { environment: PLAYER_DB_ADMIN_PASSWORD }
+  player_db_password: { environment: PLAYER_DB_PASSWORD }
+  player_redis_password: { environment: PLAYER_REDIS_PASSWORD }
+
 volumes:
   player-db-data:
 

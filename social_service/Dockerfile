@@ -11,6 +11,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app.py player_db.py auth.py rules.py ./
 
+# The code stays owned by root: appuser can read it but not change it.
+RUN useradd -m -r appuser
+ENV PYTHONDONTWRITEBYTECODE=1
+
+USER appuser
+
 RUN mkdir -p /data
 
 EXPOSE 5006

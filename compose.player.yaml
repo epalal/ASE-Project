@@ -27,6 +27,12 @@ services:
       - player-db-net
       - player-db-test
 
+  # One-shot: copies the two secrets player-service needs into its read-only volume.
+  player-secrets-init:
+    extends:
+      file: player_service/compose.yaml
+      service: player-secrets-init
+
   player-service:
     extends:
       file: player_service/compose.yaml
@@ -42,6 +48,7 @@ secrets:
 
 volumes:
   player-db-data:
+  player-service-secrets:
 
 networks:
   gateway-player-net:

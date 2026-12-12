@@ -1,0 +1,27 @@
+info:
+  name: Get Friend Player
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{socialUrl}}/players/me"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenB}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        test("returns the authenticated player's profile", function() {
+          expect(res.status).to.equal(200);
+          const body = res.getBody();
+          expect(body.id).to.equal("tamer-b");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

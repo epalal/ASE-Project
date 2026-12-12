@@ -91,6 +91,8 @@ To stop (add `-ResetVolumes` / `--reset` to also delete persisted DB volumes and
 
 ### 1. Configure Environment Secrets (Manual Setup)
 
+note: If any compatibility issues with WSL Ubuntu rises during execution, you can follow the guide `compatibility problem with WSL.txt`.
+
 From the repository root, create `.env` from `.env.example`:
 
 ```powershell

@@ -1,31 +1,40 @@
 # Bruno tests
 
-The tests are in two Bruno collections.
-
-This folder, `tests/bruno`, is the "Monster Tamers" collection. It follows the course's
-Lab 6 reference solution, with a folder per service, a folder per stub and an environment
-for each way of running them. It holds the Player and Encounter component tests and all
-the integration tests through the gateway.
-
-The Monster Service has its own collection in `tests/bruno/monster/bruno`, in Bruno's
-older `.bru` format. The README at the root of the repository explains how to run it.
-
-`docs/bruno/` has a Bruno JSON copy of each collection: `monster-tamers.bruno.json` and
-`monster-service.bruno.json`.
+One collection for the whole project, laid out like the course's Lab 6 reference
+solution: a folder per service, a folder per stub, and an environment for each way
+of running them.
 
 | Folder | What it tests | Environment |
 |---|---|---|
-| `player` | The Player Service alone: creating an account, logging in with `/auth`, every invalid input, and the lockout after 5 wrong passwords | `player-component` |
 | `encounter` | The Encounter Service's answers: team, challenges, encounters, every error | `encounter-component` |
 | `encounter-stub` | What the Encounter Service asks the Monster Service, and what happens when it fails or refuses | `encounter-component` (component tests only) |
 | `encounter-security` | Hostile input (Lab 8): a body over 10 KB, control characters, `NaN`, huge numbers, text that is not JSON. Forged and expired login tokens (Lab 10): no signature (`alg: none`), signed with another key, expired. Each one must be refused | `encounter-component` |
-| `gateway/player` | Integration: the same Player requests, sent through the gateway | `integration` |
 | `gateway/encounter` | Integration: the Encounter Service's paths through the gateway, on the whole stack with the real Player and Monster services | `integration` |
 
-Each Encounter component folder starts by getting login tokens from the Player Service stub,
-so it can run on its own and nothing secret is stored here. The two forged tokens in
+Each component folder starts by getting login tokens from the Player Service stub, so a folder
+can run on its own and nothing secret is stored here. The two forged tokens in
 `encounter-security` are fake on purpose: one has no signature, and the other was
 signed with a key that was thrown away right after.
+
+## Component tests of the Player Service
+
+The folder `player` calls the real Player Service, with its database and its Redis, and needs no stub. The requests run in the order of their number and use variables set by earlier ones, so run the whole folder. Every run makes new random players, so it can run again on the same database. More detail in [`player/README.md`](./player/README.md).
+
+```
+cp .env.example .env                                   # once, then set the values
+docker compose -f compose.player.yaml up --build -d --wait
+docker compose -f compose.player.yaml cp player-service:/certs/ca.pem tests/bruno/ca.pem
+```
+
+Bruno has to trust the development CA, as for the Encounter Service (below): choose `tests/bruno/ca.pem` in Preferences > General > "Use custom CA Certificate", choose the environment `player-component` and run the folder `player` with the Runner. From the terminal:
+
+```
+cd tests/bruno
+bru run player --env player-component --cacert ca.pem
+```
+
+```
+docker compose -f compose.player.yaml down -v          # stop; -v also deletes the data and certificates
 
 ## Component tests of the Encounter Service
 
@@ -69,6 +78,8 @@ docker run --rm --network encounter-component_default -v "$PWD/tests/bruno:/brun
 Exit code 0 means every test passed.
 
 ## Integration tests through the gateway
+
+`gateway/player` repeats the `player` requests through the gateway, with the real Player Service behind it. The gateway allows 20 requests a minute per address on `/account` and `/auth`, so run it at most once a minute, and two of its requests (no body, a list) accept both the gateway's and the service's error code.
 
 `gateway/encounter` uses no stubs. It makes two new players with random names and
 passwords, logs them in, reads their starters from `/collection`, and then saves a

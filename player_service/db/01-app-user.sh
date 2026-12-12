@@ -2,6 +2,8 @@
 # Runs once, as the admin user, when player-db is first created.
 # The admin creates and owns the schema; player_app can only read and add rows.
 set -e
+# The password comes from a Docker secret (a file), not from the environment.
+PLAYER_DB_PASSWORD="$(cat "$PLAYER_DB_PASSWORD_FILE")"
 psql -v ON_ERROR_STOP=1 --single-transaction \
      -v app_password="$PLAYER_DB_PASSWORD" -v db_name="$POSTGRES_DB" \
      --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<'EOSQL'

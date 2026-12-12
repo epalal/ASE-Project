@@ -1,6 +1,13 @@
 x-certificate-group: &certificate-group
   group_add: ["10000"]
 
+# The passwords come from .env but reach the containers as files in /run/secrets, so
+# `docker inspect` shows a path and not the password.
+secrets:
+  player_db_admin_password: { environment: PLAYER_DB_ADMIN_PASSWORD }
+  player_db_password: { environment: PLAYER_DB_PASSWORD }
+  player_redis_password: { environment: PLAYER_REDIS_PASSWORD }
+
 services:
   player-redis:
     build:
@@ -15,30 +22,18 @@ services:
     user: redis
     <<: *certificate-group
     # --port 0: no plain-text port. TLS only; the client proves nothing (the password does).
+    secrets: [player_redis_password]
+    # exec: redis-server becomes the main process. The password is read from the secret
+    # when the container starts, so the command in `docker inspect` has no password.
     command:
-      - redis-server
-      - "--port"
-      - "0"
-      - "--tls-port"
-      - "6379"
-      - "--tls-cert-file"
-      - /certs/server.pem
-      - "--tls-key-file"
-      - /certs/server.key
-      - "--tls-ca-cert-file"
-      - /certs/ca.pem
-      - "--tls-auth-clients"
-      - "no"
-      - "--tls-protocols"
-      - "TLSv1.2 TLSv1.3"
-      - "--save"
-      - ""
-      - "--appendonly"
-      - "no"
-      - "--requirepass"
-      - "${PLAYER_REDIS_PASSWORD:?set it in .env}"
-    environment:
-      REDISCLI_AUTH: ${PLAYER_REDIS_PASSWORD}  # used by the health check
+      - sh
+      - -c
+      - >-
+        exec redis-server --port 0 --tls-port 6379
+        --tls-cert-file /certs/server.pem --tls-key-file /certs/server.key
+        --tls-ca-cert-file /certs/ca.pem --tls-auth-clients no
+        --tls-protocols "TLSv1.2 TLSv1.3" --save "" --appendonly no
+        --requirepass "$$(cat /run/secrets/player_redis_password)"
     networks:
       - player-redis-net  # only the Player Service shares it
     volumes:
@@ -47,7 +42,7 @@ services:
       tls-init:
         condition: service_completed_successfully
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli --tls --cacert /certs/ca.pem -h localhost ping | grep -q PONG"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(cat /run/secrets/player_redis_password)\" redis-cli --tls --cacert /certs/ca.pem -h localhost ping | grep -q PONG"]
       interval: 3s
       timeout: 2s
       retries: 10
@@ -55,11 +50,12 @@ services:
   player-db:
     build: ./db
     <<: *certificate-group
+    secrets: [player_db_admin_password, player_db_password]
     environment:
       POSTGRES_USER: player_admin
-      POSTGRES_PASSWORD: ${PLAYER_DB_ADMIN_PASSWORD:?set it in .env}
       POSTGRES_DB: player_db
-      PLAYER_DB_PASSWORD: ${PLAYER_DB_PASSWORD:?set it in .env}
+      POSTGRES_PASSWORD_FILE: /run/secrets/player_db_admin_password
+      PLAYER_DB_PASSWORD_FILE: /run/secrets/player_db_password
       PGDATA: /var/lib/postgresql/data/pgdata
     networks:
       - player-db-net  # only the Player Service shares it
@@ -75,16 +71,32 @@ services:
       timeout: 3s
       retries: 20
 
+  # Compose cannot put an `environment:` secret into a `read_only` container. This one-shot
+  # service receives the two secrets and copies them to a volume that player-service
+  # mounts read-only.
+  player-secrets-init:
+    image: redis:7-alpine
+    user: root
+    network_mode: none
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    secrets: [player_db_password, player_redis_password]
+    entrypoint: ["sh", "-c"]
+    command: ["cp -f /run/secrets/player_db_password /run/secrets/player_redis_password /out/ && chmod 0444 /out/*"]
+    volumes:
+      - player-service-secrets:/out
+
   player-service:
     build: .
     <<: *certificate-group
     environment:
-      DATABASE_URL: "postgresql://player_app:${PLAYER_DB_PASSWORD}@player-db:5432/player_db?sslmode=verify-full&sslrootcert=/certs/ca.pem"
+      DB_HOST_URL: "postgresql://player_app@player-db:5432/player_db?sslmode=verify-full&sslrootcert=/certs/ca.pem"
+      DB_PASSWORD_FILE: /run/secrets/player_db_password
       JWT_PRIVATE_KEY_PATH: /certs/jwt_private.pem
       REDIS_HOST: player-redis
       REDIS_PORT: 6379
       REDIS_CA_CERT_PATH: /certs/ca.pem
-      REDIS_PASSWORD: ${PLAYER_REDIS_PASSWORD}
+      REDIS_PASSWORD_FILE: /run/secrets/player_redis_password
     cap_drop: ["ALL"]
     security_opt: ["no-new-privileges:true"]
     read_only: true
@@ -96,7 +108,10 @@ services:
       - player-redis-net
     volumes:
       - player-service-certs:/certs:ro
+      - player-service-secrets:/run/secrets:ro
     depends_on:
+      player-secrets-init:
+        condition: service_completed_successfully
       tls-init:
         condition: service_completed_successfully
       player-db:
@@ -112,6 +127,7 @@ services:
 
 volumes:
   player-db-data:
+  player-service-secrets:
 
 networks:
   gateway-player-net:

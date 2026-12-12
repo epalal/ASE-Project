@@ -120,7 +120,8 @@ def test_player_service_is_locked_down(compose):
     assert service["cap_drop"] == ["ALL"]
     assert "no-new-privileges:true" in service["security_opt"]
     assert service["read_only"] is True
-    assert "/tmp" in service["tmpfs"]
+    # "/tmp" is the name of a tmpfs mount in compose.yaml, not a temporary file the code makes.
+    assert "/tmp" in service["tmpfs"]  # nosec B108
     assert "ports" not in service  # nothing is published
 
 

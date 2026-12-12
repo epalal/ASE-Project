@@ -1,1 +1,2 @@
 pytest
+pyjwt[crypto]

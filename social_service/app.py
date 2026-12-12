@@ -93,7 +93,8 @@ def friends_route():
     except ValueError as exc:
         print(exc)
         return jsonify(error=str(exc)), 400
-    except Exception:
+    except Exception as e:
+        print(e)
         return jsonify(error="Could not add friendship; check that both players exist."), 400
 
     # POST creates a relationship; report whether it was newly created.

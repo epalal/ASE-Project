@@ -5,7 +5,10 @@ services:
   db-init:
     build: .
     user: "0:0"
-    entrypoint: "mkdir -p /data && sqlite3 /data/players.db 'PRAGMA user_version;' && chown -R 10001:10000 /data"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - "mkdir -p /data && python3 -c \"import sqlite3; db=sqlite3.connect('/data/players.db'); db.execute('PRAGMA user_version'); db.close()\" && chown -R 10001:10000 /data"
     volumes:
       - player_data:/data
 

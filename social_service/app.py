@@ -91,10 +91,8 @@ def friends_route():
         friend_id = data.get("friend_id")
         added = db.add_friend(g.player_id, friend_id)
     except ValueError as exc:
-        print(exc)
         return jsonify(error=str(exc)), 400
     except Exception as e:
-        print(e)
         return jsonify(error="Could not add friendship; check that both players exist."), 400
 
     # POST creates a relationship; report whether it was newly created.

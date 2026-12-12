@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [encounter_service, monster_service, player_service, gateway]
+        service: [encounter_service, monster_service, player_service, social_service, gateway]
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
@@ -210,6 +210,47 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose -f compose.monster.yaml down -v
+
+  component-social:
+    name: Component tests (social)
+    needs: unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install the Bruno CLI
+        run: npm install -g @usebruno/cli@4.3.0
+
+      - name: Make throwaway secrets for this run
+        run: |
+          grep -E '^[A-Z_]+=' .env.example | cut -d= -f1 | while read -r name; do
+            echo "$name=$(openssl rand -hex 16)"
+          done > .env
+
+      - name: Start Social component stack
+        run: docker compose -f compose.social.yaml up --build -d --wait
+
+      - name: Trust our certificate authority
+        run: docker compose -f compose.social.yaml cp social-service:/certs/ca.pem tests/bruno/ca.pem
+
+      - name: Run Social Bruno tests
+        working-directory: tests/bruno
+        run: bru run social --env social-component --cacert ca.pem
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f compose.social.yaml logs
+
+      - name: Stop Social component stack
+        if: always()
+        run: docker compose -f compose.social.yaml down -v
 
   integration:
     name: Full-stack integration (Gateway + Standalone Frontend)

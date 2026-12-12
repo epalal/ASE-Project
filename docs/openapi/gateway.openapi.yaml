@@ -8,7 +8,7 @@ info:
     The only public entry point of the game. The gateway sends each request to the
     service that owns it and gives back that service's answer unchanged, so the
     requests, answers and errors below are copied from the services' own OpenAPIs
-    (player_service, monster_service and encounter_service). gateway/tests/test_openapi.py
+    (player_service, monster_service, encounter_service and social_service). gateway/tests/test_openapi.py
     checks that the copied schemas stay the same as the originals and that every
     gateway route is described here.
 
@@ -18,19 +18,32 @@ info:
     from a service that has no `message` comes back as `upstream_error`, with the
     service's code as the message.
 
+    Every route can also answer 404 `not_found` (a path the gateway does not have) or 405
+    `method_not_allowed`, both in the same JSON shape, and 500 `server_error` for an
+    unexpected failure. A service's 500 comes back as it is.
+
+    The gateway passes on only the `error` and `message` of a service's error, never its
+    headers: the `WWW-Authenticate` header that the services add to a 401 does not reach
+    the client.
+
     The answer to `POST /auth` carries `Cache-Control: no-store` and `Pragma: no-cache`
     (RFC 6749, section 5.1): the gateway adds them itself, so no cache keeps a token.
 
-    Every answer has the CORS headers `Access-Control-Allow-Origin` (the frontend's address
-    only), `Access-Control-Allow-Headers: Authorization, Content-Type` and
+    Every answer has the CORS headers `Access-Control-Allow-Origin`,
+    `Access-Control-Allow-Headers: Authorization, Content-Type` and
     `Access-Control-Allow-Methods: GET, POST, PUT, OPTIONS`, plus `Vary: Origin`.
+    `Access-Control-Allow-Origin` repeats the request's `Origin` when it is the frontend's
+    address (`FRONTEND_ORIGIN`), `https://localhost:8080` or `https://127.0.0.1:8080`;
+    for any other origin it is the frontend's address.
 servers:
 - url: https://localhost:5005
 tags:
 - name: Players
   description: Accounts and Authentication (Player Service)
-- name: Monsters
-  description: The catalogue, images and the player's collection (Monster Service)
+- name: Catalog
+  description: The monsters of the game, their details and images (Monster Service)
+- name: Collection
+  description: The monsters a player owns (Monster Service)
 - name: Team
   description: The three monsters a player takes into an encounter (Encounter Service)
 - name: Challenges
@@ -39,6 +52,8 @@ tags:
   description: Opening an encounter and choosing an action (Encounter Service)
 - name: History
   description: The player's previous encounters (Encounter Service)
+- name: Friends
+  description: Profiles, friends and challenges between players (Social Service)
 - name: Gateway
   description: The gateway itself
 paths:
@@ -383,6 +398,7 @@ paths:
                     error:
                       enum:
                       - invalid_input
+                      - invalid_request
                       - team_size
                       - duplicate_monster
                       - not_owned
@@ -599,7 +615,7 @@ paths:
                 closed_at: null
         '400':
           description: |-
-            `invalid_input`: the body is not `{"challenge_id": <whole number from 1>}`
+            `invalid_input`: the body is not `{"challenge_id": <whole number from 1 to 2147483647>}`
 
             The gateway answers 400 `invalid_request` itself, without asking the service, when the body is not a JSON object (empty, not JSON, `NaN` or `Infinity`, or a list).
           content:
@@ -609,7 +625,9 @@ paths:
                 - $ref: '#/components/schemas/Error'
                 - properties:
                     error:
-                      const: invalid_input
+                      enum:
+                      - invalid_input
+                      - invalid_request
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -701,7 +719,7 @@ paths:
           description: |-
             `encounter_not_found`: the player has no encounter with this ID. An
             encounter of another player gives the same answer, so nobody can learn
-            which IDs exist.
+            which IDs exist. An ID that is not a valid UUID gives the same answer.
           content:
             application/json:
               schema:
@@ -740,7 +758,9 @@ paths:
         seconds until the Monster Service answers, without waiting for the player,
         and also before the player's next encounter, so that fight uses the new
         stats. If the Monster Service refuses the reward, `reward_status` is `failed`
-        and it is not sent again. This endpoint never answers 502 or 504.
+        and it is not sent again. The Monster Service never makes this endpoint answer 502 or 504 (a reward that cannot be sent stays
+        `pending`), but the gateway answers `upstream_error` (502) or `upstream_timeout` (504) when it
+        cannot reach the Encounter Service.
       operationId: chooseAction
       parameters:
       - name: encounter_id
@@ -818,14 +838,16 @@ paths:
                 - $ref: '#/components/schemas/Error'
                 - properties:
                     error:
-                      const: invalid_input
+                      enum:
+                      - invalid_input
+                      - invalid_request
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
           description: |-
             `encounter_not_found`: the player has no encounter with this ID. An
             encounter of another player gives the same answer, so nobody can learn
-            which IDs exist.
+            which IDs exist. An ID that is not a valid UUID gives the same answer.
           content:
             application/json:
               schema:
@@ -887,6 +909,7 @@ paths:
   /monsters/{monster_id}:
     get:
       summary: Returns the details of a specific monster (US-11)
+      description: The catalogue has the monsters with ID 1 to 16. Any other ID, including a text or a negative number, gives 404.
       tags:
       - Catalog
       parameters:
@@ -965,13 +988,271 @@ paths:
                     items:
                       $ref: '#/components/schemas/OwnedMonster'
         '401':
-          description: Token JWT missing, expired, or invalid
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
+  /players/me:
+    get:
+      tags:
+      - Friends
+      operationId: getMyPlayer
+      summary: The caller's profile, created with defaults if missing
+      security:
+      - PlayerToken: []
+      responses:
+        '200':
+          description: The profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Player'
+        '401':
+          description: '`upstream_error`: missing or invalid token (the Social Service sends no `message`, so the gateway reshapes its error)'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '429':
-          $ref: '#/components/responses/RateLimited'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
+    put:
+      tags:
+      - Friends
+      operationId: replaceMyPlayer
+      summary: Replace the caller's profile
+      security:
+      - PlayerToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, avatar]
+              properties:
+                name:
+                  type: string
+                avatar:
+                  type: string
+                faction:
+                  type: [string, 'null']
+      responses:
+        '200':
+          description: The new profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Player'
+        '400':
+          description: '`invalid_request` (from the gateway) or `upstream_error` (from the Social Service)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: '`upstream_error`: missing or invalid token (the Social Service sends no `message`, so the gateway reshapes its error)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
+  /players/me/friends:
+    get:
+      tags:
+      - Friends
+      operationId: getMyFriends
+      summary: The caller's friends
+      security:
+      - PlayerToken: []
+      responses:
+        '200':
+          description: Friend list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [friends]
+                properties:
+                  friends:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Player'
+        '401':
+          description: '`upstream_error`: missing or invalid token (the Social Service sends no `message`, so the gateway reshapes its error)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: The caller has no profile yet (call GET /players/me first)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
+    post:
+      tags:
+      - Friends
+      operationId: addFriend
+      summary: Add a friend
+      security:
+      - PlayerToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [friend_id]
+              properties:
+                friend_id:
+                  type: string
+      responses:
+        '201':
+          description: Friendship created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [player_id, friend_id]
+                properties:
+                  player_id: {type: string}
+                  friend_id: {type: string}
+        '200':
+          description: They were already friends
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message: {type: string}
+        '400':
+          description: '`invalid_request` (from the gateway) or `upstream_error` (from the Social Service)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: '`upstream_error`: missing or invalid token (the Social Service sends no `message`, so the gateway reshapes its error)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: The caller has no profile yet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
+  /players/{player_2_id}/challenge:
+    parameters:
+    - name: player_2_id
+      in: path
+      required: true
+      description: ID of the other player
+      schema:
+        type: string
+    get:
+      tags:
+      - Friends
+      operationId: getChallenge
+      summary: The challenge with another player
+      security:
+      - PlayerToken: []
+      responses:
+        '200':
+          description: The challenge
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FriendChallenge'
+        '400':
+          description: '`invalid_request` (from the gateway) or `upstream_error` (from the Social Service)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: '`upstream_error`: missing or invalid token (the Social Service sends no `message`, so the gateway reshapes its error)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Challenge or player not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '502':
+          $ref: '#/components/responses/UpstreamError'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
+    post:
+      tags:
+      - Friends
+      operationId: createChallenge
+      summary: Create or answer a challenge
+      description: No request body.
+      security:
+      - PlayerToken: []
+      responses:
+        '201':
+          description: Challenge created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FriendChallenge'
+        '200':
+          description: Pending challenge answered and resolved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FriendChallenge'
+        '400':
+          description: '`invalid_request` (from the gateway) or `upstream_error` (from the Social Service)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: '`upstream_error`: missing or invalid token (the Social Service sends no `message`, so the gateway reshapes its error)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Player not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: A challenge for this pair already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '502':
           $ref: '#/components/responses/UpstreamError'
         '504':
@@ -1036,14 +1317,6 @@ components:
                   const: request_entity_too_large
     Unauthorized:
       description: '`unauthorized`: no token, or a token that is forged, expired, for another audience or issuer, or missing a claim'
-      headers:
-        WWW-Authenticate:
-          description: 'RFC 6750: `Bearer` when no token was sent, `Bearer error="invalid_token"` when the token was refused.'
-          schema:
-            type: string
-            enum:
-            - Bearer
-            - Bearer error="invalid_token"
       content:
         application/json:
           schema:
@@ -1085,15 +1358,6 @@ components:
             - properties:
                 error:
                   const: monster_service_timeout
-    InvalidBody:
-      description: The gateway answers 400 `invalid_request` itself, without asking the service, when the body is not a JSON object (empty, not JSON, `NaN` or `Infinity`, or a list).
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-          example:
-            error: invalid_request
-            message: Request body must be a JSON object
     InvalidPathId:
       description: '`invalid_request`: an ID or file name in the URL is longer than 128 characters or has a control character, `/`, `\` or `..`. The gateway answers this itself.'
       content:
@@ -1461,3 +1725,30 @@ components:
           example: 3
         monster:
           $ref: '#/components/schemas/Monster'
+    Player:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        avatar:
+          type: [string, 'null']
+        faction:
+          type: [string, 'null']
+    FriendChallenge:
+      type: object
+      required: [challenge_id, player_1, player_2, winner, status]
+      properties:
+        challenge_id:
+          type: integer
+        player_1:
+          type: string
+        player_2:
+          type: string
+        winner:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [pending, completed]

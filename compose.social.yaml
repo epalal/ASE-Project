@@ -20,6 +20,10 @@ services:
     container_name: social-service
     ports:
       - "127.0.0.1:5006:5006"
+    depends_on:
+      - player-service
+      - encounter-service
+      - monster-service
   
   encounter-service:
     build: ./encounter_stub

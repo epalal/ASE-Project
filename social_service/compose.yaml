@@ -2,8 +2,16 @@ x-certificate-group: &certificate-group
   group_add: ["10000"]
 
 services:
+  db-init:
+    build: .
+    user: "0:0"
+    entrypoint: "mkdir -p /data && sqlite3 /data/players.db 'PRAGMA user_version;' && chown -R 10001:10000 /data"
+    volumes:
+      - player_data:/data
+
   social-service:
     build: .
+    user: "10001:10000"
     <<: *certificate-group
     volumes:
       - player_data:/data
@@ -13,6 +21,8 @@ services:
       JWT_PUBLIC_KEY_PATH: /certs/jwt_public.pem
       CA_PATH: /certs/ca.pem
     depends_on:
+      db-init:
+        condition: service_completed_successfully
       tls-init:
         condition: service_completed_successfully
 

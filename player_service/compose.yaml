@@ -71,10 +71,24 @@ services:
       timeout: 3s
       retries: 20
 
+  # Compose cannot put an `environment:` secret into a `read_only` container. This one-shot
+  # service receives the two secrets and copies them to a volume that player-service
+  # mounts read-only.
+  player-secrets-init:
+    image: redis:7-alpine
+    user: root
+    network_mode: none
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    secrets: [player_db_password, player_redis_password]
+    entrypoint: ["sh", "-c"]
+    command: ["cp -f /run/secrets/player_db_password /run/secrets/player_redis_password /out/ && chmod 0444 /out/*"]
+    volumes:
+      - player-service-secrets:/out
+
   player-service:
     build: .
     <<: *certificate-group
-    secrets: [player_db_password, player_redis_password]
     environment:
       DB_HOST_URL: "postgresql://player_app@player-db:5432/player_db?sslmode=verify-full&sslrootcert=/certs/ca.pem"
       DB_PASSWORD_FILE: /run/secrets/player_db_password
@@ -94,7 +108,10 @@ services:
       - player-redis-net
     volumes:
       - player-service-certs:/certs:ro
+      - player-service-secrets:/run/secrets:ro
     depends_on:
+      player-secrets-init:
+        condition: service_completed_successfully
       tls-init:
         condition: service_completed_successfully
       player-db:
@@ -110,6 +127,7 @@ services:
 
 volumes:
   player-db-data:
+  player-service-secrets:
 
 networks:
   gateway-player-net:

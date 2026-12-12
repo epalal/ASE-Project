@@ -48,7 +48,10 @@ def test_each_password_is_a_secret_taken_from_the_env_file_and_given_only_where_
         "player_redis_password": {"environment": "PLAYER_REDIS_PASSWORD"},
     }
     services = config["services"]
-    assert sorted(services["player-service"]["secrets"]) == ["player_db_password", "player_redis_password"]
+    # player-service is read-only, so it gets its two secrets through a volume.
+    assert sorted(services["player-secrets-init"]["secrets"]) == ["player_db_password", "player_redis_password"]
+    assert "secrets" not in services["player-service"]
+    assert "player-service-secrets:/run/secrets:ro" in services["player-service"]["volumes"]
     assert sorted(services["player-db"]["secrets"]) == ["player_db_admin_password", "player_db_password"]
     assert services["player-redis"]["secrets"] == ["player_redis_password"]
 

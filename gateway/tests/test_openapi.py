@@ -26,6 +26,7 @@ COPIED_SCHEMAS = {
         "TeamMonster", "WildMonster", "Encounter",
     ],
     "monster_service/openapi.yaml": ["Monster", "OwnedMonster"],
+    "social_service/openapi.yaml": ["Player", "FriendChallenge"],
 }  # fmt: skip
 
 

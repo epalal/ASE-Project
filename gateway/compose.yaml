@@ -61,6 +61,7 @@ services:
       AUTH_URL: https://player-service:5001
       MONSTER_URL: https://monster-service:5002
       ENCOUNTER_URL: https://encounter-service:5003
+      SOCIAL_URL: https://social-service:5006
       CA_CERT_PATH: /certs/ca.pem
       FRONTEND_ORIGIN: https://localhost:8080
       RATELIMIT_STORAGE_URI: rediss://rate-limit-store:6379/0
@@ -89,6 +90,8 @@ services:
       monster-service:
         condition: service_healthy
       encounter-service:
+        condition: service_healthy
+      social-service:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://localhost:5005/health', context=ssl.create_default_context(cafile='/certs/ca.pem'), timeout=2)"]

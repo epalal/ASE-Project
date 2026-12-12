@@ -144,7 +144,7 @@ def test_the_line_reaches_stdout_without_any_logging_setup():
     assert json.loads(line)["outcome"] == "denied"
 
 
-@pytest.mark.parametrize("setting", ["AUTH_URL", "MONSTER_URL", "ENCOUNTER_URL"])
+@pytest.mark.parametrize("setting", ["AUTH_URL", "MONSTER_URL", "ENCOUNTER_URL", "SOCIAL_URL"])
 def test_the_gateway_does_not_start_with_a_plain_http_service_url(setting):
     """Passwords and tokens go to these services: a URL without TLS stops the start-up."""
     with pytest.raises(RuntimeError, match=setting):

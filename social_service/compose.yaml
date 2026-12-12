@@ -20,6 +20,11 @@ services:
       - player_data:/data
       - social-service-certs:/certs:ro
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl, socket; ssl.create_default_context(cafile='/certs/ca.pem').wrap_socket(socket.create_connection(('localhost', 5006), 2), server_hostname='localhost').close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     environment:
       JWT_PUBLIC_KEY_PATH: /certs/jwt_public.pem
       CA_PATH: /certs/ca.pem

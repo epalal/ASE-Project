@@ -1,0 +1,16 @@
+info:
+  name: Missing Token
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: "{{socialUrl}}/players/me/friends"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        test("rejects a request without a token", function() {
+          expect(res.status).to.equal(401);
+        });

@@ -11,6 +11,8 @@ import rules
 app = Flask(__name__)
 # DATABASE = "players.db"
 DATABASE = os.environ.get("DATABASE_PATH", "/data/players.db")
+ENCOUNTER_URL = "https://encounter-service:5003"
+MONSTER_URL = "https://monster-service:5002"
 
 
 def get_db():
@@ -57,12 +59,14 @@ def player_route():
 
     if "name" not in data:
         return jsonify(error="Missing required field: name."), 400
-
-    # PUT replaces the player's data; omitted optional fields become null.
+    if "avatar" not in data:
+        return jsonify(error="Missing required field: avatar."), 400
+    
+    # Replacing the player's data
     db.set_player(
         player_id=g.player_id,
         name=data["name"],
-        avatar=data.get("avatar"),
+        avatar=data["avatar"],
         faction=data.get("faction"),
     )
     return jsonify(db.get_player(g.player_id)), 200
@@ -117,65 +121,68 @@ def challenge_route(player_2_id):
     # refer to the same challenge.
     first, second = sorted((g.player_id, player_2_id))
 
+    # Get challenge status
+    row = db.conn.execute("""
+        SELECT challenge_id, player_1, player_2, winner,
+                CASE WHEN winner IS NULL THEN 'pending'
+                    ELSE 'completed'
+                END AS status
+        FROM Challenge
+        WHERE MIN(player_1, player_2) = ?
+            AND MAX(player_1, player_2) = ?
+    """, (first, second)).fetchone()
+    # print(dict(row))
     if request.method == "GET":
-        row = db.conn.execute("""
-            SELECT challenge_id, player_1, player_2, winner,
-                   CASE WHEN winner IS NULL THEN 'pending'
-                        ELSE 'completed'
-                   END AS status
-            FROM Challenge
-            WHERE MIN(player_1, player_2) = ?
-              AND MAX(player_1, player_2) = ?
-        """, (first, second)).fetchone()
-        print(dict(row))
-
         if row is None:
             return jsonify(error="Challenge not found."), 404
         data = dict(row)
-        if data["player_2"] and not data["winner"]:
-            
-            # session.headers["X-Internal-Secret"] = "internal_service_secret"
-            
-            # b'{"monster_ids":["4","2","3"]}\n'
-            # b'{"error":"invalid_input","message":"Send a valid friend_id."}\n'
-            team_1 = json.loads(session.get("https://encounter-service:5003/friend_team", params={"friend_id": data["player_1"]}).content)
-            team_2 = json.loads(session.get("https://encounter-service:5003/friend_team", params={"friend_id": data["player_2"]}).content)
-            # if "monster_ids" not in team_1 or "monster_ids" not in team_2:
-            #     return jsonify(error="Setup a team first."), 400
-            monsters = json.loads(session.get("https://monster-service:5002/monsters").content)
-            winner = rules.extract_winner(team_1, team_2, monsters)
-            winner = data["player_1"] if winner == 1 else data["player_2"]
-            print("Winner:", winner)
-            # except: winner = random.choice([data["player_1"], data["player_2"]])
+        return jsonify(data)
+    if request.method == "POST":
+        if row is not None:
+            data = dict(row)
+            if data.get("player_2") == g.player_id and not data.get("winner"):
+                # Player 2 has joined: resolving the challenge
+                # b'{"monster_ids":["4","2","3"]}\n'
+                # b'{"error":"invalid_input","message":"Send a valid friend_id."}\n'
+                team_1 = json.loads(session.get(ENCOUNTER_URL + "/friend_team", params={"friend_id": data["player_1"]}).content)
+                team_2 = json.loads(session.get(ENCOUNTER_URL + "/friend_team", params={"friend_id": data["player_2"]}).content)
+                # if "monster_ids" not in team_1 or "monster_ids" not in team_2:
+                #     return jsonify(error="Setup a team first."), 400
+                monsters = json.loads(session.get(MONSTER_URL + "/monsters").content)
+                winner = rules.extract_winner(team_1, team_2, monsters)
+                winner = data["player_1"] if winner == 1 else data["player_2"]
+                # print("Winner:", winner)
+                # except: winner = random.choice([data["player_1"], data["player_2"]])
+                cursor = db.conn.execute("""
+                    UPDATE Challenge
+                    SET winner=?
+                    WHERE challenge_id=?
+                """, (winner, data["challenge_id"]))
+                db.conn.commit()
+                data["status"] = "completed"
+                data["winner"] = winner
+                return jsonify(data), 200
+        # Create a new challenge
+        team = json.loads(session.get(ENCOUNTER_URL + "/friend_team", params={"friend_id": g.player_id}).content)
+        if "monster_ids" not in team:
+            return jsonify(error="Setup a team first."), 400
+        try:
             cursor = db.conn.execute("""
-                UPDATE Challenge
-                SET winner=?
-                WHERE challenge_id=?
-            """, (winner, data["challenge_id"]))
+                DELETE FROM Challenge
+                WHERE player_1=? AND player_2=?
+            """, (first, second))
             db.conn.commit()
-            data["status"] = "completed"
-        return jsonify(dict(row))
+            cursor = db.conn.execute("""
+                INSERT INTO Challenge (player_1, player_2)
+                VALUES (?, ?)
+            """, (first, second))
+            db.conn.commit()
+        except Exception:
+            db.conn.rollback()
+            return jsonify(error="A challenge for this player pair already exists."), 409
 
-    team = json.loads(session.get("https://encounter-service:5003/friend_team", params={"friend_id": g.player_id}).content)
-    if "monster_ids" not in team:
-        return jsonify(error="Setup a team first."), 400
-    try:
-        cursor = db.conn.execute("""
-            DELETE FROM Challenge
-            WHERE player_1=? AND player_2=?
-        """, (first, second))
-        db.conn.commit()
-        cursor = db.conn.execute("""
-            INSERT INTO Challenge (player_1, player_2)
-            VALUES (?, ?)
-        """, (first, second))
-        db.conn.commit()
-    except Exception:
-        db.conn.rollback()
-        return jsonify(error="A challenge for this player pair already exists."), 409
-
-    challenge = db.get_challenge_status(cursor.lastrowid)
-    return jsonify(challenge), 201
+        challenge = db.get_challenge_status(cursor.lastrowid)
+        return jsonify(challenge), 201
 
 
 if __name__ == "__main__":

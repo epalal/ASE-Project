@@ -1,0 +1,20 @@
+info:
+  name: Challenge Self
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{socialUrl}}/players/tamer-a/challenge"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenA}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        test("rejects a self-challenge", function() {
+          expect(res.status).to.equal(400);
+          expect(res.getBody().error).to.contain("themselves");
+        });

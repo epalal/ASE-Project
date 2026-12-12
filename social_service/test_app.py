@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
-import jwt
+import jwt, json
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives import serialization
 
@@ -134,37 +134,145 @@ def test_friends_list_and_add(client):
     assert response.status_code == 200
     assert [p["id"] for p in response.json["friends"]] == ["player-b"]
 
-'''
-def test_challenge_creation_and_duplicate(client):
-    headers = auth_headers()
+
+class FakeResponse:
+    def __init__(self, payload):
+        self.content = json.dumps(payload).encode()
+
+
+class FakeSession:
+    def __init__(self, responses):
+        self.responses = responses
+        self.verify = None
+        self.calls = []
+
+    def get(self, url, params=None):
+        self.calls.append((url, params))
+        return FakeResponse(self.responses[url])
+
+
+def test_challenge_post_creates_challenge(client, monkeypatch):
+    session = FakeSession({
+        "https://encounter-service:5003/friend_team": {
+            "monster_ids": ["1", "2", "3"]
+        }
+    })
+    monkeypatch.setattr(flask_app.requests, "Session", lambda: session)
 
     response = client.post(
         "/players/player-b/challenge",
-        headers=headers,
+        headers=auth_headers(),
     )
+
     assert response.status_code == 201
-    assert response.json["status"] == "pending"
+    assert response.json["player_1"] == "player-a"
+    assert response.json["player_2"] == "player-b"
+
+
+def test_challenge_post_requires_team(client, monkeypatch):
+    session = FakeSession({
+        "https://encounter-service:5003/friend_team": {}
+    })
+    monkeypatch.setattr(flask_app.requests, "Session", lambda: session)
 
     response = client.post(
         "/players/player-b/challenge",
-        headers=headers,
+        headers=auth_headers(),
     )
-    assert response.status_code == 201
+
+    assert response.status_code == 400
+    assert response.json["error"] == "Setup a team first."
 
 
-def test_challenge_pair_is_order_independent(client):
-    headers = auth_headers()
+def test_challenge_post_rejects_self_challenge(client, monkeypatch):
+    session = FakeSession({})
+    monkeypatch.setattr(flask_app.requests, "Session", lambda: session)
 
+    response = client.post(
+        "/players/player-a/challenge",
+        headers=auth_headers(),
+    )
+
+    assert response.status_code == 400
+    assert response.json["error"] == "A player cannot challenge themselves."
+
+
+def test_challenge_post_rejects_unknown_player(client, monkeypatch):
+    session = FakeSession({})
+    monkeypatch.setattr(flask_app.requests, "Session", lambda: session)
+
+    response = client.post(
+        "/players/unknown-player/challenge",
+        headers=auth_headers(),
+    )
+
+    assert response.status_code == 404
+    assert response.json["error"] == "Both players must exist."
+
+
+def test_challenge_get_returns_not_found(client, monkeypatch):
+    session = FakeSession({})
+    monkeypatch.setattr(flask_app.requests, "Session", lambda: session)
+
+    response = client.get(
+        "/players/player-b/challenge",
+        headers=auth_headers(),
+    )
+
+    assert response.status_code == 404
+    assert response.json["error"] == "Challenge not found."
+
+
+def test_challenge_get_resolves_pending_challenge(client, monkeypatch):
+    session = FakeSession({
+        "https://encounter-service:5003/friend_team": {
+            "monster_ids": ["1", "2"]
+        },
+        "https://monster-service:5002/monsters": [
+            {"id": "1"},
+            {"id": "2"},
+        ],
+    })
+    monkeypatch.setattr(flask_app.requests, "Session", lambda: session)
+    monkeypatch.setattr(flask_app.rules, "extract_winner", lambda *_args: 1)
+
+    # Create the pending challenge first.
+    create_session = FakeSession({
+        "https://encounter-service:5003/friend_team": {
+            "monster_ids": ["1", "2"]
+        }
+    })
+    monkeypatch.setattr(
+        flask_app.requests, "Session", lambda: create_session
+    )
     created = client.post(
         "/players/player-b/challenge",
-        headers=headers,
+        headers=auth_headers(),
     )
     assert created.status_code == 201
 
-    fetched = client.get(
+    # The GET handler requests both players' teams, then the monster list.
+    session.responses["https://encounter-service:5003/friend_team"] = {
+        "monster_ids": ["3", "4"]
+    }
+    monkeypatch.setattr(flask_app.requests, "Session", lambda: session)
+
+    response = client.get(
         "/players/player-b/challenge",
-        headers=headers,
+        headers=auth_headers(),
     )
-    assert fetched.status_code == 200
-    assert fetched.json["challenge_id"] == created.json["challenge_id"]
-'''
+
+    assert response.status_code == 200
+    assert ("https://monster-service:5002/monsters", None) in session.calls
+
+    # The handler updates the database even though its response is built from
+    # the row fetched before that update.
+    db = PlayerDatabase(str(flask_app.DATABASE))
+    try:
+        row = db.conn.execute(
+            "SELECT winner FROM Challenge WHERE challenge_id = ?",
+            (created.json["challenge_id"],),
+        ).fetchone()
+        assert row["winner"] == "player-a"
+    finally:
+        db.close()

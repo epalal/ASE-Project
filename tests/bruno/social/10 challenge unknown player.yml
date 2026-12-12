@@ -1,0 +1,20 @@
+info:
+  name: Challenge Unknown Player
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{socialUrl}}/players/unknown-player/challenge"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenA}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        test("rejects a challenge to an unknown player", function() {
+          expect(res.status).to.equal(404);
+          expect(res.getBody().error).to.contain("Both players");
+        });

@@ -1,0 +1,35 @@
+info:
+  name: Add Friend
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{socialUrl}}/players/me/friends"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenA}}"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |
+      {
+        "friend_id": "tamer-b"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        test("creates the friendship or reports it already exists", function() {
+          expect(res.status).to.be.oneOf([200, 201]);
+
+          if (res.status === 201) {
+            const body = res.getBody();
+            expect(body.player_id).to.equal("tamer-a");
+            expect(body.friend_id).to.equal("tamer-b");
+          } else {
+            expect(res.getBody().message).to.contain("already exists");
+          }
+        });

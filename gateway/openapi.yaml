@@ -976,6 +976,214 @@ paths:
           $ref: '#/components/responses/UpstreamError'
         '504':
           $ref: '#/components/responses/UpstreamTimeout'
+  /players/me:
+    get:
+      operationId: getMyPlayer
+      summary: Get the authenticated player's profile
+      security:
+      - PlayerToken: []
+      responses:
+        "200":
+          description: Player profile. A default profile is created if none exists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Player"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    put:
+      operationId: replaceMyPlayer
+      summary: Replace the authenticated player's profile
+      security:
+      - PlayerToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, avatar]
+              properties:
+                name:
+                  description: Player name.
+                avatar:
+                  description: Player avatar.
+                faction:
+                  description: Player faction; omitted values are passed as null.
+                  type: [string, "null"]
+              additionalProperties: true
+      responses:
+        "200":
+          description: Updated player profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Player"
+        "400":
+          description: Invalid JSON body or a required field is missing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /players/me/friends:
+    get:
+      operationId: getMyFriends
+      summary: List the authenticated player's friends
+      security:
+      - PlayerToken: []
+      responses:
+        "200":
+          description: Friend list.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [friends]
+                properties:
+                  friends:
+                    type: array
+                    items: {}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Authenticated player's profile was not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: addFriend
+      summary: Add a friend
+      security:
+      - PlayerToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [friend_id]
+              properties:
+                friend_id:
+                  type: string
+              additionalProperties: true
+      responses:
+        "201":
+          description: Friendship created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [player_id, friend_id]
+                properties:
+                  player_id:
+                    type: string
+                  friend_id:
+                    type: string
+        "200":
+          description: Friendship already exists.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: Friendship already exists.
+        "400":
+          description: Invalid request or friendship could not be added.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Authenticated player's profile was not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /players/{player_2_id}/challenge:
+    parameters:
+      - name: player_2_id
+        in: path
+        required: true
+        schema:
+          type: string
+        description: ID of the other player.
+
+    get:
+      operationId: getChallenge
+      summary: Get the challenge between the authenticated player and another player
+      security:
+      - PlayerToken: []
+      description: >
+        If the challenge is pending, the handler attempts to fetch both teams
+        and the monster list and determine a winner. The response is built from
+        the database row fetched before that update.
+      responses:
+        "200":
+          description: Challenge record.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendChallenge"
+        "400":
+          description: A player cannot challenge themselves.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Challenge or one of the players was not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+    post:
+      operationId: createChallenge
+      summary: Create a challenge
+      security:
+      - PlayerToken: []
+      description: >
+        Requires the authenticated player to have a team set up. A challenge
+        is created for the player pair.
+      responses:
+        "201":
+          description: Challenge created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendChallenge"
+        "400":
+          description: Self-challenge, missing players, or no team set up.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: One or both players were not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: A challenge for this player pair already exists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /health:
     get:
       summary: Gateway liveness check
@@ -1461,3 +1669,23 @@ components:
           example: 3
         monster:
           $ref: '#/components/schemas/Monster'
+    Player:
+      type: object
+      description: Exact fields depend on PlayerDatabase.
+      additionalProperties: true
+
+    FriendChallenge:
+      type: object
+      properties:
+        challenge_id:
+          type: integer
+        player_1:
+          type: string
+        player_2:
+          type: string
+        winner:
+          type: [string, "null"]
+        status:
+          type: string
+          enum: [pending, completed]
+      additionalProperties: true

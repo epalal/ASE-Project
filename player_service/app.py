@@ -7,6 +7,7 @@ import redis
 from bcrypt import checkpw, gensalt, hashpw
 from flask import Flask, current_app, g, jsonify, request
 import jwt
+from sqlalchemy.engine import make_url
 from sqlalchemy.exc import IntegrityError
 from werkzeug.exceptions import HTTPException
 
@@ -111,6 +112,24 @@ def _load_private_key(app_config) -> str | None:
             return key_file.read()
     return None
 
+def _read_secret(path: str) -> str:
+    """A Docker secret is a file in /run/secrets; a trailing newline is not part of it."""
+    with open(path, "r", encoding="utf-8") as secret_file:
+        return secret_file.read().rstrip("\r\n")
+
+def _redis_password(env) -> str | None:
+    if env.get("REDIS_PASSWORD_FILE"):
+        return _read_secret(env["REDIS_PASSWORD_FILE"]) or None
+    return env.get("REDIS_PASSWORD") or None
+
+def _database_url(env) -> str | None:
+    """DB_HOST_URL (no password) plus the password in DB_PASSWORD_FILE, so the password
+    is not in the environment. DATABASE_URL, with the password inside, still works."""
+    if env.get("DB_PASSWORD_FILE") and env.get("DB_HOST_URL"):
+        url = make_url(env["DB_HOST_URL"]).set(password=_read_secret(env["DB_PASSWORD_FILE"]))
+        return url.render_as_string(hide_password=False)
+    return env.get("DATABASE_URL")
+
 def make_redis_client(env=os.environ):
     """With REDIS_CA_CERT_PATH set (Compose does), the connection uses TLS and the
     certificate of player-redis must be signed by that CA and match the host name."""
@@ -127,7 +146,7 @@ def make_redis_client(env=os.environ):
         host=env.get("REDIS_HOST", "localhost"),
         port=int(env.get("REDIS_PORT", 6379)),
         db=int(env.get("REDIS_DB", 0)),
-        password=env.get("REDIS_PASSWORD") or None,
+        password=_redis_password(env),
         decode_responses=True,
         socket_connect_timeout=1,
         socket_timeout=1,
@@ -138,9 +157,11 @@ redis_client = make_redis_client()
 
 def create_app(test_config=None):
     app = Flask(__name__)
-    database_url = os.environ.get("DATABASE_URL")
+    database_url = _database_url(os.environ)
     if test_config is None and not database_url:
-        raise RuntimeError("DATABASE_URL must be set before starting the Player Service")
+        raise RuntimeError(
+            "DATABASE_URL, or DB_HOST_URL with DB_PASSWORD_FILE, must be set before starting the Player Service"
+        )
 
     app.config.from_mapping(
         SQLALCHEMY_DATABASE_URI=database_url,

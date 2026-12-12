@@ -1,2 +1,5 @@
 pytest
 pyjwt[crypto]
+flask
+gunicorn
+requests

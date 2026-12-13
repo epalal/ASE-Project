@@ -12,6 +12,8 @@ from app import create_app
 from stub import create_stub
 
 STUB_SECRET = "test-internal-secret"
+# The secret the Encounter Service itself expects on its /internal routes (from the Social Service).
+INTERNAL_SECRET = "encounter-internal-test-secret"
 
 
 def run_in_background(wsgi_app, ssl_context=None):
@@ -297,6 +299,7 @@ def app(player_service_keys, monster_service, dice, clock, database_uri):
             "SQLALCHEMY_DATABASE_URI": database_uri,
             "JWT_PUBLIC_KEY": public_pem,
             "DATA_KEY": Fernet.generate_key(),
+            "INTERNAL_SERVICE_SECRET": INTERNAL_SECRET,
         },
         monster_client=monster_service,
         draw=dice.roll,

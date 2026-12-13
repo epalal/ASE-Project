@@ -4,10 +4,11 @@ import base64
 import hashlib
 import hmac
 import json
-import os
 import time
 
 import pytest
+
+from conftest import INTERNAL_SECRET
 
 
 def _forged_token(header, signature=b""):
@@ -219,9 +220,35 @@ def test_a_team_request_that_is_not_json_is_refused(client, token_for):
     assert refused.status_code == 400
     assert refused.get_json()["error"] == "invalid_input"
 
-def test_get_friend_team(client, token_for, monster_service):
+def test_the_social_service_reads_a_players_team_with_the_service_secret(client, token_for, monster_service, monkeypatch):
+    """The secret comes from the service's own settings, read once at start-up, not from
+    the environment at each request."""
+    monkeypatch.delenv("INTERNAL_SERVICE_SECRET", raising=False)
     monster_service.give("player-1", "m1", "m2", "m3")
-    os.environ["INTERNAL_SERVICE_SECRET"] = "test-internal-secret"
     client.put("/team", json={"monster_ids": ["m1", "m2", "m3"]}, headers=token_for("player-1"))
-    team = client.get("/internal/friend_team?friend_id=player-1", headers={"X-Internal-Secret": "test-internal-secret"})
+
+    team = client.get("/internal/friend_team?friend_id=player-1", headers={"X-Internal-Secret": INTERNAL_SECRET})
+
+    assert team.status_code == 200
     assert team.get_json() == {"monster_ids": ["m1", "m2", "m3"]}
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [{}, {"X-Internal-Secret": "not-the-secret"}],
+    ids=["no secret", "wrong secret"],
+)
+def test_an_internal_route_without_the_service_secret_is_refused(client, headers):
+    refused = client.get("/internal/friend_team?friend_id=player-1", headers=headers)
+
+    assert refused.status_code == 403
+    assert refused.get_json()["error"] == "forbidden"
+    assert set(refused.get_json()) == {"error", "message"}
+
+
+def test_a_service_secret_with_non_ascii_characters_is_refused_not_a_crash(client):
+    """hmac.compare_digest refuses str with non-ASCII characters, so the check compares bytes."""
+    refused = client.get("/internal/friend_team?friend_id=player-1", headers={"X-Internal-Secret": "é-secret"})
+
+    assert refused.status_code == 403
+    assert refused.get_json()["error"] == "forbidden"

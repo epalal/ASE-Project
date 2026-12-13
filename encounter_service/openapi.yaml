@@ -133,18 +133,22 @@ paths:
   /internal/friend_team:
     get:
       tags: [Team]
-      summary: The friend's saved team
+      summary: A player's saved team, for the Social Service
+      description: |-
+        The Social Service calls this route when it decides a friend challenge. It is under
+        `/internal`, so the gateway never exposes it, and it takes the service secret instead
+        of a player's login token. The answer is the owned monster IDs of the player's team,
+        in slot order; their names and stats come from the Monster Service.
+      operationId: getFriendTeam
+      security:
+        - ServiceSecret: []
       parameters:
         - name: friend_id
           in: query
           required: true
-          description: The `id` of the friend
+          description: The player ID of the player whose team is read
           schema:
             type: string
-      description: |-
-        The owned monster IDs of the team, in slot order. Names and
-        stats are in the Monster Service's GET /collection.
-      operationId: getFriendTeam
       responses:
         '200':
           description: The saved team
@@ -155,7 +159,31 @@ paths:
               example:
                 monster_ids: ['101', '105', '109']
         '400':
-          description: Invalid parameters
+          description: '`invalid_input`: `friend_id` is missing, or that player has not saved a team'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - properties:
+                      error:
+                        const: invalid_input
+              example:
+                error: invalid_input
+                message: Send a valid friend_id.
+        '403':
+          description: '`forbidden`: the `X-Internal-Secret` header is missing or wrong'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - properties:
+                      error:
+                        const: forbidden
+              example:
+                error: forbidden
+                message: Only another Monster Tamers service may call this route.
 
   /challenges:
     get:
@@ -496,6 +524,14 @@ components:
         Login token from the Player Service, signed with RS256 and checked with the
         Player Service's public key. Required claims: `exp`, `sub` (the player ID),
         `aud` = monster-tamers and `iss` = player-service.
+    ServiceSecret:
+      type: apiKey
+      in: header
+      name: X-Internal-Secret
+      description: |-
+        The secret shared by the backend services (`INTERNAL_SERVICE_SECRET` in `.env`), only
+        for the `/internal` routes. The service reads it once at start-up and compares it in
+        constant time.
 
   responses:
     TooLarge:

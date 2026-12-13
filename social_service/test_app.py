@@ -146,7 +146,7 @@ class FakeSession:
         self.verify = None
         self.calls = []
 
-    def get(self, url, params=None):
+    def get(self, url, params=None, headers=None):
         self.calls.append((url, params))
         return FakeResponse(self.responses[url])
 
@@ -256,7 +256,7 @@ def test_challenge_get_resolves_pending_challenge(client, monkeypatch):
 
     # The GET handler requests both players' teams, then the monster list.
     session.responses["https://encounter-service:5003/friend_team"] = {
-        "monster_ids": ["3", "4"]
+        "monster_ids": ["1", "2", "3"]
     }
     monkeypatch.setattr(flask_app.requests, "Session", lambda: session)
 

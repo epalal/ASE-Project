@@ -1,0 +1,37 @@
+info:
+  name: "Grant Reward"
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{monsterUrl}}/internal/rewards"
+  headers:
+    - name: "X-Internal-Secret"
+      value: "{{internalSecret}}"
+  body:
+    type: json
+    data: |-
+      {
+        "player_id": "{{dynamicPlayerId}}",
+        "captured_species_id": 11,
+        "encounter_id": "{{dynamicEncounterId}}"
+      }
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const unique = Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+        bru.setVar("dynamicEncounterId", "enc_" + unique);
+        bru.setVar("dynamicPlayerId", "player_" + unique);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.reward.monster.id
+      operator: eq
+      value: "11"
+
+settings:
+  encodeUrl: true

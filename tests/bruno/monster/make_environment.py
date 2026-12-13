@@ -1,8 +1,8 @@
-"""Writes environments/local-component.bru for these Bruno tests, against the stack of
-compose.monster.yaml. Run it from the repository root, after copying the CA:
+"""Writes the shared monster-component Bruno environment for compose.monster.yaml.
+Run it from the repository root, after copying the CA:
 
-    docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem tests/bruno/monster/bruno/ca.pem
-    python3 tests/bruno/monster/bruno/make_environment.py
+    docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem tests/bruno/ca.pem
+    python3 tests/bruno/monster/make_environment.py
 
 The login tokens come from the Player stub (POST /__tokens), which signs them with the
 Player Service key that tls-init made, so no key leaves Docker and nothing secret is
@@ -14,7 +14,8 @@ import ssl
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[3]
+ROOT = HERE.parents[2]
+BRUNO = ROOT / "tests" / "bruno"
 PLAYER = "test_player_01"
 
 
@@ -27,7 +28,7 @@ def env_value(name):
 
 def token(expired):
     """A login token for PLAYER from the Player stub; with expired=True it has already expired."""
-    context = ssl.create_default_context(cafile=str(HERE / "ca.pem"))
+    context = ssl.create_default_context(cafile=str(BRUNO / "ca.pem"))
     connection = http.client.HTTPSConnection("localhost", 5001, context=context, timeout=10)
     body = json.dumps({"player_ids": [PLAYER], "expired": expired})
     connection.request("POST", "/__tokens", body, {"Content-Type": "application/json"})
@@ -37,13 +38,17 @@ def token(expired):
     return json.load(answer)["tokens"][PLAYER]
 
 
-environment = f"""vars {{
-  monsterUrl: https://localhost:5002
-  internalSecret: {env_value("INTERNAL_SERVICE_SECRET")}
-  testToken: {token(expired=False)}
-  expiredToken: {token(expired=True)}
-}}
-"""
-(HERE / "environments").mkdir(exist_ok=True)
-(HERE / "environments" / "local-component.bru").write_text(environment, encoding="utf-8")
-print("wrote tests/bruno/monster/bruno/environments/local-component.bru")
+variables = [
+    ("monsterUrl", "https://localhost:5002"),
+    ("internalSecret", env_value("INTERNAL_SERVICE_SECRET")),
+    ("testToken", token(expired=False)),
+    ("expiredToken", token(expired=True)),
+]
+environment = ["name: monster-component", "variables:"]
+for name, value in variables:
+    environment.extend((f"  - name: {name}", f"    value: {json.dumps(value)}"))
+
+environment_path = BRUNO / "environments" / "monster-component.yml"
+environment_path.parent.mkdir(exist_ok=True)
+environment_path.write_text("\n".join(environment) + "\n", encoding="utf-8")
+print("wrote tests/bruno/environments/monster-component.yml")

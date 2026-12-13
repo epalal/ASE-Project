@@ -986,7 +986,7 @@
   "environments": [
     {
       "uid": "165c216c155a3135c4129",
-      "name": "local-component",
+      "name": "monster-component",
       "variables": [
         {
           "uid": "35db4efb0245b251c9b0c",

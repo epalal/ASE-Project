@@ -4,6 +4,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import time
 
 import pytest
@@ -217,3 +218,10 @@ def test_a_team_request_that_is_not_json_is_refused(client, token_for):
 
     assert refused.status_code == 400
     assert refused.get_json()["error"] == "invalid_input"
+
+def test_get_friend_team(client, token_for, monster_service):
+    monster_service.give("player-1", "m1", "m2", "m3")
+    os.environ["INTERNAL_SERVICE_SECRET"] = "test-internal-secret"
+    client.put("/team", json={"monster_ids": ["m1", "m2", "m3"]}, headers=token_for("player-1"))
+    team = client.get("/internal/friend_team?friend_id=player-1", headers={"X-Internal-Secret": "test-internal-secret"})
+    assert team.get_json() == {"monster_ids": ["m1", "m2", "m3"]}

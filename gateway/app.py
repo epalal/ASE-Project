@@ -85,6 +85,7 @@ def forward(method: str, url: str, **kwargs):
         res = requests.request(method, url, timeout=timeout, verify=verify, **kwargs)
         if res.status_code >= 400:
             return None, _downstream_failure(res)
+        g.upstream_status = res.status_code
         if res.content:
             return res.json(), None
         return {}, None
@@ -100,6 +101,7 @@ def _proxy_json(
     with_body: bool = False,
     with_auth: bool = True,
     audit_username: bool = False,
+    keep_status: bool = False,  # the service chooses between 200 and 201
 ):
     kwargs = {}
     if with_auth:
@@ -115,6 +117,8 @@ def _proxy_json(
     data, failure = forward(method, url, **kwargs)
     if failure is not None:
         return failure
+    if keep_status:
+        status = g.get("upstream_status", status)
     return jsonify(data), status
 
 @gateway_bp.post("/account")
@@ -206,6 +210,52 @@ def proxy_get_monster_details(monster_id):
         with_auth=False,
     )
 
+@gateway_bp.get("/players/me")
+def proxy_get_player():
+    """Returns the details of a specific player."""
+    return _proxy_json(
+        "GET",
+        f"{current_app.config['SOCIAL_URL']}/players/me"
+    )
+
+@gateway_bp.put("/players/me")
+def proxy_put_player():
+    return _proxy_json("PUT", f"{current_app.config['SOCIAL_URL']}/players/me", with_body=True)
+
+@gateway_bp.get("/players/me/friends")
+def proxy_get_friends():
+    """Returns the friends of a specific player."""
+    return _proxy_json(
+        "GET",
+        f"{current_app.config['SOCIAL_URL']}/players/me/friends"
+    )
+
+@gateway_bp.post("/players/me/friends")
+def proxy_post_friends():
+    return _proxy_json(
+        "POST",
+        f"{current_app.config['SOCIAL_URL']}/players/me/friends",
+        with_body=True,
+        keep_status=True,
+    )
+
+def _proxy_challenge(method: str, player_2_id: str, **kwargs):
+    safe_id = _safe_path_segment(player_2_id)
+    if safe_id is None:
+        return error("invalid_request", "Invalid player ID", 400)
+    return _proxy_json(method, f"{current_app.config['SOCIAL_URL']}/players/{safe_id}/challenge", **kwargs)
+
+@gateway_bp.get("/players/<string:player_2_id>/challenge")
+def proxy_get_challenge(player_2_id):
+    """Returns the challenge between the caller and another player."""
+    return _proxy_challenge("GET", player_2_id)
+
+@gateway_bp.post("/players/<string:player_2_id>/challenge")
+def proxy_post_challenge(player_2_id):
+    """Creates or answers a challenge. The request has no body."""
+    return _proxy_challenge("POST", player_2_id, keep_status=True)
+
+
 @gateway_bp.get("/assets/monsters/<filename>")
 def proxy_get_monster_asset(filename):
     """Serves monster artwork from the Monster Service (US-11)."""
@@ -257,6 +307,7 @@ def create_app(test_config=None):
         AUTH_URL=os.environ.get("AUTH_URL", "https://player-service:5001").rstrip("/"),
         MONSTER_URL=os.environ.get("MONSTER_URL", "https://monster-service:5002").rstrip("/"),
         ENCOUNTER_URL=os.environ.get("ENCOUNTER_URL", "https://encounter-service:5003").rstrip("/"),
+        SOCIAL_URL=os.environ.get("SOCIAL_URL", "https://social-service:5006").rstrip("/"),
         CA_CERT_PATH=os.environ.get("CA_CERT_PATH", "/certs/ca.pem"),
         FRONTEND_ORIGIN=os.environ.get("FRONTEND_ORIGIN", "https://localhost:8080"),
         REQUEST_TIMEOUT=float(os.environ.get("REQUEST_TIMEOUT", REQUEST_TIMEOUT)),
@@ -271,7 +322,7 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
     # Passwords and tokens go to these services, so they must be reached over TLS.
-    for setting in ("AUTH_URL", "MONSTER_URL", "ENCOUNTER_URL"):
+    for setting in ("AUTH_URL", "MONSTER_URL", "ENCOUNTER_URL", "SOCIAL_URL"):
         if not app.config[setting].startswith("https://"):
             raise RuntimeError(f"{setting} must be an https:// URL")
 

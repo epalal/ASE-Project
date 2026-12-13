@@ -1,0 +1,19 @@
+info:
+  name: Create Challenge
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: "{{socialUrl}}/players/tamer-b/challenge"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenA}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        test("creates a challenge when the authenticated player has a team", function() {
+          expect(res.status).to.equal(201);
+        });

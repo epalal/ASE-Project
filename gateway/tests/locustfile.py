@@ -18,6 +18,8 @@ What a simulated player does (task weight in brackets):
   create_account (1)    POST /account              (rate limited by the gateway)
   invalid_requests (1)  wrong team size, team with a monster not owned, bad challenge id,
                         no token: each one MUST be refused (400 / 404 / 401)
+  friends (2)           GET /players/me, POST and GET /players/me/friends
+  friend_challenge (1)  POST and GET /players/{id}/challenge
   health (1)            GET /health
 
 Besides the status code, every response is checked against the game rules (a closed
@@ -139,6 +141,7 @@ class Account:
         self.username = f"load_{RUN_ID}_{index}"
         self.registered = False
         self.token = None
+        self.player_id = None  # set by the first GET /players/me
         self.team_ids = []  # ownership IDs of the saved team, in slot order
         self.setup = RLock()  # register / log in / first team
         self.journey = RLock()  # one open encounter and one team change at a time
@@ -441,6 +444,46 @@ class GatewayUser(HttpUser):
         )
         if status == 200 and body:
             CHALLENGE_IDS[:] = [c["id"] for c in body["challenges"]]
+
+    # -- social: profile, friends, challenges between players ----------------------
+    def _social_pair(self):
+        """(me, another player with a profile), or None while nobody else has one."""
+        me = self.account
+        if not me.player_id:
+            status, body = call(
+                self, "GET", "/players/me", "/players/me", me,
+                check=lambda b: None if b.get("id") else "no player id",
+            )
+            if status != 200 or not body:
+                return None
+            me.player_id = body["id"]
+        others = [a for a in ACCOUNTS if a is not me and a.player_id]
+        return (me, random.choice(others)) if others else None
+
+    @task(2)
+    def friends(self):
+        pair = self._social_pair()
+        if not pair:
+            return
+        me, other = pair
+        call(self, "POST", "/players/me/friends", "/players/me/friends [add]", me,
+             {"friend_id": other.player_id}, ok=(200, 201))
+        call(
+            self, "GET", "/players/me/friends", "/players/me/friends", me,
+            check=lambda b: None if any(f["id"] == other.player_id for f in b["friends"])
+            else "the new friend is missing",
+        )
+
+    @task(1)
+    def friend_challenge(self):
+        pair = self._social_pair()
+        if not pair:
+            return
+        me, other = pair
+        path = f"/players/{other.player_id}/challenge"
+        status, _ = call(self, "POST", path, "/players/[id]/challenge [post]", me, ok=(200, 201, 409))
+        if status in (200, 201):
+            call(self, "GET", path, "/players/[id]/challenge", me)
 
     # -- routes with a rate limit (paced) -----------------------------------------
     @task(2)

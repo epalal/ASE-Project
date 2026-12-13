@@ -1,0 +1,298 @@
+openapi: 3.1.0
+info:
+  title: Social API
+  version: 1.0.0
+  description: Profiles, friendships and challenges between players.
+servers:
+- url: https://localhost:5006
+paths:
+  /players/me:
+    get:
+      operationId: getMyPlayer
+      summary: The caller's profile, created with defaults if missing
+      security:
+      - PlayerToken: []
+      responses:
+        '200':
+          description: The profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Player'
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: replaceMyPlayer
+      summary: Replace the caller's profile
+      security:
+      - PlayerToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              - avatar
+              properties:
+                name:
+                  type: string
+                avatar:
+                  type: string
+                faction:
+                  type:
+                  - string
+                  - 'null'
+      responses:
+        '200':
+          description: The new profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Player'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /players/me/friends:
+    get:
+      operationId: getMyFriends
+      summary: The caller's friends
+      security:
+      - PlayerToken: []
+      responses:
+        '200':
+          description: Friend list
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - friends
+                properties:
+                  friends:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Player'
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: The caller has no profile yet (call GET /players/me first)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: addFriend
+      summary: Add a friend
+      security:
+      - PlayerToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - friend_id
+              properties:
+                friend_id:
+                  type: string
+      responses:
+        '201':
+          description: Friendship created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - player_id
+                - friend_id
+                properties:
+                  player_id:
+                    type: string
+                  friend_id:
+                    type: string
+        '200':
+          description: They were already friends
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - message
+                properties:
+                  message:
+                    type: string
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: The caller has no profile yet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /players/{player_2_id}/challenge:
+    parameters:
+    - name: player_2_id
+      in: path
+      required: true
+      description: ID of the other player
+      schema:
+        type: string
+    get:
+      operationId: getChallenge
+      summary: The challenge with another player
+      security:
+      - PlayerToken: []
+      responses:
+        '200':
+          description: The challenge
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FriendChallenge'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Challenge or player not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: createChallenge
+      summary: Create or answer a challenge
+      description: No request body.
+      security:
+      - PlayerToken: []
+      responses:
+        '201':
+          description: Challenge created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FriendChallenge'
+        '200':
+          description: Pending challenge answered and resolved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FriendChallenge'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Missing or invalid token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Player not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: A challenge for this pair already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    PlayerToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Player:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        avatar:
+          type:
+          - string
+          - 'null'
+        faction:
+          type:
+          - string
+          - 'null'
+    FriendChallenge:
+      type: object
+      required:
+      - challenge_id
+      - player_1
+      - player_2
+      - winner
+      - status
+      properties:
+        challenge_id:
+          type: integer
+        player_1:
+          type: string
+        player_2:
+          type: string
+        winner:
+          type:
+          - string
+          - 'null'
+        status:
+          type: string
+          enum:
+          - pending
+          - completed
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: string

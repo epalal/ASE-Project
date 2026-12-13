@@ -136,3 +136,12 @@ def test_gateway_allows_localhost_and_loopback_frontend_origins():
     for other_origin in ("https://evil.example", "http://localhost:8080"):
         other = client.get("/health", headers={"Origin": other_origin})
         assert other.headers["Access-Control-Allow-Origin"] == "https://localhost:8080"
+
+def test_a_crafted_player_id_is_not_forwarded(monkeypatch):
+    forwarded = []
+    monkeypatch.setattr("gateway.app.forward", lambda *args, **kwargs: (forwarded.append(args), ({}, None))[1])
+    client = create_app({"TESTING": True, "RATELIMIT_STORAGE_URI": "memory://"}).test_client()
+
+    assert client.get("/players/../challenge").status_code == 400
+    assert client.post("/players/%2e%2e/challenge").status_code == 400
+    assert forwarded == []

@@ -2,7 +2,7 @@
 
 from flask import Blueprint, current_app, g, jsonify, request
 
-from .auth import require_player
+from .auth import require_internal_secret, require_player
 from .errors import error
 from .models import TeamMember, db
 from .rules import TeamRuleError, check_team
@@ -35,6 +35,16 @@ def saved_team(player_id):
 @require_player
 def get_team():
     return jsonify(monster_ids=saved_team(g.player_id))
+
+@team_bp.get("/internal/friend_team")
+@require_internal_secret
+def friend_team():
+    friend_id = request.args.get("friend_id")
+    if friend_id:
+        team = saved_team(friend_id)
+        if team:
+            return jsonify(monster_ids=team)
+    return error("invalid_input", 'Send a valid friend_id.', 400)
 
 
 @team_bp.put("/team")

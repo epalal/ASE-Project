@@ -1,0 +1,25 @@
+info:
+  name: Join Challenge
+  type: http
+  seq: 13
+
+http:
+  method: POST
+  url: "{{socialUrl}}/players/tamer-a/challenge"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenB}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        test("joins a challenge", function() {
+          expect(res.status).to.equal(200);
+          const body = res.getBody();
+          expect(body.challenge_id).to.equal(1);
+          expect(body.player_1).to.equal("tamer-a");
+          expect(body.player_2).to.equal("tamer-b");
+          expect(body.status).to.equal("completed");
+        });
+        await new Promise(r => setTimeout(r, 1500));

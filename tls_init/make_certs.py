@@ -44,6 +44,7 @@ SERVICES = [
     "rate-limit-store",
     "monster-db",
     "encounter-db",
+    "social-service"
 ]
 TOKEN_SIGNER = "player-service"  # the only service that may create login tokens
 ENCRYPTS_ITS_RECORDS = {"monster-service", "encounter-service"}

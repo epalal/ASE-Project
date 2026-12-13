@@ -1,9 +1,8 @@
 from functools import wraps
 import hmac
-import os
 
 import jwt
-from flask import current_app, g, jsonify, request
+from flask import current_app, g, request
 
 from .errors import error
 
@@ -48,17 +47,18 @@ def require_player(view):
 
     return guarded
 
-def require_internal_secret(f):
-    """Protects internal routes (es. /internal/rewards) from unauthorized access."""
-    @wraps(f)
-    def decorated(*args, **kwargs):
-        expected_secret = os.environ.get("INTERNAL_SERVICE_SECRET")
-        provided_secret = request.headers.get("X-Internal-Secret")
-        if (
-            not expected_secret
-            or not provided_secret
-            or not hmac.compare_digest(provided_secret, expected_secret)
-        ):
-            return jsonify({"error": "forbidden", "message": "Access denied: invalid internal secret"}), 403
-        return f(*args, **kwargs)
-    return decorated
+def require_internal_secret(view):
+    """Only another service may call an /internal route (design rule 3): it must send the
+    service secret, the INTERNAL_SERVICE_SECRET this service reads once at start-up.
+    The comparison takes constant time and works on bytes, so any header value is refused
+    with 403 instead of crashing."""
+
+    @wraps(view)
+    def guarded(*args, **kwargs):
+        expected = current_app.config.get("INTERNAL_SERVICE_SECRET") or ""
+        sent = request.headers.get("X-Internal-Secret", "")
+        if not expected or not sent or not hmac.compare_digest(sent.encode(), expected.encode()):
+            return error("forbidden", "Only another Monster Tamers service may call this route.", 403)
+        return view(*args, **kwargs)
+
+    return guarded

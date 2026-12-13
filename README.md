@@ -12,13 +12,13 @@ Monster Tamers is a microservices web game built for the Advanced Software Engin
 
 ## Architecture Diagram
 
-![Monster Tamers architecture: the browser, the frontend container, the gateway with its rate-limit store, the three services with their stores, and tls-init](docs/architecture.png)
+![Monster Tamers architecture: the browser, the frontend container, the gateway with its rate-limit store, the four services with their stores, and tls-init](docs/architecture.png)
 
 ### Databases
 
 Each service owns its database. Services share IDs only through their APIs, never through foreign keys across databases.
 
-![Database contents and ownership: the tables of player-db, monster-db and encounter-db and the IDs the services share](docs/databases.png)
+![Database contents and ownership: the tables of player-db, monster-db, encounter-db and the Social Service's SQLite file, and the IDs the services share](docs/databases.png)
 
 Both diagrams are also in [docs/architecture.md](docs/architecture.md) as Mermaid text, with the reason for each choice.
 
@@ -32,6 +32,7 @@ Every HTTP service exposes an OpenAPI specification (originals in service folder
 - [Player Service API](player_service/openapi.yaml) ([copy in docs/](docs/openapi/player_service.openapi.yaml))
 - [Monster Service API](monster_service/openapi.yaml) ([copy in docs/](docs/openapi/monster_service.openapi.yaml))
 - [Encounter Service API](encounter_service/openapi.yaml) ([copy in docs/](docs/openapi/encounter_service.openapi.yaml))
+- [Social Service API](social_service/openapi.yaml) ([copy in docs/](docs/openapi/social_service.openapi.yaml))
 
 ---
 

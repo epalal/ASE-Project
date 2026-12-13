@@ -1,0 +1,24 @@
+info:
+  name: Resolve Challenge
+  type: http
+  seq: 14
+
+http:
+  method: GET
+  url: "{{socialUrl}}/players/tamer-b/challenge"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenA}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        test("get informations on the ongoing challenge", function() {
+          expect(res.status).to.equal(200);
+          const body = res.getBody();
+          expect(body.challenge_id).to.equal(1);
+          expect(body.player_1).to.equal("tamer-a");
+          expect(body.player_2).to.equal("tamer-b");
+          expect(body.status).to.equal("completed");
+        });

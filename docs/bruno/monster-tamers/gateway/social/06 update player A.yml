@@ -1,0 +1,32 @@
+info:
+  name: Update Player A
+  type: http
+  seq: 6
+
+http:
+  method: PUT
+  url: "{{gatewayUrl}}/players/me"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenA}}"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |
+      {
+        "name": "Aria",
+        "avatar": "1"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        test("updates the authenticated player's profile", function() {
+          expect(res.status).to.equal(200);
+          const body = res.getBody();
+          expect(body.id).to.equal(bru.getVar("PlayerAID"));
+          expect(body.name).to.equal("Aria");
+          expect(body.avatar).to.equal("1");
+        });

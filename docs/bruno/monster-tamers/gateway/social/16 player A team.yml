@@ -1,0 +1,28 @@
+info:
+  name: Player A Team
+  type: http
+  seq: 16
+
+http:
+  method: PUT
+  url: "{{gatewayUrl}}/team"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenA}}"
+  body:
+    type: json
+    data: |-
+      {
+        "monster_ids": ["{{PlayerATeam1}}", "{{PlayerATeam2}}", "{{PlayerATeam3}}"]
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        test("creates a challenge when the authenticated player has a team", function() {
+          expect(res.status).to.equal(200);
+          expect(res.getBody().monster_ids[0]).to.equal(bru.getVar("PlayerATeam1").toString());
+          expect(res.getBody().monster_ids[1]).to.equal(bru.getVar("PlayerATeam2").toString());
+          expect(res.getBody().monster_ids[2]).to.equal(bru.getVar("PlayerATeam3").toString());
+        });

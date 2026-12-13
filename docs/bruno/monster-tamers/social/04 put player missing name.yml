@@ -1,0 +1,28 @@
+info:
+  name: Put Player Missing Name
+  type: http
+  seq: 4
+
+http:
+  method: PUT
+  url: "{{socialUrl}}/players/me"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenA}}"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |
+      {
+        "avatar": "1"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        test("rejects a profile update without a name", function() {
+          expect(res.status).to.equal(400);
+          expect(res.getBody().error).to.contain("name");
+        });

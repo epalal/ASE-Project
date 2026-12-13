@@ -4,7 +4,7 @@ The architecture for the second delivery, with the reason for each choice. It up
 
 ## Overview
 
-<!-- Keep docs/architecture.png (shown in README.md and on slide 10) showing the same content as this diagram. -->
+<!-- Keep docs/architecture.png (shown in README.md and in the report) showing the same content as this diagram. -->
 ```mermaid
 flowchart LR
     B(["Player's browser"])
@@ -23,12 +23,14 @@ flowchart LR
             PS["Player Service<br/>accounts · login<br/>signs the JWT"]
             MS["Monster Service<br/>catalogue · collections<br/>rewards"]
             ES["Encounter Service<br/>team · challenges<br/>encounters · history"]
+            SS["Social Service<br/>profiles · friends<br/>friend challenges"]
         end
 
-        subgraph DB["Databases (PostgreSQL)"]
+        subgraph DB["Databases (PostgreSQL · SQLite)"]
             PDB[("player-db")]
             MDB[("monster-db")]
             EDB[("encounter-db")]
+            SDB[("social-data<br/>SQLite file")]
         end
     end
 
@@ -38,15 +40,19 @@ flowchart LR
     GW -- HTTPS --> PS
     GW -- HTTPS --> MS
     GW -- HTTPS --> ES
+    GW -- HTTPS --> SS
     ES -- "HTTPS /internal<br/>owned monsters · rewards" --> MS
+    SS -- "HTTPS /internal<br/>teams" --> ES
+    SS -- "HTTPS /internal<br/>collections" --> MS
     PS -- TLS --> PDB
     PS --- PR
     MS -- TLS --> MDB
     ES -- TLS --> EDB
+    SS -- file --> SDB
     TI -.-> GW
 ```
 
-`docker compose up` starts the backend. Only the gateway is published to the host, on `127.0.0.1:5005`. The three services and the three databases can only be reached inside the Docker network, and the rate-limit store only from the gateway, on a network of their own. In the same way, only the Player Service reaches player-redis, the Redis that counts failed logins for the lockout (5 wrong passwords lock a username for 60 seconds). tls-init runs once at each start: it makes whatever is missing (our development certificate authority, a certificate for each service and database, the login-token key pair and the data keys) and stops.
+`docker compose up` starts the backend. Only the gateway is published to the host, on `127.0.0.1:5005`. The four services and their data stores can only be reached inside the Docker network, and the rate-limit store only from the gateway, on a network of their own. In the same way, only the Player Service reaches player-redis, the Redis that counts failed logins for the lockout (5 wrong passwords lock a username for 60 seconds). tls-init runs once at each start: it makes whatever is missing (our development certificate authority, a certificate for each service and database, the login-token key pair and the data keys) and stops.
 
 The frontend is a separate container, started on its own (README, step 3) and outside the backend network, on `127.0.0.1:8080`. It only serves the game files over HTTPS, with a self-signed certificate it makes when it first starts. The game then runs in the browser and calls only the gateway.
 
@@ -55,18 +61,19 @@ The frontend is a separate container, started on its own (README, step 3) and ou
 | Service | Owns | Calls |
 |---|---|---|
 | Frontend | The game files (Godot web export), served over HTTPS | Nobody: the game in the browser calls the gateway |
-| API Gateway | Routing of public URLs to services | Player, Monster, Encounter |
+| API Gateway | Routing of public URLs to services | Player, Monster, Encounter, Social |
 | Player Service | Accounts and credentials; signs JWTs; failed-login counts (player-redis) | Nobody |
 | Monster Service | Monster catalogue, owned monsters with their own ATK/HP, applied rewards | Nobody |
 | Encounter Service | Current team, challenges, encounter resolution, encounter history | Monster (its `/internal` calls, plus the public catalogue: `GET /monsters` once, to make the challenges, and `GET /monsters/{id}` for a wild monster's base stats) |
+| Social Service | Player profiles (name, avatar), friends and friend challenges, in a SQLite file on its own volume | Encounter (`/internal/friend_team`, a player's team) and Monster (`/internal/players/{id}/monsters`, a player's collection), to decide a friend challenge |
 
-Calls go one way. The Encounter Service is the only service that calls another one, and it only calls the Monster Service.
+Calls go one way. The Encounter Service calls the Monster Service, and the Social Service calls the Encounter and Monster Services. No service calls back a service that calls it.
 
 ## Design rules
 
 ### 1. Each service has its own database
 
-Each service gets its own PostgreSQL container, database login and volume. A service can only open its own database. Other services get that data through the owner's REST API.
+Each service gets its own PostgreSQL container, database login and volume. A service can only open its own database. Other services get that data through the owner's REST API. The Social Service, added last, keeps its data in a SQLite file on its own volume instead.
 
 The first delivery drew one PostgreSQL container shared by all three services, which is the shared-persistence smell the professor warned about. With one admin login, any service could read the passwords table, one leaked password would expose all the data, and one crash would stop every service. With separate containers, the setup itself enforces who owns which data.
 
@@ -78,7 +85,7 @@ If an endpoint accepted `player_id` from the client, a player could change it an
 
 ### 3. Service-to-service endpoints are hidden
 
-Calls between services use paths under `/internal/`. The gateway never routes `/internal/` paths, and the Monster Service accepts them only from the Encounter Service, which sends a service credential.
+Calls between services use paths under `/internal/`. The gateway never routes `/internal/` paths, and a service answers them only when the caller sends the service credential (`X-Internal-Secret`). The Encounter and Social Services call the Monster Service's internal routes, and the Social Service also calls the Encounter Service's `/internal/friend_team`.
 
 "Grant reward" is the endpoint a cheater would look for first. The requirements say rewards must be updated by the backend services that manage encounter results, never by a client request.
 
@@ -124,11 +131,11 @@ Lab 8 asks for input validation in every service, and Lab 9 asks the pipeline to
 
 A species is one of the 16 monsters in the catalogue and is the same for every player. An owned monster is one player's copy of a species, with its own ATK and HP. Rewards change the owned monster and leave the species alone.
 
-The player IDs stored in the Monster and Encounter databases are copied from the token, and the owned monster and species IDs stored in the Encounter database come from the Monster Service. None of them are foreign keys, because separate databases cannot reference each other.
+The player IDs stored in the Monster, Encounter and Social data are copied from the token, and the owned monster and species IDs stored in the Encounter database come from the Monster Service. None of them are foreign keys, because separate databases cannot reference each other.
 
-Whoever builds a service also builds its database: Elisa builds player-db, Elena builds monster-db and Hatem builds encounter-db. The person who writes the code is the one who knows which tables and rules it needs, and nobody has to wait for someone else's tables before starting.
+Whoever builds a service also builds its database: Elisa builds player-db, Elena builds monster-db, Hatem builds encounter-db and Tancredi builds the Social Service's SQLite file. The person who writes the code is the one who knows which tables and rules it needs, and nobody has to wait for someone else's tables before starting.
 
-The tables of the three databases and how they are linked. A solid line is a foreign key inside one database; a dotted line is the same ID used by another service, through its API only. `docs/databases.png` (slide 12) shows the same tables and links, for slides.
+The tables of the four data stores and how they are linked. A solid line is a foreign key inside one database; a dotted line is the same ID used by another service, through its API only. `docs/databases.png` shows the same tables and links.
 
 ```mermaid
 ---
@@ -156,16 +163,26 @@ flowchart LR
         enc["<b>encounter</b> (history)<br/>id (UUID) · player_id · challenge_id<br/>team and wild snapshots (encrypted)<br/>team_power · challenge_power<br/>p_win · p_capture · action · roll<br/>result · reward_status<br/>created_at · closed_at"]
     end
 
+    subgraph S["Social Service"]
+        sdb[("social-data · SQLite file")]
+        splayer["<b>Player</b><br/>id · the player ID<br/>name<br/>avatar<br/>faction"]
+        friendship["<b>Friendship</b><br/>player_1 + player_2 (in ID order)"]
+        fchallenge["<b>Challenge</b> (friend challenges)<br/>challenge_id<br/>player_1 · player_2<br/>host · who challenged<br/>winner · empty while pending"]
+    end
+
     owned -- "foreign key" --> catalog
     enc -- "foreign key" --> challenge
+    friendship -- "foreign key" --> splayer
+    fchallenge -- "foreign key" --> splayer
     users -. "player ID" .-> owned
     users -. "player ID" .-> team
     users -. "player ID" .-> enc
+    users -. "player ID" .-> splayer
     catalog -. "species ID" .-> challenge
     owned -. "ownership ID" .-> team
     enc -. "encounter ID" .-> applied
 
-    key["One database, login and volume per service.<br/>Solid line: a foreign key inside one database.<br/>Dotted line: the same ID used by another service,<br/>through its API only, with no foreign key."]
+    key["One data store and volume per service;<br/>each PostgreSQL database has its own login.<br/>Solid line: a foreign key inside one database.<br/>Dotted line: the same ID used by another service,<br/>through its API only, with no foreign key."]
 ```
 
 ### player-db (Player Service)
@@ -257,9 +274,26 @@ The team lives here because it only exists to prepare encounters (US-14: "so tha
 
 The two snapshots are encrypted at rest (Lab 8). The Encounter Service encrypts them with Fernet before saving and decrypts them when reading, so the API answers are unchanged. A copy of the database files or of a backup shows only Fernet tokens. tls-init makes the key once and stores it in `encounter-service/data.key`, in the volume that only the Encounter Service mounts. encounter-db never sees the key, and it is never in git. The other columns stay readable because the database works with them: it searches by `player_id`, sorts by `created_at`, allows one open encounter per player, and checks the allowed values of `action`, `result` and `reward_status`. Fernet gives a different token each time, so the database could not compare encrypted values. Without the key the snapshots cannot be read, so tls-init never replaces an existing key; `docker compose down -v` deletes the key and the data together.
 
+### social data (Social Service)
+
+A SQLite file (`/data/players.db`) on the Social Service's own volume. It is a file, not a database server, so it has no login and no port.
+
+`Player`: a player's profile, made the first time the player opens `GET /players/me`
+
+| Column | Rule | Why |
+|---|---|---|
+| `id` | text, primary key | The player ID from the token |
+| `name` | not null; at most 24 characters when changed | Starts as the username from the token |
+| `avatar` | at most 2 characters | The avatar the player chose |
+| `faction` | always `red` for now | US-08 (choosing a faction) is not built |
+
+`Friendship`: one row per pair of friends, with both IDs pointing to `Player`. The pair is stored in ID order (`player_1` < `player_2`), so a friendship is saved once and works in both directions.
+
+`Challenge`: a friend challenge between `player_1` and `player_2` (in ID order), with `host`, the player who challenged, and `winner`, empty while the challenge is pending. All four point to `Player`. There is at most one challenge per pair, the two players must be different, and the winner must be one of them.
+
 ### Rules for all databases
 
-Each service connects with its own login, which can only reach its own database; no service uses the admin user. Queries use parameters or an ORM and never build SQL by string concatenation, which prevents SQL injection. Each database has its own volume, and no database port is published.
+Each PostgreSQL database has its own login for its service, and no service uses the admin user. Queries use parameters or an ORM and never build SQL by string concatenation, which prevents SQL injection. Each service's data has its own volume, and no database port is published.
 
 ## Encounter rules
 

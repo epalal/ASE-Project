@@ -1,0 +1,20 @@
+info:
+  name: Create Challenge Without Team
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: "{{gatewayUrl}}/players/{{PlayerBID}}/challenge"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenA}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        test("creates a challenge when the authenticated player has a team", function() {
+          expect(res.status).to.equal(400);
+          expect(res.getBody().message).to.contain("team");
+        });

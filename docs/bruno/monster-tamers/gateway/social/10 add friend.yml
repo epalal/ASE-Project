@@ -1,0 +1,35 @@
+info:
+  name: Add Friend
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{gatewayUrl}}/players/me/friends"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenA}}"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "friend_id": "{{PlayerBID}}"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        test("creates the friendship or reports it already exists", function() {
+          expect(res.status).to.be.oneOf([200, 201]);
+
+          if (res.status === 201) {
+            const body = res.getBody();
+            expect(body.player_id).to.equal(bru.getVar("PlayerAID"));
+            expect(body.friend_id).to.equal(bru.getVar("PlayerBID"));
+          } else {
+            expect(res.getBody().message).to.contain("already exists");
+          }
+        });

@@ -1,0 +1,28 @@
+info:
+  name: Join Challenge
+  type: http
+  seq: 21
+
+http:
+  method: POST
+  url: "{{gatewayUrl}}/players/{{PlayerAID}}/challenge"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenB}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        test("joins a challenge", function() {
+          expect(res.status).to.equal(200);
+          const body = res.getBody();
+          expect(body.challenge_id).to.equal(bru.getVar("ChallengeID"));
+          const playerIDs = [bru.getVar("PlayerAID"), bru.getVar("PlayerBID")];
+          const min = playerIDs.reduce((min, c) => c < min ? c : min);
+          const max = playerIDs.reduce((max, c) => c > max ? c : max);
+          expect(body.player_1).to.equal(min);
+          expect(body.player_2).to.equal(max);
+          expect(body.status).to.equal("completed");
+        });
+        await new Promise(r => setTimeout(r, 1500));

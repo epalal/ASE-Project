@@ -140,7 +140,7 @@ def challenge_route(player_2_id):
     if request.method == "POST":
         if row is not None:
             data = dict(row)
-            print(data.get("winner"), data.get("host"), g.player_id)
+            # print(data.get("winner"), data.get("host"), g.player_id)
             if not data.get("winner") and data.get("host") != g.player_id:
                 # Both player are waiting: resolving the challenge
                 # b'{"monster_ids":["4","2","3"]}\n'
@@ -149,8 +149,14 @@ def challenge_route(player_2_id):
                 team_2 = json.loads(session.get(ENCOUNTER_URL + "/friend_team", params={"friend_id": data["player_2"]}).content)
                 # if "monster_ids" not in team_1 or "monster_ids" not in team_2:
                 #     return jsonify(error="Setup a team first."), 400
-                collection_1 = json.loads(session.get(MONSTER_URL + "/internal/players/" + data["player_1"] + "/monsters").content)
-                collection_2 = json.loads(session.get(MONSTER_URL + "/internal/players/" + data["player_1"] + "/monsters").content)
+                collection_1 = json.loads(session.get(
+                    MONSTER_URL + "/internal/players/" + data["player_1"] + "/monsters",
+                    headers = {"X-Internal-Secret": os.getenv("INTERNAL_SERVICE_SECRET")}
+                ).content)
+                collection_2 = json.loads(session.get(
+                    MONSTER_URL + "/internal/players/" + data["player_1"] + "/monsters",
+                    headers = {"X-Internal-Secret": os.getenv("INTERNAL_SERVICE_SECRET")}
+                ).content)
                 # print(team_1, team_2, collection_1, collection_2)
 
                 team_1_data = []

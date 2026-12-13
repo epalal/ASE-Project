@@ -28,6 +28,7 @@ services:
     environment:
       JWT_PUBLIC_KEY_PATH: /certs/jwt_public.pem
       CA_PATH: /certs/ca.pem
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?set it in .env}
     depends_on:
       db-init:
         condition: service_completed_successfully

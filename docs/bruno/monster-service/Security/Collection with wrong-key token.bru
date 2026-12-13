@@ -1,0 +1,19 @@
+meta {
+  name: Collection With Wrong-Key Token
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{monsterUrl}}/collection
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJwbGF5ZXItc2VydmljZSIsInN1YiI6InRlc3RfcGxheWVyXzAxIiwiYXVkIjoibW9uc3Rlci10YW1lcnMiLCJ1c2VybmFtZSI6InRlc3QiLCJleHAiOjk5OTk5OTk5OTl9.XqcU-KbjdnKbAGo8T39MoTOIYPsokdooByk9Z_bZ4M1nK5B-R-PKsdtUOCyBlWE-2GOzS7FbQGiqLih46oLXObHAYbH3Ykioao6PHqX3k3OcVj16JUNjZeyp9S8byBlQl-L9FVJhrkqqHSqOJGOAFo7xTOCeoiiWeUCOwDBnkE4w1KfKyuOFKUc8HyJn-0meGFb68uuzTOCun8gGYv_vJQ5GlQYib5idvxhyir73itUBP_IoTd2mbcjs6oifZahdvIdqxfgLrSPekYAJI_AhFasltwigGtVAul_mCMcrFEefJ6-d5-2Dda5M1Dq9dubQVrrPRhOaBzCq1rbaE9lCew
+}
+
+assert {
+  res.status: eq 401
+}

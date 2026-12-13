@@ -14,7 +14,9 @@ import ssl
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[3]
+# The repository root, found by looking upward, so the script also works in the copy
+# of this collection in docs/bruno/monster-service.
+ROOT = next(folder for folder in HERE.parents if (folder / "compose.monster.yaml").is_file())
 PLAYER = "test_player_01"
 
 
@@ -46,4 +48,4 @@ environment = f"""vars {{
 """
 (HERE / "environments").mkdir(exist_ok=True)
 (HERE / "environments" / "local-component.bru").write_text(environment, encoding="utf-8")
-print("wrote tests/bruno/monster/bruno/environments/local-component.bru")
+print("wrote", (HERE / "environments" / "local-component.bru").relative_to(ROOT))

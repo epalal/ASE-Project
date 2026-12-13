@@ -21,5 +21,7 @@ data/
 # Database
 *.sqlite3
 
-# Written by tests/bruno/monster/bruno/make_environment.py (tokens from the test stack)
+# Written by make_environment.py in the Monster Service collection and in its copy in
+# docs/bruno (the internal secret and tokens from the test stack)
 tests/bruno/monster/bruno/environments/local-component.bru
+docs/bruno/monster-service/environments/local-component.bru

@@ -1,0 +1,4 @@
+name: player-component
+variables:
+  - name: playerUrl
+    value: https://localhost:5001

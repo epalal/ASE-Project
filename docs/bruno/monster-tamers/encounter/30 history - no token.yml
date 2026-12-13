@@ -1,0 +1,29 @@
+info:
+  name: history - no token
+  type: http
+  seq: 30
+
+http:
+  method: GET
+  url: "{{encounterUrl}}/encounters"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // US-23 and US-25: the history is only given to the player it belongs to,
+        // so without a login token there is nothing to show.
+        test("the answer asks for a bearer token and lists no encounters", function () {
+          expect(res.getHeader("www-authenticate")).to.equal("Bearer");
+          expect(res.body.encounters).to.equal(undefined);
+        });
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "401"
+    - expression: res.body.error
+      operator: eq
+      value: "unauthorized"
+
+settings:
+  encodeUrl: true

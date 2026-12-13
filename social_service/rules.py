@@ -8,21 +8,19 @@ BEATS = {
 }
 
 
-def extract_winner(team_1, team_2, monsters):
+def extract_winner(team_1, team_2):
     """Return 1 or 2, chosen randomly with odds weighted by team strength."""
-    by_id = {str(monster["id"]): monster for monster in monsters}
-
     def strength(team, opponent):
-        members = [by_id[str(mid)] for mid in team["monster_ids"]]
+        members = team
 
         # Combine each monster's health and power into a base strength.
-        base = sum(max(0, m["hp"]) * max(0, m["power"]) for m in members)
+        base = sum(max(0, m["hp"]) * max(0, m["atk"]) for m in members)
 
         # Give a modest bonus for each favorable type matchup.
         favorable = sum(
-            BEATS.get(str(m["element"]).lower()) == str(other["element"]).lower()
+            BEATS.get(str(m["monster"]["element"]).lower()) == str(other["monster"]["element"]).lower()
             for m in members
-            for other in [by_id[str(mid)] for mid in opponent["monster_ids"]]
+            for other in opponent
         )
         return base * (1 + 0.25 * favorable)
 

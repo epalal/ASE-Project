@@ -1,7 +1,7 @@
 info:
-  name: Update My Player
+  name: Update Player A
   type: http
-  seq: 3
+  seq: 6
 
 http:
   method: PUT
@@ -26,7 +26,7 @@ runtime:
         test("updates the authenticated player's profile", function() {
           expect(res.status).to.equal(200);
           const body = res.getBody();
-          expect(body.id).to.equal("tamer-a");
+          expect(body.id).to.equal(bru.getVar("PlayerAID"));
           expect(body.name).to.equal("Aria");
           expect(body.avatar).to.equal("1");
         });

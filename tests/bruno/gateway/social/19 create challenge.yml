@@ -1,11 +1,11 @@
 info:
   name: Create Challenge
   type: http
-  seq: 11
+  seq: 19
 
 http:
   method: POST
-  url: "{{gatewayUrl}}/players/tamer-b/challenge"
+  url: "{{gatewayUrl}}/players/{{PlayerBID}}/challenge"
   headers:
     - name: Authorization
       value: "Bearer {{tokenA}}"

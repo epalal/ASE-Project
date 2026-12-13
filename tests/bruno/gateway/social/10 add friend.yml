@@ -1,7 +1,7 @@
 info:
   name: Add Friend
   type: http
-  seq: 7
+  seq: 10
 
 http:
   method: POST
@@ -13,9 +13,9 @@ http:
       value: application/json
   body:
     type: json
-    data: |
+    data: |-
       {
-        "friend_id": "tamer-b"
+        "friend_id": "{{PlayerBID}}"
       }
 
 runtime:
@@ -27,8 +27,8 @@ runtime:
 
           if (res.status === 201) {
             const body = res.getBody();
-            expect(body.player_id).to.equal("tamer-a");
-            expect(body.friend_id).to.equal("tamer-b");
+            expect(body.player_id).to.equal(bru.getVar("PlayerAID"));
+            expect(body.friend_id).to.equal(bru.getVar("PlayerBID"));
           } else {
             expect(res.getBody().message).to.contain("already exists");
           }

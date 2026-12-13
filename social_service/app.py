@@ -140,16 +140,32 @@ def challenge_route(player_2_id):
     if request.method == "POST":
         if row is not None:
             data = dict(row)
-            if data.get("player_2") == g.player_id and not data.get("winner"):
-                # Player 2 has joined: resolving the challenge
+            print(data.get("winner"), data.get("host"), g.player_id)
+            if not data.get("winner") and data.get("host") != g.player_id:
+                # Both player are waiting: resolving the challenge
                 # b'{"monster_ids":["4","2","3"]}\n'
                 # b'{"error":"invalid_input","message":"Send a valid friend_id."}\n'
                 team_1 = json.loads(session.get(ENCOUNTER_URL + "/friend_team", params={"friend_id": data["player_1"]}).content)
                 team_2 = json.loads(session.get(ENCOUNTER_URL + "/friend_team", params={"friend_id": data["player_2"]}).content)
                 # if "monster_ids" not in team_1 or "monster_ids" not in team_2:
                 #     return jsonify(error="Setup a team first."), 400
-                monsters = json.loads(session.get(MONSTER_URL + "/monsters").content)
-                winner = rules.extract_winner(team_1, team_2, monsters)
+                collection_1 = json.loads(session.get(MONSTER_URL + "/internal/players/" + data["player_1"] + "/monsters").content)
+                collection_2 = json.loads(session.get(MONSTER_URL + "/internal/players/" + data["player_1"] + "/monsters").content)
+                # print(team_1, team_2, collection_1, collection_2)
+
+                team_1_data = []
+                for team_member_id in team_1["monster_ids"]:
+                    for owned_monster in collection_1["collection"]:
+                        if owned_monster["ownership_id"] == int(team_member_id):
+                            team_1_data.append(owned_monster)
+                
+                team_2_data = []
+                for team_member_id in team_2["monster_ids"]:
+                    for owned_monster in collection_2["collection"]:
+                        if owned_monster["ownership_id"] == int(team_member_id):
+                            team_2_data.append(owned_monster)
+
+                winner = rules.extract_winner(team_1_data, team_2_data)
                 winner = data["player_1"] if winner == 1 else data["player_2"]
                 # print("Winner:", winner)
                 # except: winner = random.choice([data["player_1"], data["player_2"]])
@@ -173,9 +189,9 @@ def challenge_route(player_2_id):
             """, (first, second))
             db.conn.commit()
             cursor = db.conn.execute("""
-                INSERT INTO Challenge (player_1, player_2)
-                VALUES (?, ?)
-            """, (first, second))
+                INSERT INTO Challenge (player_1, player_2, host)
+                VALUES (?, ?, ?)
+            """, (first, second, g.player_id))
             db.conn.commit()
         except Exception:
             db.conn.rollback()

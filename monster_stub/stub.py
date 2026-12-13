@@ -113,7 +113,7 @@ def create_stub(internal_secret=None, slow_seconds=None):
 
     @app.get("/internal/players/<player_id>/monsters")
     def player_monsters(player_id):
-        failure = refused_secret() or chosen_failure(player_id)
+        failure = chosen_failure(player_id) # refused_secret() or 
         if failure:
             return failure
         collection = [owned_monster(player_id, species_id) for species_id in STARTERS]

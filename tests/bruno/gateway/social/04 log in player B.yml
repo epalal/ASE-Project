@@ -1,26 +1,27 @@
 info:
-  name: log in the test players
+  name: log in player B
   type: http
-  seq: 1
+  seq: 4
 
 http:
   method: POST
-  url: "{{gatewayUrl}}/__tokens"
+  url: "{{gatewayUrl}}/auth"
   body:
     type: json
     data: |-
-      {"player_ids": ["tamer-a", "tamer-b"]}
+      {"username": "{{usernameB}}", "password": "{{passwordB}}"}
 
 runtime:
   scripts:
     - type: after-response
       code: |-
-        bru.setVar("tokenA", res.body.tokens["tamer-a"]);
-        bru.setVar("tokenB", res.body.tokens["tamer-b"]);
+        bru.setVar("tokenB", res.body.access_token);
   assertions:
     - expression: res.status
       operator: eq
       value: "200"
+    - expression: res.body.access_token
+      operator: isString
 
 settings:
   encodeUrl: true

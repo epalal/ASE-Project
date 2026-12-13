@@ -1,0 +1,27 @@
+info:
+  name: Get Challenge
+  type: http
+  seq: 20
+
+http:
+  method: GET
+  url: "{{gatewayUrl}}/players/{{PlayerBID}}/challenge"
+  headers:
+    - name: Authorization
+      value: "Bearer {{tokenA}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |
+        test("get informations on the ongoing challenge", function() {
+          expect(res.status).to.equal(200);
+          const body = res.getBody();
+          bru.setVar("ChallengeID", body.challenge_id);
+          const playerIDs = [bru.getVar("PlayerAID"), bru.getVar("PlayerBID")];
+          const min = playerIDs.reduce((min, c) => c < min ? c : min);
+          const max = playerIDs.reduce((max, c) => c > max ? c : max);
+          expect(body.player_1).to.equal(min);
+          expect(body.player_2).to.equal(max);
+          expect(body.status).to.equal("pending");
+        });

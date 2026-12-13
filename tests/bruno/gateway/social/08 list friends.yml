@@ -1,7 +1,7 @@
 info:
   name: List Friends
   type: http
-  seq: 5
+  seq: 8
 
 http:
   method: GET

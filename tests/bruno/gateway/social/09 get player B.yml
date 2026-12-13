@@ -1,7 +1,7 @@
 info:
-  name: Get Friend Player
+  name: Player B
   type: http
-  seq: 6
+  seq: 5
 
 http:
   method: GET
@@ -17,11 +17,8 @@ runtime:
         test("returns the authenticated player's profile", function() {
           expect(res.status).to.equal(200);
           const body = res.getBody();
-          expect(body.id).to.equal("tamer-b");
+          bru.setVar("PlayerBID", body.id);
         });
 
 settings:
   encodeUrl: true
-  timeout: 0
-  followRedirects: true
-  maxRedirects: 5

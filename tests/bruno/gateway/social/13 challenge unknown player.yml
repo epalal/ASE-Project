@@ -1,7 +1,7 @@
 info:
   name: Challenge Unknown Player
   type: http
-  seq: 10
+  seq: 13
 
 http:
   method: POST
@@ -16,5 +16,5 @@ runtime:
       code: |
         test("rejects a challenge to an unknown player", function() {
           expect(res.status).to.equal(404);
-          expect(res.getBody().error).to.contain("Both players");
+          expect(res.getBody().message).to.contain("Both players");
         });

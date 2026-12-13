@@ -30,6 +30,7 @@ class PlayerDatabase:
                 player_1     TEXT NOT NULL REFERENCES Player(id) ON DELETE CASCADE,
                 player_2     TEXT NOT NULL REFERENCES Player(id) ON DELETE CASCADE,
                 winner       TEXT REFERENCES Player(id) ON DELETE SET NULL,
+                host         TEXT REFERENCES Player(id),
                 CHECK (player_1 <> player_2),
                 CHECK (winner IS NULL OR winner IN (player_1, player_2))
             );
@@ -38,7 +39,7 @@ class PlayerDatabase:
             ON Challenge (
                 MIN(player_1, player_2),
                 MAX(player_1, player_2)
-            )
+            );
         """)
         self.conn.commit()
 

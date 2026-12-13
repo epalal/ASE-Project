@@ -226,12 +226,18 @@ def test_challenge_get_returns_not_found(client, monkeypatch):
 def test_challenge_get_resolves_pending_challenge(client, monkeypatch):
     session = FakeSession({
         "https://encounter-service:5003/friend_team": {
-            "monster_ids": ["1", "2"]
+            "monster_ids": ["1", "2", "3"]
         },
-        "https://monster-service:5002/monsters": [
-            {"id": "1", "atk": 3, "hp": 2, "element": "water"},
-            {"id": "2", "atk": 3, "hp": 2, "element": "water"},
-        ]
+        "https://monster-service:5002/internal/players/player-a/monsters": {"collection": [
+            {"id": "1", "atk": 3, "hp": 2, "ownership_id": "1", "monster": {"element": "water"}},
+            {"id": "2", "atk": 3, "hp": 2, "ownership_id": "2", "monster": {"element": "water"}},
+            {"id": "3", "atk": 3, "hp": 2, "ownership_id": "3", "monster": {"element": "water"}},
+        ]},
+        "https://monster-service:5002/internal/players/player-b/monsters": {"collection": [
+            {"id": "1", "atk": 3, "hp": 2, "ownership_id": "1", "monster": {"element": "water"}},
+            {"id": "2", "atk": 3, "hp": 2, "ownership_id": "2", "monster": {"element": "water"}},
+            {"id": "3", "atk": 3, "hp": 2, "ownership_id": "3", "monster": {"element": "water"}},
+        ]}
     })
     monkeypatch.setattr(flask_app.requests, "Session", lambda: session)
     monkeypatch.setattr(flask_app.rules, "extract_winner", lambda *_args: 1)

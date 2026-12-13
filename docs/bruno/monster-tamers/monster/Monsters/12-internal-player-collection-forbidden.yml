@@ -1,0 +1,17 @@
+info:
+  name: "Internal Player Collection Without Secret"
+  type: http
+  seq: 12
+
+http:
+  method: GET
+  url: "{{monsterUrl}}/internal/players/test_player_01/monsters"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"
+
+settings:
+  encodeUrl: true

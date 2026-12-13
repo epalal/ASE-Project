@@ -14,8 +14,10 @@ import ssl
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
-BRUNO = ROOT / "tests" / "bruno"
+# The repository root and this collection, found from where the script is, so it also
+# works in the copy of the collection in docs/bruno/monster-tamers.
+ROOT = next(folder for folder in HERE.parents if (folder / "compose.monster.yaml").is_file())
+BRUNO = HERE.parent
 PLAYER = "test_player_01"
 
 
@@ -51,4 +53,4 @@ for name, value in variables:
 environment_path = BRUNO / "environments" / "monster-component.yml"
 environment_path.parent.mkdir(exist_ok=True)
 environment_path.write_text("\n".join(environment) + "\n", encoding="utf-8")
-print("wrote tests/bruno/environments/monster-component.yml")
+print("wrote", environment_path.relative_to(ROOT))

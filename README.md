@@ -399,7 +399,7 @@ The pipeline in [.github/workflows/ci.yml](.github/workflows/ci.yml) (copied to 
 - **Architecture & Database Design:** [docs/architecture.md](docs/architecture.md), [docs/architecture.png](docs/architecture.png), [docs/databases.png](docs/databases.png)
 - **User Stories & Backlog:** [docs/User Stories & Dependencies.pdf](docs/User%20Stories%20%26%20Dependencies.pdf)
 - **OpenAPI Specifications:** [docs/openapi/](docs/openapi/)
-- **Bruno JSON Exports:** [docs/bruno/](docs/bruno/)
+- **Bruno Collection:** [docs/bruno/monster-tamers/](docs/bruno/monster-tamers/) (Player, Encounter, Monster and full-stack gateway tests). Open the folder in Bruno with Open Collection; [tests/bruno/README.md](tests/bruno/README.md) explains the environments and the certificate. It is a copy of the collection in `tests/bruno`, which CI runs.
 - **Locust Performance Script:** [docs/locust/locustfile.py](docs/locust/locustfile.py)
 - **CI Workflow YAML:** [docs/ci/ci.yml](docs/ci/ci.yml)
 - **Service Threat Models:** [gateway/THREAT_MODEL.md](gateway/THREAT_MODEL.md), [player_service/THREAT_MODEL.md](player_service/THREAT_MODEL.md), [monster_service/THREAT_MODEL.md](monster_service/THREAT_MODEL.md), [encounter_service/THREAT_MODEL.md](encounter_service/THREAT_MODEL.md)

@@ -54,7 +54,6 @@ def require_internal_secret(f):
     def decorated(*args, **kwargs):
         expected_secret = os.environ.get("INTERNAL_SERVICE_SECRET")
         provided_secret = request.headers.get("X-Internal-Secret")
-        print(expected_secret, provided_secret)
         if (
             not expected_secret
             or not provided_secret

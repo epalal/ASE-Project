@@ -95,9 +95,13 @@ jobs:
       - name: Trust our certificate authority
         run: docker compose -f compose.encounter.yaml cp encounter-service:/certs/ca.pem tests/bruno/ca.pem
 
+      # encounter/32 calls the internal route /internal/friend_team, so it needs this run's
+      # INTERNAL_SERVICE_SECRET from .env.
       - name: Run Encounter Bruno tests
         working-directory: tests/bruno
-        run: bru run encounter encounter-stub encounter-security --env encounter-component --cacert ca.pem
+        run: |
+          bru run encounter encounter-stub encounter-security --env encounter-component --cacert ca.pem \
+            --env-var "internalSecret=$(grep '^INTERNAL_SERVICE_SECRET=' ../../.env | cut -d= -f2-)"
 
       - name: Show logs on failure
         if: failure()

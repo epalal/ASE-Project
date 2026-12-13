@@ -210,4 +210,4 @@ def challenge_route(player_2_id):
 if __name__ == "__main__":
     server_pem = os.getenv("SERVER_PEM", "/certs/server.pem")
     server_key = os.getenv("SERVER_KEY", "/certs/server.key")
-    app.run(debug=True, host=os.environ.get("HOST", "127.0.0.1"), ssl_context=(server_pem, server_key), port=5006)
+    app.run(host=os.environ.get("HOST", "127.0.0.1"), ssl_context=(server_pem, server_key), port=5006)

@@ -399,7 +399,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        folder: [encounter_service, player_service, monster_service, gateway, tls_init, monster_stub, player_stub, frontend_service]
+        folder: [encounter_service, player_service, monster_service, gateway, tls_init, monster_stub, player_stub, social_service, frontend_service]
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7

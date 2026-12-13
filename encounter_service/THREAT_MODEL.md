@@ -125,7 +125,7 @@ Test paths are relative to `encounter_service/`, and the Bruno requests are in `
 | 17 | `tests/test_action.py::test_a_player_cannot_play_someone_elses_encounter`, `tests/test_team.py::test_a_player_cannot_put_someone_elses_monster_in_their_team`. Bruno `encounter/08`, `17` |
 | 18 | `tests/test_team.py::test_an_expired_token_is_refused`. Bruno `encounter-security/15` |
 | 19 | `.github/workflows/ci.yml`, job `integration`, step "Verify all containers run as non-root" |
-| 20 | `tests/test_team.py`: `test_the_social_service_reads_a_players_team_with_the_service_secret`, `test_an_internal_route_without_the_service_secret_is_refused` (no secret, wrong secret), `test_a_service_secret_with_non_ascii_characters_is_refused_not_a_crash`. Bruno `gateway/social/19`, `21` (the real call, through the full stack) |
+| 20 | `tests/test_team.py`: `test_the_social_service_reads_a_players_team_with_the_service_secret`, `test_an_internal_route_without_the_service_secret_is_refused` (no secret, wrong secret), `test_a_service_secret_with_non_ascii_characters_is_refused_not_a_crash`. Bruno `encounter/32` to `34`, and `gateway/social/19`, `21` (the real call, through the full stack) |
 
 ## 4. Ratings and decisions
 

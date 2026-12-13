@@ -224,12 +224,13 @@ Starts `encounter-service`, `encounter-db`, `monster_stub`, and `player_stub`:
 docker compose -f compose.encounter.yaml up --build -d --wait
 docker compose -f compose.encounter.yaml cp encounter-service:/certs/ca.pem tests/bruno/ca.pem
 cd tests/bruno
-bru run encounter encounter-stub encounter-security --env encounter-component --cacert ca.pem
+bru run encounter encounter-stub encounter-security --env encounter-component --cacert ca.pem \
+  --env-var "internalSecret=$(grep '^INTERNAL_SERVICE_SECRET=' ../../.env | cut -d= -f2-)"
 cd ../..
 docker compose -f compose.encounter.yaml down -v
 ```
 
-See [tests/bruno/README.md](tests/bruno/README.md) for running inside a `node:22-alpine` container without a local Node installation.
+The `--env-var` gives request `encounter/32`, which calls the internal route `/internal/friend_team`, the stack's `INTERNAL_SERVICE_SECRET` from `.env`. The secret is never written in the collection. See [tests/bruno/README.md](tests/bruno/README.md) for the Bruno app and for running inside a `node:22-alpine` container without a local Node installation.
 
 #### B. Player Service (`compose.player.yaml`)
 

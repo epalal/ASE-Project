@@ -6,7 +6,7 @@ of running them.
 
 | Folder | What it tests | Environment |
 |---|---|---|
-| `encounter` | The Encounter Service's answers: team, challenges, encounters, every error | `encounter-component` |
+| `encounter` | The Encounter Service's answers: team, challenges, encounters, every error, and the internal route `/internal/friend_team` with and without the service secret | `encounter-component` |
 | `encounter-stub` | What the Encounter Service asks the Monster Service, and what happens when it fails or refuses | `encounter-component` (component tests only) |
 | `encounter-security` | Hostile input (Lab 8): a body over 10 KB, control characters, `NaN`, huge numbers, text that is not JSON. Forged and expired login tokens (Lab 10): no signature (`alg: none`), signed with another key, expired. Each one must be refused | `encounter-component` |
 | `monster` | The Monster Service's component API, authentication and security behavior | `monster-component` |
@@ -54,6 +54,10 @@ new one is made after every `down -v`, so copy it again then.
 
 Then open this folder as a collection, choose the environment `encounter-component`
 and run the folders `encounter`, `encounter-stub` and `encounter-security` with the Runner.
+Request `encounter/32` calls the internal route `/internal/friend_team`, which needs the
+service secret: in the environment, set `internalSecret` to the `INTERNAL_SERVICE_SECRET`
+value from your `.env`, and do not save it into the file. Requests 33 and 34 check that a
+missing or wrong secret is refused.
 
 ```
 docker compose -f compose.encounter.yaml down -v       # stop; -v also deletes the data and certificates
@@ -65,17 +69,19 @@ With Node installed (`npm install -g @usebruno/cli@4.3.0`):
 
 ```
 cd tests/bruno
-bru run encounter encounter-stub encounter-security --env encounter-component --cacert ca.pem
+bru run encounter encounter-stub encounter-security --env encounter-component --cacert ca.pem \
+  --env-var "internalSecret=$(grep '^INTERNAL_SERVICE_SECRET=' ../../.env | cut -d= -f2-)"
 ```
 
-Without Node, the same run in a container on the stack's network:
+Without Node, the same run in a container on the stack's network (from the repository root):
 
 ```
 docker run --rm --network encounter-component_default -v "$PWD/tests/bruno:/bruno" -w /bruno \
   node:22-alpine npx -y @usebruno/cli@4.3.0 run encounter encounter-stub encounter-security --env encounter-component \
   --env-var encounterUrl=https://encounter-service:5003 \
   --env-var monsterStubUrl=https://monster-service:5002 \
-  --env-var playerStubUrl=https://player-service:5001 --cacert ca.pem
+  --env-var playerStubUrl=https://player-service:5001 \
+  --env-var "internalSecret=$(grep '^INTERNAL_SERVICE_SECRET=' .env | cut -d= -f2-)" --cacert ca.pem
 ```
 
 Exit code 0 means every test passed.

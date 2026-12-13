@@ -141,7 +141,7 @@ class PlayerDatabase:
 if __name__ == "__main__":
     db = PlayerDatabase()
 
-    db.set_player(1, "Ari", avatar="ari.png", faction="North")
+    db.set_player(1, "Ari", avatar="1", faction="North")
     db.set_player(2, "Bo", faction="South")
 
     db.add_friend(1, 2)

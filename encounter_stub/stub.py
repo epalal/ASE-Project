@@ -45,7 +45,7 @@ def create_stub(internal_secret=None, slow_seconds=None):
             time.sleep(delay)
         return None
 
-    @app.get("/friend_team")
+    @app.get("/internal/friend_team")
     def player_monsters():
         friend_id = request.args.get("friend_id")
         failure = chosen_failure(friend_id)

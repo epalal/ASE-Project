@@ -2,7 +2,7 @@
 
 from flask import Blueprint, current_app, g, jsonify, request
 
-from .auth import require_player
+from .auth import require_internal_secret, require_player
 from .errors import error
 from .models import TeamMember, db
 from .rules import TeamRuleError, check_team
@@ -36,7 +36,8 @@ def saved_team(player_id):
 def get_team():
     return jsonify(monster_ids=saved_team(g.player_id))
 
-@team_bp.get("/friend_team")
+@team_bp.get("/internal/friend_team")
+@require_internal_secret
 def friend_team():
     friend_id = request.args.get("friend_id")
     if friend_id:

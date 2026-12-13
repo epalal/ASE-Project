@@ -435,6 +435,7 @@ jobs:
           - player_service/db
           - monster_service
           - monster_service/db
+          - social_service
           - gateway
           - frontend_service
           - tls_init

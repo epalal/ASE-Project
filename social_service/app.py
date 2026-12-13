@@ -61,13 +61,17 @@ def player_route():
         return jsonify(error="Missing required field: name."), 400
     if "avatar" not in data:
         return jsonify(error="Missing required field: avatar."), 400
+    if type(data["name"]) != str or len(data["name"]) > 24:
+        return jsonify(error="Invalid name."), 400
+    if type(data["avatar"]) != str or len(data["avatar"]) > 2:
+        return jsonify(error="Invalid avatar."), 400
     
     # Replacing the player's data
     db.set_player(
         player_id=g.player_id,
         name=data["name"],
         avatar=data["avatar"],
-        faction=data.get("faction"),
+        faction="red",
     )
     return jsonify(db.get_player(g.player_id)), 200
 
@@ -123,7 +127,7 @@ def challenge_route(player_2_id):
 
     # Get challenge status
     row = db.conn.execute("""
-        SELECT challenge_id, player_1, player_2, winner,
+        SELECT challenge_id, player_1, player_2, host, winner,
                 CASE WHEN winner IS NULL THEN 'pending'
                     ELSE 'completed'
                 END AS status
@@ -138,6 +142,13 @@ def challenge_route(player_2_id):
         data = dict(row)
         return jsonify(data)
     if request.method == "POST":
+        friends = db.get_friends(g.player_id)
+        players_are_friends = False
+        for friend in friends:
+            if friend["id"] == player_2_id:
+                players_are_friends = True
+        if not players_are_friends:
+            return jsonify(error="Players are not friends."), 400
         if row is not None:
             data = dict(row)
             # print(data.get("winner"), data.get("host"), g.player_id)
@@ -145,17 +156,29 @@ def challenge_route(player_2_id):
                 # Both player are waiting: resolving the challenge
                 # b'{"monster_ids":["4","2","3"]}\n'
                 # b'{"error":"invalid_input","message":"Send a valid friend_id."}\n'
-                team_1 = json.loads(session.get(ENCOUNTER_URL + "/friend_team", params={"friend_id": data["player_1"]}).content)
-                team_2 = json.loads(session.get(ENCOUNTER_URL + "/friend_team", params={"friend_id": data["player_2"]}).content)
-                # if "monster_ids" not in team_1 or "monster_ids" not in team_2:
-                #     return jsonify(error="Setup a team first."), 400
+                team_1 = json.loads(session.get(
+                    ENCOUNTER_URL + "/internal/friend_team",
+                    params={"friend_id": data["player_1"]},
+                    headers = {"X-Internal-Secret": os.getenv("INTERNAL_SERVICE_SECRET")},
+                    timeout=5
+                ).content)
+                team_2 = json.loads(session.get(
+                    ENCOUNTER_URL + "/internal/friend_team",
+                    params={"friend_id": data["player_2"]},
+                    headers = {"X-Internal-Secret": os.getenv("INTERNAL_SERVICE_SECRET")},
+                    timeout=5
+                ).content)
+                if "monster_ids" not in team_1 or "monster_ids" not in team_2:
+                    return jsonify(error="Setup a team first."), 400
                 collection_1 = json.loads(session.get(
                     MONSTER_URL + "/internal/players/" + data["player_1"] + "/monsters",
-                    headers = {"X-Internal-Secret": os.getenv("INTERNAL_SERVICE_SECRET")}
+                    headers = {"X-Internal-Secret": os.getenv("INTERNAL_SERVICE_SECRET")},
+                    timeout=5
                 ).content)
                 collection_2 = json.loads(session.get(
-                    MONSTER_URL + "/internal/players/" + data["player_1"] + "/monsters",
-                    headers = {"X-Internal-Secret": os.getenv("INTERNAL_SERVICE_SECRET")}
+                    MONSTER_URL + "/internal/players/" + data["player_2"] + "/monsters",
+                    headers = {"X-Internal-Secret": os.getenv("INTERNAL_SERVICE_SECRET")},
+                    timeout=5
                 ).content)
                 # print(team_1, team_2, collection_1, collection_2)
 
@@ -185,7 +208,12 @@ def challenge_route(player_2_id):
                 data["winner"] = winner
                 return jsonify(data), 200
         # Create a new challenge
-        team = json.loads(session.get(ENCOUNTER_URL + "/friend_team", params={"friend_id": g.player_id}).content)
+        team = json.loads(session.get(
+            ENCOUNTER_URL + "/internal/friend_team",
+            params={"friend_id": g.player_id},
+            headers = {"X-Internal-Secret": os.getenv("INTERNAL_SERVICE_SECRET")},
+            timeout=5
+        ).content)
         if "monster_ids" not in team:
             return jsonify(error="Setup a team first."), 400
         try:

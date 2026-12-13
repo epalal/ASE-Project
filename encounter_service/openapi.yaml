@@ -130,7 +130,7 @@ paths:
           $ref: '#/components/responses/MonsterServiceUnavailable'
         '504':
           $ref: '#/components/responses/MonsterServiceTimeout'
-  /friend_team:
+  /internal/friend_team:
     get:
       tags: [Team]
       summary: The friend's saved team
@@ -142,13 +142,12 @@ paths:
           schema:
             type: string
       description: |-
-        The owned monster IDs of the team, in slot order. An empty list means the
-        player has not saved a team yet. Names and stats are in the Monster
-        Service's GET /collection.
+        The owned monster IDs of the team, in slot order. Names and
+        stats are in the Monster Service's GET /collection.
       operationId: getFriendTeam
       responses:
         '200':
-          description: The saved team, or an empty list
+          description: The saved team
           content:
             application/json:
               schema:

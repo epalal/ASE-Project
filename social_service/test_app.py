@@ -48,8 +48,8 @@ def client(monkeypatch, tmp_path):
 
     # Seed players needed for these tests.
     db = PlayerDatabase(str(db_path))
-    db.set_player("player-a", "Ari", "ari.png", "red")
-    db.set_player("player-b", "Bo", "bo.png", "blue")
+    db.set_player("player-a", "Ari", "1", "red")
+    db.set_player("player-b", "Bo", "2", "blue")
     db.close()
 
     return flask_app.app.test_client()
@@ -99,20 +99,20 @@ def test_put_player_updates_authenticated_player(client):
     response = client.put(
         "/players/me",
         headers=auth_headers(),
-        json={"name": "Aria", "avatar": "new.png", "faction": "green"},
+        json={"name": "Aria", "avatar": "1", "faction": "green"},
     )
 
     assert response.status_code == 200
     assert response.json["id"] == "player-a"
     assert response.json["name"] == "Aria"
-    assert response.json["avatar"] == "new.png"
+    assert response.json["avatar"] == "1"
 
 
 def test_put_player_requires_name(client):
     response = client.put(
         "/players/me",
         headers=auth_headers(),
-        json={"avatar": "new.png"},
+        json={"avatar": "1"},
     )
 
     assert response.status_code == 400
@@ -146,18 +146,24 @@ class FakeSession:
         self.verify = None
         self.calls = []
 
-    def get(self, url, params=None, headers=None):
+    def get(self, url, params=None, headers=None, timeout=None):
         self.calls.append((url, params))
         return FakeResponse(self.responses[url])
 
 
 def test_challenge_post_creates_challenge(client, monkeypatch):
     session = FakeSession({
-        "https://encounter-service:5003/friend_team": {
+        "https://encounter-service:5003/internal/friend_team": {
             "monster_ids": ["1", "2", "3"]
         }
     })
     monkeypatch.setattr(flask_app.requests, "Session", lambda: session)
+
+    response = client.post(
+        "/players/me/friends",
+        headers=auth_headers(),
+        json={"friend_id": "player-b"},
+    )
 
     response = client.post(
         "/players/player-b/challenge",
@@ -171,9 +177,15 @@ def test_challenge_post_creates_challenge(client, monkeypatch):
 
 def test_challenge_post_requires_team(client, monkeypatch):
     session = FakeSession({
-        "https://encounter-service:5003/friend_team": {}
+        "https://encounter-service:5003/internal/friend_team": {}
     })
     monkeypatch.setattr(flask_app.requests, "Session", lambda: session)
+
+    response = client.post(
+        "/players/me/friends",
+        headers=auth_headers(),
+        json={"friend_id": "player-b"},
+    )
 
     response = client.post(
         "/players/player-b/challenge",
@@ -225,7 +237,7 @@ def test_challenge_get_returns_not_found(client, monkeypatch):
 
 def test_challenge_get_resolves_pending_challenge(client, monkeypatch):
     session = FakeSession({
-        "https://encounter-service:5003/friend_team": {
+        "https://encounter-service:5003/internal/friend_team": {
             "monster_ids": ["1", "2", "3"]
         },
         "https://monster-service:5002/internal/players/player-a/monsters": {"collection": [
@@ -242,6 +254,12 @@ def test_challenge_get_resolves_pending_challenge(client, monkeypatch):
     monkeypatch.setattr(flask_app.requests, "Session", lambda: session)
     monkeypatch.setattr(flask_app.rules, "extract_winner", lambda *_args: 1)
 
+    response = client.post(
+        "/players/me/friends",
+        headers=auth_headers(),
+        json={"friend_id": "player-b"},
+    )
+
     # Create the pending challenge first.
     created = client.post(
         "/players/player-b/challenge",
@@ -255,7 +273,7 @@ def test_challenge_get_resolves_pending_challenge(client, monkeypatch):
     )
 
     # The GET handler requests both players' teams, then the monster list.
-    session.responses["https://encounter-service:5003/friend_team"] = {
+    session.responses["https://encounter-service:5003/internal/friend_team"] = {
         "monster_ids": ["1", "2", "3"]
     }
     monkeypatch.setattr(flask_app.requests, "Session", lambda: session)

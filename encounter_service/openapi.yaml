@@ -136,6 +136,7 @@ paths:
       summary: The friend's saved team
       parameters:
         - name: friend_id
+          in: query
           required: true
           description: The `id` of the friend
           schema:

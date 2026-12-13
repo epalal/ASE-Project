@@ -1,0 +1,29 @@
+info:
+  name: health - wrong method
+  type: http
+  seq: 31
+
+http:
+  method: POST
+  url: "{{encounterUrl}}/health"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // The invalid case for GET /health: another method is refused, in the same JSON
+        // shape as every other error of the service.
+        test("the answer is JSON with a message", function () {
+          expect(res.getHeader("content-type")).to.contain("application/json");
+          expect(res.body.message).to.be.a("string");
+        });
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "405"
+    - expression: res.body.error
+      operator: eq
+      value: "method_not_allowed"
+
+settings:
+  encodeUrl: true

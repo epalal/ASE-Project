@@ -1,0 +1,17 @@
+info:
+  name: "Health Check Invalid Method"
+  type: http
+  seq: 14
+
+http:
+  method: POST
+  url: "{{monsterUrl}}/health"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "405"
+
+settings:
+  encodeUrl: true

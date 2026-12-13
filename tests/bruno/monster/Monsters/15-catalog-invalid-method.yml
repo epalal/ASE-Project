@@ -1,0 +1,21 @@
+info:
+  name: "Catalog Invalid Method"
+  type: http
+  seq: 15
+
+http:
+  method: POST
+  url: "{{monsterUrl}}/monsters"
+  body:
+    type: json
+    data: |-
+      {}
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "405"
+
+settings:
+  encodeUrl: true

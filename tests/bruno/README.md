@@ -9,6 +9,9 @@ of running them.
 | `encounter` | The Encounter Service's answers: team, challenges, encounters, every error | `encounter-component` |
 | `encounter-stub` | What the Encounter Service asks the Monster Service, and what happens when it fails or refuses | `encounter-component` (component tests only) |
 | `encounter-security` | Hostile input (Lab 8): a body over 10 KB, control characters, `NaN`, huge numbers, text that is not JSON. Forged and expired login tokens (Lab 10): no signature (`alg: none`), signed with another key, expired. Each one must be refused | `encounter-component` |
+| `monster` | The Monster Service's component API, authentication and security behavior | `monster-component` |
+| `gateway/player` | The Player Service's public paths through the gateway | `integration` |
+| `gateway/monster` | The Monster Service's public paths through the gateway | `integration` |
 | `gateway/encounter` | Integration: the Encounter Service's paths through the gateway, on the whole stack with the real Player and Monster services | `integration` |
 
 Each component folder starts by getting login tokens from the Player Service stub, so a folder
@@ -76,6 +79,29 @@ docker run --rm --network encounter-component_default -v "$PWD/tests/bruno:/brun
 ```
 
 Exit code 0 means every test passed.
+
+## Component tests of the Monster Service
+
+The folder `monster` calls the real Monster Service with its database and the Player
+stub. Start the component stack, copy its CA into the shared collection, and generate
+the environment (including test tokens):
+
+```
+cp .env.example .env                                   # once, then set the values
+docker compose -f compose.monster.yaml up --build -d --wait
+docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem tests/bruno/ca.pem
+python tests/bruno/monster/make_environment.py
+```
+
+In Bruno, open `tests/bruno` as the collection, select `monster-component`, and run
+the `monster` folder recursively. From the terminal:
+
+```
+cd tests/bruno
+bru run monster -r --env monster-component --cacert ca.pem
+cd ../..
+docker compose -f compose.monster.yaml down -v
+```
 
 ## Integration tests through the gateway
 

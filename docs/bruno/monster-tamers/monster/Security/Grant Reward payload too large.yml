@@ -1,0 +1,34 @@
+info:
+  name: "Grant Reward payload too large"
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{monsterUrl}}/internal/rewards"
+  headers:
+    - name: "Content-Type"
+      value: "application/json"
+    - name: "X-Internal-Secret"
+      value: "{{internalSecret}}"
+  body:
+    type: text
+    data: |-
+      {}
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        req.setBody(JSON.stringify({
+          player_id: "a".repeat(10500),
+          captured_species_id: 11,
+          encounter_id: "enc_huge"
+        }));
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "413"
+
+settings:
+  encodeUrl: true

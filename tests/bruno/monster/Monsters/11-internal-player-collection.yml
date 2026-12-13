@@ -1,0 +1,25 @@
+info:
+  name: "Internal Player Collection"
+  type: http
+  seq: 11
+
+http:
+  method: GET
+  url: "{{monsterUrl}}/internal/players/test_player_01/monsters"
+  headers:
+    - name: "X-Internal-Secret"
+      value: "{{internalSecret}}"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.player_id
+      operator: eq
+      value: "test_player_01"
+    - expression: res.body.count
+      operator: isNumber
+
+settings:
+  encodeUrl: true

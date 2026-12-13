@@ -251,11 +251,11 @@ Starts `monster-service`, `monster-db`, and `player_stub` (to mint valid/expired
 
 ```bash
 docker compose -f compose.monster.yaml up --build -d --wait
-docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem tests/bruno/monster/bruno/ca.pem
-python tests/bruno/monster/bruno/make_environment.py
-cd tests/bruno/monster/bruno
-bru run --env local-component --cacert ca.pem
-cd ../../../../
+docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem tests/bruno/ca.pem
+python tests/bruno/monster/make_environment.py
+cd tests/bruno
+bru run monster -r --env monster-component --cacert ca.pem
+cd ../..
 docker compose -f compose.monster.yaml down -v
 ```
 
@@ -366,7 +366,7 @@ The pipeline in [.github/workflows/ci.yml](.github/workflows/ci.yml) (copied to 
 | `unit` | `pytest -q` for `encounter_service`, `monster_service`, `player_service`, `gateway` (with PostgreSQL 17 & Redis 7 service containers) | All unit suites pass |
 | `component-encounter` | Starts `compose.encounter.yaml`, runs Bruno `encounter`, `encounter-stub`, `encounter-security` | All requests/assertions pass |
 | `component-player` | Starts `compose.player.yaml`, runs Bruno `player` and `pytest -m stack` | All Bruno assertions & TLS/least-privilege stack checks pass |
-| `component-monster` | Starts `compose.monster.yaml`, generates env via `make_environment.py`, runs Bruno `Monsters` & `Security` | All requests/assertions pass |
+| `component-monster` | Starts `compose.monster.yaml`, generates the `monster-component` environment, runs Bruno `monster -r` | All requests/assertions pass |
 | `integration` | Validates all 4 OpenAPI files (`openapi-spec-validator`), starts root `docker-compose.yaml` + standalone HTTPS frontend, checks all containers are non-root (`uid != 0`), checks network isolation of `player-service` & container lockdown (`ReadonlyRootfs`, `CapDrop: ALL`, `no-new-privileges`), runs Python E2E flow & Bruno `gateway -r --env integration` | All security, E2E, and Bruno assertions pass |
 | `security` | `bandit` (fail on medium/high) + `pip-audit` on every service folder | Zero medium/high SAST findings and zero vulnerable packages |
 | `images` | `docker build --pull` + Trivy image (`CRITICAL,HIGH`, `--ignore-unfixed`) + Trivy Dockerfile config scan across all 11 images | Zero fixable critical/high CVEs and zero Dockerfile misconfigurations |
@@ -399,7 +399,7 @@ The pipeline in [.github/workflows/ci.yml](.github/workflows/ci.yml) (copied to 
 - **Architecture & Database Design:** [docs/architecture.md](docs/architecture.md), [docs/architecture.png](docs/architecture.png), [docs/databases.png](docs/databases.png)
 - **User Stories & Backlog:** [docs/User Stories & Dependencies.pdf](docs/User%20Stories%20%26%20Dependencies.pdf)
 - **OpenAPI Specifications:** [docs/openapi/](docs/openapi/)
-- **Bruno JSON Exports:** [docs/bruno/](docs/bruno/)
+- **Bruno Collection:** [docs/bruno/monster-tamers/](docs/bruno/monster-tamers/) (Player, Encounter, Monster and full-stack gateway tests). Open the folder in Bruno with Open Collection; [tests/bruno/README.md](tests/bruno/README.md) explains the environments and the certificate. It is a copy of the collection in `tests/bruno`, which CI runs.
 - **Locust Performance Script:** [docs/locust/locustfile.py](docs/locust/locustfile.py)
 - **CI Workflow YAML:** [docs/ci/ci.yml](docs/ci/ci.yml)
 - **Service Threat Models:** [gateway/THREAT_MODEL.md](gateway/THREAT_MODEL.md), [player_service/THREAT_MODEL.md](player_service/THREAT_MODEL.md), [monster_service/THREAT_MODEL.md](monster_service/THREAT_MODEL.md), [encounter_service/THREAT_MODEL.md](encounter_service/THREAT_MODEL.md)
@@ -428,5 +428,5 @@ Shared parts:
 |---|---|
 | `tls_init/` | Generates the development CA, TLS certificates, JWT keys, and Fernet data keys at `docker compose up` |
 | `monster_stub/`, `player_stub/` | Stand-ins for the Monster and Player services in component tests |
-| `tests/bruno/` | Bruno collections for `encounter`, `encounter-stub`, `encounter-security`, `player`, and `gateway` (`gateway/encounter`) |
-| `tests/bruno/monster/bruno/` | Bruno component collection for `monster_service` |
+| `tests/bruno/` | Shared Bruno collection for `encounter`, `encounter-stub`, `encounter-security`, `player`, `monster`, and gateway tests |
+| `tests/bruno/monster/` | Bruno component tests for `monster_service` in the shared collection |

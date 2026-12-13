@@ -1,0 +1,25 @@
+info:
+  name: account - no body
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{playerUrl}}/account"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("answers with our JSON error (the service says invalid_input, the gateway invalid_request)", function () {
+          expect(["invalid_input", "invalid_request"]).to.include(res.body.error);
+        });
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: '400'
+    - expression: res.body.message
+      operator: isString
+
+settings:
+  encodeUrl: true

@@ -1,0 +1,17 @@
+info:
+  name: "Monster Detail Not Found"
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: "{{monsterUrl}}/monsters/99"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+
+settings:
+  encodeUrl: true

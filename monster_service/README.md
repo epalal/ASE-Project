@@ -45,7 +45,7 @@ monster_service/
 └── THREAT_MODEL.md              # Service STRIDE threat model
 ```
 
-The Bruno component collection is at the repository root in `tests/bruno/monster/bruno/`.
+The Monster Service component tests are in the shared Bruno collection at `tests/bruno/monster/`.
 
 ## Data Model & Security
 
@@ -103,8 +103,8 @@ Starts `tls-init`, `monster-db` (PostgreSQL 17 with TLS), `monster-service` on `
 # From the repository root:
 cp .env.example .env   # once, then replace change-me values
 docker compose -f compose.monster.yaml up --build -d --wait
-docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem tests/bruno/monster/bruno/ca.pem
-curl --cacert tests/bruno/monster/bruno/ca.pem https://localhost:5002/health
+docker compose -f compose.monster.yaml cp monster-service:/certs/ca.pem tests/bruno/ca.pem
+curl --cacert tests/bruno/ca.pem https://localhost:5002/health
 ```
 
 ### Unit tests (`pytest`)
@@ -123,9 +123,9 @@ With `compose.monster.yaml` running and `ca.pem` copied:
 
 ```bash
 # From the repository root:
-python tests/bruno/monster/bruno/make_environment.py
-cd tests/bruno/monster/bruno
-bru run --env local-component --cacert ca.pem
+python tests/bruno/monster/make_environment.py
+cd tests/bruno
+bru run monster -r --env monster-component --cacert ca.pem
 ```
 
 To stop the component stack and clean its volumes/certificates:

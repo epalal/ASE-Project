@@ -41,6 +41,7 @@ Every HTTP service exposes an OpenAPI specification (originals in service folder
 - **Player Service:** registration, login with per-account Redis brute-force lockout (5 attempts / 60s), bcrypt password hashing, RS256 JWT issuance (15-minute TTL), least-privilege PostgreSQL role (`player-db`).
 - **Monster Service:** 16-monster catalogue seeded on startup, lazy initialization of 3 starter monsters (`Sproutpaw`, `Drifin`, `Emberbun`), artwork serving, HMAC-indexed + Fernet-encrypted `player_id` at rest, idempotent `/internal/rewards` (`monster-db`).
 - **Encounter Service:** team management (`GET`/`PUT /team`), 16 challenges, server-side encounter resolution (`attack`/`capture`/`escape`), 30s background retry for pending rewards, Fernet-encrypted snapshots at rest (`encounter-db`), per-player rate limit (`10/min` on `POST /encounters`).
+- **Social Service:** profile management (`GET`/`PUT /players/me`), friendlist and friend challenges.
 - **API Gateway:** single public HTTPS entry point (`https://localhost:5005`), Redis-backed per-IP rate limiting (`20/min` on `/account` and `/auth`, `30/min` on `/monsters` and `/collection`), JSON & path hardening, audit logging.
 - **Standalone Frontend:** non-root Flask container serving the Godot web export over HTTPS outside the backend Compose network, communicating exclusively with the Gateway.
 - **Security & Testing:** `tls-init` CA/certificates/keys, TLS-enforced PostgreSQL (`sslmode=verify-full`), non-root containers (`read_only` + `cap_drop: ALL` on gateway & player-service), `pytest` suites, Bruno component & integration suites, Locust load test, and GitHub Actions CI.
@@ -123,6 +124,7 @@ All services should report `running` or `healthy`:
 | Player Service | `https://player-service:5001` | Internal Docker network (`gateway-player-net`) |
 | Monster Service | `https://monster-service:5002` | Internal Docker network (`default`) |
 | Encounter Service | `https://encounter-service:5003` | Internal Docker network (`default`) |
+| Social Service | `https://social-service:5006` | Internal Docker network (`default`) |
 
 Verify the gateway health check using the generated CA certificate:
 
@@ -185,6 +187,9 @@ cd monster_service && pip install -r requirements-dev.txt && python -m pytest -q
 
 # Player Service
 cd player_service && pip install -r requirements-dev.txt && python -m pytest -q && cd ..
+
+# Social Service
+cd social_service && pip install -r requirements-dev.txt && python -m pytest -q && cd ..
 
 # API Gateway (also validates all OpenAPI schemas)
 cd gateway && pip install -r requirements-dev.txt && python -m pytest -q && cd ..
@@ -261,6 +266,19 @@ cd ../..
 docker compose -f compose.monster.yaml down -v
 ```
 
+#### D. Social Service (`compose.social.yaml`)
+
+Starts `social-service`:
+
+```bash
+docker compose -f compose.social.yaml up --build -d --wait
+docker compose -f compose.social.yaml cp social-service:/certs/ca.pem tests/bruno/ca.pem
+cd tests/bruno
+bru run social --env social-component --cacert ca.pem
+cd ../..
+docker compose -f compose.social.yaml down -v
+```
+
 ### 3. Bruno Integration Tests (Full Backend via Gateway)
 
 With the full backend stack running (`docker compose up --build -d --wait`):
@@ -325,7 +343,7 @@ GATEWAY_CA_CERT=tests/bruno/ca.pem locust -f gateway/tests/locustfile.py RateLim
 
    ```bash
    pip install bandit==1.8.3 pip-audit==2.9.0
-   for dir in encounter_service player_service monster_service gateway tls_init monster_stub player_stub frontend_service; do
+   for dir in encounter_service player_service monster_service social_service gateway tls_init monster_stub player_stub frontend_service; do
      bandit -r "$dir" -x "$dir/tests,$dir/.venv" --severity-level medium
    done
    ```
@@ -369,6 +387,7 @@ The pipeline in [.github/workflows/ci.yml](.github/workflows/ci.yml) (copied to 
 | `component-encounter` | Starts `compose.encounter.yaml`, runs Bruno `encounter`, `encounter-stub`, `encounter-security` | All requests/assertions pass |
 | `component-player` | Starts `compose.player.yaml`, runs Bruno `player` and `pytest -m stack` | All Bruno assertions & TLS/least-privilege stack checks pass |
 | `component-monster` | Starts `compose.monster.yaml`, generates the `monster-component` environment, runs Bruno `monster -r` | All requests/assertions pass |
+| `component-social` | Starts `compose.social.yaml`, generates the `social-component` environment, runs Bruno `social -r` | All requests/assertions pass |
 | `integration` | Validates all 4 OpenAPI files (`openapi-spec-validator`), starts root `docker-compose.yaml` + standalone HTTPS frontend, checks all containers are non-root (`uid != 0`), checks network isolation of `player-service` & container lockdown (`ReadonlyRootfs`, `CapDrop: ALL`, `no-new-privileges`), runs Python E2E flow & Bruno `gateway -r --env integration` | All security, E2E, and Bruno assertions pass |
 | `security` | `bandit` (fail on medium/high) + `pip-audit` on every service folder | Zero medium/high SAST findings and zero vulnerable packages |
 | `images` | `docker build --pull` + Trivy image (`CRITICAL,HIGH`, `--ignore-unfixed`) + Trivy Dockerfile config scan across all 11 images | Zero fixable critical/high CVEs and zero Dockerfile misconfigurations |
@@ -380,7 +399,7 @@ The pipeline in [.github/workflows/ci.yml](.github/workflows/ci.yml) (copied to 
 
 - **Reset all test databases and certificates:**
   - Full stack: `docker compose down -v` (and `docker rm -f monster-tamer-frontend` for the frontend).
-  - Component stacks: `docker compose -f compose.encounter.yaml down -v`, `compose.player.yaml down -v`, `compose.monster.yaml down -v`.
+  - Component stacks: `docker compose -f compose.encounter.yaml down -v`, `compose.player.yaml down -v`, `compose.monster.yaml down -v`, `compose.social.yaml down -v`.
   - After any `down -v`, `tls-init` creates a new CA and new `data.key` values, so you must re-copy `ca.pem` for Bruno/curl and re-accept the certificate in the browser.
 - **Database authentication error or missing Compose variable (e.g. `PLAYER_REDIS_PASSWORD`) after pulling updates:**
   - `.env` is intentionally ignored by Git (`.gitignore`) so real secrets are never pushed to GitHub. If new keys are added to `.env.example`, add them to your local `.env` as well.
@@ -422,6 +441,7 @@ The documents we edit together (the files in `docs/` are the copies we hand in):
 | `player_service/` | Player Service: accounts, login, RS256 JWT issuance | Elisa |
 | `monster_service/` | Monster Service: catalogue, players' monsters, rewards | Elena |
 | `encounter_service/` | Encounter Service: team, challenges, encounters, history | Hatem |
+| `social_service/` | Social Service: profile, friends, friend challenges | Tancredi |
 | `frontend_service/` | Standalone HTTPS web frontend (Godot web export) | Tancredi |
 
 Shared parts:

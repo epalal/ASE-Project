@@ -17,7 +17,7 @@ There are two kinds of runs:
 | `encounter-stub` | 13 | What the Encounter Service asks the Monster Service, and what happens when it fails or refuses | `encounter-component` |
 | `encounter-security` | 15 | Hostile input (Lab 8): a body over 10 KB, control characters, `NaN`, huge numbers, text that is not JSON. Forged and expired tokens (Lab 10): no signature (`alg: none`), signed with another key, expired. Each one must be refused | `encounter-component` |
 | `social` | 14 | The Social Service: profile, friends, friend challenges, missing token | `social-component` |
-| `gateway/player` | 26 | The Player Service's public paths through the gateway (the same requests as `player`, minus the health check) | `integration` |
+| `gateway/player` | 27 | The Player Service's public paths through the gateway (the same requests as `player`, minus the health check) | `integration` |
 | `gateway/monster` | 8 | The Monster Service's public paths through the gateway | `integration` |
 | `gateway/encounter` | 25 | The Encounter Service's paths through the gateway, with the real Player and Monster Services, and the reward arriving in the collection | `integration` |
 | `gateway/social` | 22 | The Social Service's paths through the gateway: profiles, friends, and a challenge from creation to result | `integration` |

@@ -183,9 +183,9 @@ locust -f locustfile.py --headless -u 10 -r 2 -t 2m --csv results/gateway_10
 
 The results are saved in `gateway/tests/results/`. The value of `--csv` is a file name prefix, not a folder: the command above creates
 
-- `gateway_50_stats.csv`: requests, failures and response times per route
-- `gateway_50_stats_history.csv`: the same metrics over time
-- `gateway_50_failures.csv`: failed requests and their errors
-- `gateway_50_exceptions.csv`: Python exceptions raised in the test code
+- `gateway_10_stats.csv`: requests, failures and response times per route
+- `gateway_10_stats_history.csv`: the same metrics over time
+- `gateway_10_failures.csv`: failed requests and their errors
+- `gateway_10_exceptions.csv`: Python exceptions raised in the test code
 
 Use a different prefix for each run (for example the number of users), otherwise the previous files are overwritten.

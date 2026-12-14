@@ -1,0 +1,17 @@
+info:
+  name: health - invalid method
+  type: http
+  seq: 27
+
+http:
+  method: POST
+  url: "{{gatewayUrl}}/health"
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: '405'
+
+settings:
+  encodeUrl: true

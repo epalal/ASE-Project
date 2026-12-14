@@ -176,8 +176,9 @@ docker run --rm --network ase-project_default -v "$PWD/tests/bruno:/bruno" -w /b
 pip install locust
 cd gateway/tests
 mkdir -p results
+# The number of users (-u) and the spawn rate (-r) are examples. When you change them,
+# change the --csv prefix too.
 GATEWAY_CA_CERT="$(cd ../.. && pwd)/tests/bruno/ca.pem" \
-# the following number of users and spawn rate are example, to change them it is sufficient to change respectively the number after -u and after -r. If those are changed, it is useful to change also the name of the file under the results folder
 locust -f locustfile.py --headless -u 10 -r 2 -t 2m --csv results/gateway_10
 ```
 
@@ -189,3 +190,11 @@ The results are saved in `gateway/tests/results/`. The value of `--csv` is a fil
 - `gateway_10_exceptions.csv`: Python exceptions raised in the test code
 
 Use a different prefix for each run (for example the number of users), otherwise the previous files are overwritten.
+
+To use the web page instead, run this from `gateway/tests`, open http://localhost:8089, set the number of users and the spawn rate, and click Start:
+
+```bash
+GATEWAY_CA_CERT="$(cd ../.. && pwd)/tests/bruno/ca.pem" locust -f locustfile.py
+```
+
+Without `GATEWAY_CA_CERT` the test still runs, but it does not verify the gateway's certificate.

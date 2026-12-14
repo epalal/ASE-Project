@@ -175,18 +175,17 @@ docker run --rm --network ase-project_default -v "$PWD/tests/bruno:/bruno" -w /b
 ```bash
 pip install locust
 cd gateway/tests
-GATEWAY_CA_CERT=../../tests/bruno/ca.pem \
-locust -f locustfile.py --headless -u 10 -r 2 -t 2m --csv results/gateway
-
-# only the check that the rate limit of /monsters is enforced (run it alone)
-GATEWAY_CA_CERT=../../tests/bruno/ca.pem \
-locust -f locustfile.py RateLimitProbe --headless -u 1 -r 1 -t 3m
+mkdir -p results
+GATEWAY_CA_CERT="$(cd ../.. && pwd)/tests/bruno/ca.pem" \
+# the following number of users and spawn rate are example, to change them it is sufficient to change respectively the number after -u and after -r. If those are changed, it is useful to change also the name of the file under the results folder
+locust -f locustfile.py --headless -u 10 -r 2 -t 2m --csv results/gateway_10
 ```
 
-Optional variables: `GATEWAY_HOST` (default `https://localhost:5005`), `ACCOUNT_POOL_SIZE` (10), `RESPECT_LIMITS` (1), `FAIL_RATIO` (0.01) and `P95_MS` (off); with `--headless` the exit code is 1 when a threshold is passed.
+The results are saved in `gateway/tests/results/`. The value of `--csv` is a file name prefix, not a folder: the command above creates
 
-To stop the stack and clean its volumes/certificates:
+- `gateway_50_stats.csv`: requests, failures and response times per route
+- `gateway_50_stats_history.csv`: the same metrics over time
+- `gateway_50_failures.csv`: failed requests and their errors
+- `gateway_50_exceptions.csv`: Python exceptions raised in the test code
 
-```bash
-docker compose down -v
-```
+Use a different prefix for each run (for example the number of users), otherwise the previous files are overwritten.

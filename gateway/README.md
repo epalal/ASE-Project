@@ -175,18 +175,34 @@ docker run --rm --network ase-project_default -v "$PWD/tests/bruno:/bruno" -w /b
 ```bash
 pip install locust
 cd gateway/tests
-GATEWAY_CA_CERT=../../tests/bruno/ca.pem \
-locust -f locustfile.py --headless -u 10 -r 2 -t 2m --csv results/gateway
-
-# only the check that the rate limit of /monsters is enforced (run it alone)
-GATEWAY_CA_CERT=../../tests/bruno/ca.pem \
-locust -f locustfile.py RateLimitProbe --headless -u 1 -r 1 -t 3m
+mkdir -p results
+# The number of users (-u) and the spawn rate (-r) are examples. When you change them,
+# change the --csv prefix too.
+GATEWAY_CA_CERT="$(cd ../.. && pwd)/tests/bruno/ca.pem" \
+locust -f locustfile.py --headless -u 10 -r 2 -t 2m --csv results/gateway_10
 ```
 
-Optional variables: `GATEWAY_HOST` (default `https://localhost:5005`), `ACCOUNT_POOL_SIZE` (10), `RESPECT_LIMITS` (1), `FAIL_RATIO` (0.01) and `P95_MS` (off); with `--headless` the exit code is 1 when a threshold is passed.
+The results are saved in `gateway/tests/results/`. The value of `--csv` is a file name prefix, not a folder: the command above creates
 
-To stop the stack and clean its volumes/certificates:
+- `gateway_10_stats.csv`: requests, failures and response times per route
+- `gateway_10_stats_history.csv`: the same metrics over time
+- `gateway_10_failures.csv`: failed requests and their errors
+- `gateway_10_exceptions.csv`: Python exceptions raised in the test code
+
+Use a different prefix for each run (for example the number of users), otherwise the previous files are overwritten.
+
+To use the web page instead, run this from `gateway/tests`, open http://localhost:8089, set the number of users and the spawn rate, and click Start:
 
 ```bash
-docker compose down -v
+GATEWAY_CA_CERT="$(cd ../.. && pwd)/tests/bruno/ca.pem" locust -f locustfile.py
+```
+
+Without `GATEWAY_CA_CERT` the test still runs, but it does not verify the gateway's certificate.
+
+To check only that the gateway enforces its limit on `/monsters`, run the `RateLimitProbe` user on its own (a normal run never starts it). It sends 35 requests in a row, expects a `429` after 30, waits until the limit resets and checks that the route answers again:
+
+```bash
+# From gateway/tests:
+GATEWAY_CA_CERT="$(cd ../.. && pwd)/tests/bruno/ca.pem" \
+locust -f locustfile.py RateLimitProbe --headless -u 1 -r 1 -t 3m
 ```

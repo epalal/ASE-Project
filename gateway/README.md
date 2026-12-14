@@ -135,7 +135,7 @@ The gateway requests are the folder `gateway` of the project collection in `test
 
 | Folder | Requests | What it covers |
 |---|---|---|
-| `player` | 26 | Health, registration (duplicate name, missing fields, bad body, name and password limits, body over 10 KB), login (same `401` for a wrong password and an unknown user), the lockout after 5 wrong passwords, unknown path answered in JSON |
+| `player` | 27 | Health (both valid and invalid), registration (duplicate name, missing fields, bad body, name and password limits, body over 10 KB), login (same `401` for a wrong password and an unknown user), the lockout after 5 wrong passwords, unknown path answered in JSON |
 | `monster` | 8 | Catalog, details, unknown monster, monster images (valid, missing, invalid path), `/collection` without a token and with an invalid one |
 | `encounter` | 25 | Two players, no token, team rules, challenges, encounters and actions (escape, act twice, capture, attack), another player's data, an ID with two dots, history, and the reward arriving in `/collection` |
 | `social` | 14 | Login, get and update the player, a request without token, friends (list, add a friend, see a friend's profile), and challenges between players |

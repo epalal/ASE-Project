@@ -19,7 +19,7 @@ What a simulated player does (task weight in brackets):
   invalid_requests (1)  wrong team size, team with a monster not owned, bad challenge id,
                         no token: each one MUST be refused (400 / 404 / 401)
   friends (2)           GET /players/me, POST and GET /players/me/friends
-  friend_challenge (1)  POST and GET /players/{id}/challenge
+  friend_challenge (1)  POST /players/me/friends, then POST and GET /players/{id}/challenge
   health (1)            GET /health
 
 Besides the status code, every response is checked against the game rules (a closed
@@ -275,7 +275,8 @@ def call(user, method, path, name, acc=None, payload=None, ok=(200,), check=None
                 resp.failure("token rejected, logging in again")
                 relogin = True
             elif status not in ok:
-                resp.failure(f"HTTP {status}, expected {'/'.join(map(str, ok))}")
+                detail = f" ({resp.error!r})" if status == 0 else ""
+                resp.failure(f"HTTP {status}, expected {'/'.join(map(str, ok))}{detail}")
             elif check is not None:
                 if body is None:
                     resp.failure("response is not JSON")
@@ -480,6 +481,12 @@ class GatewayUser(HttpUser):
         if not pair:
             return
         me, other = pair
+        # The Social Service only accepts a challenge between friends (otherwise 400), and
+        # the pair is chosen at random: make them friends first (200 or 201 if they already are).
+        status, _ = call(self, "POST", "/players/me/friends", "/players/me/friends [add]", me,
+                         {"friend_id": other.player_id}, ok=(200, 201))
+        if status not in (200, 201):
+            return
         path = f"/players/{other.player_id}/challenge"
         status, _ = call(self, "POST", path, "/players/[id]/challenge [post]", me, ok=(200, 201, 409))
         if status in (200, 201):

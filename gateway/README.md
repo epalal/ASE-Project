@@ -198,3 +198,11 @@ GATEWAY_CA_CERT="$(cd ../.. && pwd)/tests/bruno/ca.pem" locust -f locustfile.py
 ```
 
 Without `GATEWAY_CA_CERT` the test still runs, but it does not verify the gateway's certificate.
+
+To check only that the gateway enforces its limit on `/monsters`, run the `RateLimitProbe` user on its own (a normal run never starts it). It sends 35 requests in a row, expects a `429` after 30, waits until the limit resets and checks that the route answers again:
+
+```bash
+# From gateway/tests:
+GATEWAY_CA_CERT="$(cd ../.. && pwd)/tests/bruno/ca.pem" \
+locust -f locustfile.py RateLimitProbe --headless -u 1 -r 1 -t 3m
+```

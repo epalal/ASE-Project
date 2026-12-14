@@ -141,6 +141,8 @@ def challenge_route(player_2_id):
         if row is None:
             return jsonify(error="Challenge not found."), 404
         data = dict(row)
+        if g.player_id not in [data["player_1"], data["player_2"]]:
+            return jsonify(error="You're not a member of the challenge."), 401
         return jsonify(data)
     if request.method == "POST":
         friends = db.get_friends(g.player_id)
@@ -222,7 +224,7 @@ def challenge_route(player_2_id):
                 DELETE FROM Challenge
                 WHERE player_1=? AND player_2=?
             """, (first, second))
-            db.conn.commit()
+            # db.conn.commit()
             cursor = db.conn.execute("""
                 INSERT INTO Challenge (player_1, player_2, host)
                 VALUES (?, ?, ?)

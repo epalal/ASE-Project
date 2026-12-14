@@ -10,6 +10,7 @@ of running them.
 | `encounter-stub` | What the Encounter Service asks the Monster Service, and what happens when it fails or refuses | `encounter-component` (component tests only) |
 | `encounter-security` | Hostile input (Lab 8): a body over 10 KB, control characters, `NaN`, huge numbers, text that is not JSON. Forged and expired login tokens (Lab 10): no signature (`alg: none`), signed with another key, expired. Each one must be refused | `encounter-component` |
 | `monster` | The Monster Service's component API, authentication and security behavior | `monster-component` |
+| `player` | The Player Service's health check and management of registration and login | `player-component` |
 | `gateway/player` | The Player Service's public paths through the gateway | `integration` |
 | `gateway/monster` | The Monster Service's public paths through the gateway | `integration` |
 | `gateway/encounter` | Integration: the Encounter Service's paths through the gateway, on the whole stack with the real Player and Monster services | `integration` |

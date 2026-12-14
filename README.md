@@ -39,7 +39,7 @@ Every HTTP service exposes an OpenAPI specification (originals in service folder
 ## Implementation Status
 
 - **Player Service:** registration, login with per-account Redis brute-force lockout (5 attempts / 60s), bcrypt password hashing, RS256 JWT issuance (15-minute TTL), least-privilege PostgreSQL role (`player-db`).
-- **Monster Service:** 16-monster catalogue seeded on startup, lazy initialization of 3 starter monsters (`Sproutpaw`, `Drifin`, `Emberbun`), artwork serving, HMAC-indexed + Fernet-encrypted `player_id` at rest, idempotent `/internal/rewards` (`monster-db`).
+- **Monster Service:** seeds the 16-monster catalogue when the database is empty (and updates image URLs on startup); lazily initializes 3 starter monsters (`Sproutpaw`, `Drifin`, `Emberbun`); serves catalogue, details, and artwork; protects player collections with JWTs and internal collection/reward endpoints with a shared secret; applies rewards idempotently per `encounter_id`; stores `player_id` encrypted with Fernet and uses a keyed HMAC lookup index (`monster-db`).
 - **Encounter Service:** team management (`GET`/`PUT /team`), 16 challenges, server-side encounter resolution (`attack`/`capture`/`escape`), 30s background retry for pending rewards, Fernet-encrypted snapshots at rest (`encounter-db`), per-player rate limit (`10/min` on `POST /encounters`).
 - **Social Service:** profile management (`GET`/`PUT /players/me`), friendlist and friend challenges.
 - **API Gateway:** single public HTTPS entry point (`https://localhost:5005`), Redis-backed per-IP rate limiting (`20/min` on `/account` and `/auth`, `30/min` on `/monsters` and `/collection`), JSON & path hardening, audit logging.
@@ -116,7 +116,7 @@ docker compose up --build -d --wait
 docker compose ps
 ```
 
-All services should report `running` or `healthy`:
+All application services should report `running` or `healthy`; the one-shot `tls-init` container should exit successfully:
 
 | Component | URL | Visibility |
 |---|---|---|
@@ -383,8 +383,8 @@ The pipeline in [.github/workflows/ci.yml](.github/workflows/ci.yml) (copied to 
 
 | Job | What it runs | Expected outcome |
 |---|---|---|
-| `unit` | `pytest -q` for `encounter_service`, `monster_service`, `player_service`, `gateway` (with PostgreSQL 17 & Redis 7 service containers) | All unit suites pass |
-| `component-encounter` | Starts `compose.encounter.yaml`, runs Bruno `encounter`, `encounter-stub`, `encounter-security` | All requests/assertions pass |
+| `unit` | `pytest -q` for `encounter_service`, `monster_service`, `player_service`, `social_service`, `gateway` (with PostgreSQL 17 & Redis 7 service containers) | All unit suites pass |
+| `component-encounter` | Starts `compose.encounter.yaml`, runs Bruno `encounter`, `encounter-stub`, `encounter-py -m pip install pip-audit==2.9.0security` | All requests/assertions pass |
 | `component-player` | Starts `compose.player.yaml`, runs Bruno `player` and `pytest -m stack` | All Bruno assertions & TLS/least-privilege stack checks pass |
 | `component-monster` | Starts `compose.monster.yaml`, generates the `monster-component` environment, runs Bruno `monster -r` | All requests/assertions pass |
 | `component-social` | Starts `compose.social.yaml`, generates the `social-component` environment, runs Bruno `social -r` | All requests/assertions pass |

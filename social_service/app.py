@@ -162,25 +162,25 @@ def challenge_route(player_2_id):
                 team_1 = json.loads(session.get(
                     ENCOUNTER_URL + "/internal/friend_team",
                     params={"friend_id": data["player_1"]},
-                    headers = {"X-Internal-Secret": os.getenv("INTERNAL_SERVICE_SECRET")},
+                    headers = {"X-Internal-Secret": os.getenv("SOCIAL_ENCOUNTER_SECRET")},
                     timeout=5
                 ).content)
                 team_2 = json.loads(session.get(
                     ENCOUNTER_URL + "/internal/friend_team",
                     params={"friend_id": data["player_2"]},
-                    headers = {"X-Internal-Secret": os.getenv("INTERNAL_SERVICE_SECRET")},
+                    headers = {"X-Internal-Secret": os.getenv("SOCIAL_ENCOUNTER_SECRET")},
                     timeout=5
                 ).content)
                 if "monster_ids" not in team_1 or "monster_ids" not in team_2:
                     return jsonify(error="Setup a team first."), 400
                 collection_1 = json.loads(session.get(
                     MONSTER_URL + "/internal/players/" + data["player_1"] + "/monsters",
-                    headers = {"X-Internal-Secret": os.getenv("INTERNAL_SERVICE_SECRET")},
+                    headers = {"X-Internal-Secret": os.getenv("SOCIAL_MONSTER_SECRET")},
                     timeout=5
                 ).content)
                 collection_2 = json.loads(session.get(
                     MONSTER_URL + "/internal/players/" + data["player_2"] + "/monsters",
-                    headers = {"X-Internal-Secret": os.getenv("INTERNAL_SERVICE_SECRET")},
+                    headers = {"X-Internal-Secret": os.getenv("SOCIAL_MONSTER_SECRET")},
                     timeout=5
                 ).content)
                 # print(team_1, team_2, collection_1, collection_2)
@@ -214,7 +214,7 @@ def challenge_route(player_2_id):
         team = json.loads(session.get(
             ENCOUNTER_URL + "/internal/friend_team",
             params={"friend_id": g.player_id},
-            headers = {"X-Internal-Secret": os.getenv("INTERNAL_SERVICE_SECRET")},
+            headers = {"X-Internal-Secret": os.getenv("SOCIAL_ENCOUNTER_SECRET")},
             timeout=5
         ).content)
         if "monster_ids" not in team:

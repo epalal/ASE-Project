@@ -105,14 +105,14 @@ docker compose -f compose.encounter.yaml cp encounter-service:/certs/ca.pem test
 
 In the Bruno app, choose the environment `encounter-component` and run the three folders with the Runner.
 
-Request `encounter/32` calls the internal route `/internal/friend_team`, which needs the service secret. In the environment, set `internalSecret` to the `INTERNAL_SERVICE_SECRET` value from your `.env`, and do not save it into the file. Requests 33 and 34 check that a missing or a wrong secret is refused.
+Request `encounter/32` calls the internal route `/internal/friend_team`, which needs the Social-to-Encounter secret. In the environment, set `internalSecret` to the `SOCIAL_ENCOUNTER_SECRET` value from your `.env`, and do not save it into the file. Requests 33 and 34 check that a missing or a wrong secret is refused.
 
 From the terminal, the secret is passed on the command line:
 
 ```bash
 cd tests/bruno
 bru run encounter encounter-stub encounter-security --env encounter-component --cacert ca.pem \
-  --env-var "internalSecret=$(grep '^INTERNAL_SERVICE_SECRET=' ../../.env | cut -d= -f2-)"
+  --env-var "internalSecret=$(grep '^SOCIAL_ENCOUNTER_SECRET=' ../../.env | cut -d= -f2-)"
 ```
 
 Without Node (from the repository root):
@@ -123,7 +123,7 @@ docker run --rm --network encounter-component_default -v "$PWD/tests/bruno:/brun
   --env-var encounterUrl=https://encounter-service:5003 \
   --env-var monsterStubUrl=https://monster-service:5002 \
   --env-var playerStubUrl=https://player-service:5001 \
-  --env-var "internalSecret=$(grep '^INTERNAL_SERVICE_SECRET=' .env | cut -d= -f2-)" --cacert ca.pem
+  --env-var "internalSecret=$(grep '^SOCIAL_ENCOUNTER_SECRET=' .env | cut -d= -f2-)" --cacert ca.pem
 ```
 
 To stop: `docker compose -f compose.encounter.yaml down -v`.

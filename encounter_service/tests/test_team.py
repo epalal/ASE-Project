@@ -8,7 +8,7 @@ import time
 
 import pytest
 
-from conftest import INTERNAL_SECRET
+from conftest import INTERNAL_SECRET, STUB_SECRET
 
 
 def _forged_token(header, signature=b""):
@@ -223,7 +223,7 @@ def test_a_team_request_that_is_not_json_is_refused(client, token_for):
 def test_the_social_service_reads_a_players_team_with_the_service_secret(client, token_for, monster_service, monkeypatch):
     """The secret comes from the service's own settings, read once at start-up, not from
     the environment at each request."""
-    monkeypatch.delenv("INTERNAL_SERVICE_SECRET", raising=False)
+    monkeypatch.delenv("SOCIAL_ENCOUNTER_SECRET", raising=False)
     monster_service.give("player-1", "m1", "m2", "m3")
     client.put("/team", json={"monster_ids": ["m1", "m2", "m3"]}, headers=token_for("player-1"))
 
@@ -231,6 +231,16 @@ def test_the_social_service_reads_a_players_team_with_the_service_secret(client,
 
     assert team.status_code == 200
     assert team.get_json() == {"monster_ids": ["m1", "m2", "m3"]}
+
+
+def test_encounter_to_monster_secret_cannot_call_social_only_route(client):
+    refused = client.get(
+        "/internal/friend_team?friend_id=player-1",
+        headers={"X-Internal-Secret": STUB_SECRET},
+    )
+
+    assert refused.status_code == 403
+    assert refused.get_json()["error"] == "forbidden"
 
 
 @pytest.mark.parametrize(

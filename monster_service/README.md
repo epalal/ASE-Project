@@ -87,7 +87,8 @@ The machine-readable specification is in [`openapi.yaml`](./openapi.yaml) (also 
 | `DATA_KEY_PATH` | Path to persistent Fernet key (default `/run/secrets/data_key`, set to `/certs/data.key` in Compose) |
 | `JWT_PUBLIC_KEY_PATH` | Path to RS256 public key PEM (default `/certs/jwt_public.pem`) |
 | `JWT_PUBLIC_KEY` | Inline RS256 public key PEM (fallback; escaped `\n` expanded) |
-| `INTERNAL_SERVICE_SECRET` | Shared secret required on `/internal/*` endpoints (mandatory at startup) |
+| `ENCOUNTER_MONSTER_SECRET` | Encounter Service credential for collection reads and reward grants (mandatory at startup) |
+| `SOCIAL_MONSTER_SECRET` | Social Service credential for collection reads only (mandatory at startup) |
 
 ## Running & Testing
 

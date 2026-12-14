@@ -529,9 +529,10 @@ components:
       in: header
       name: X-Internal-Secret
       description: |-
-        The secret shared by the backend services (`INTERNAL_SERVICE_SECRET` in `.env`), only
-        for the `/internal` routes. The service reads it once at start-up and compares it in
-        constant time.
+        The `SOCIAL_ENCOUNTER_SECRET` in `.env`, used only by the Social Service to call
+        `/internal/friend_team`. The service reads it once at start-up and compares it in
+        constant time. The separate `ENCOUNTER_MONSTER_SECRET` is used only for calls to the
+        Monster Service.
 
   responses:
     TooLarge:

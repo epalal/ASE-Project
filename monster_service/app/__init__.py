@@ -46,9 +46,19 @@ MAX_BODY_BYTES = 10_000
 
 
 def create_app(test_config=None):
-    internal_secret = os.environ.get("INTERNAL_SERVICE_SECRET", "")
-    if not internal_secret.strip():
-        raise RuntimeError("INTERNAL_SERVICE_SECRET must be set before starting the Monster Service")
+    secret_names = ("ENCOUNTER_MONSTER_SECRET", "SOCIAL_MONSTER_SECRET")
+    missing_secrets = [
+        name
+        for name in secret_names
+        if not os.environ.get(name, "").strip()
+    ]
+    if missing_secrets:
+        raise RuntimeError(
+            "The following secrets must be set before starting the Monster Service: "
+            + ", ".join(missing_secrets)
+        )
+    if os.environ["ENCOUNTER_MONSTER_SECRET"] == os.environ["SOCIAL_MONSTER_SECRET"]:
+        raise RuntimeError("ENCOUNTER_MONSTER_SECRET and SOCIAL_MONSTER_SECRET must be different")
 
     app = Flask(__name__)
     app.config.from_mapping(
@@ -71,6 +81,7 @@ def create_app(test_config=None):
     @app.errorhandler(Exception)
     def handle_unexpected_error(_exc):
         db.session.rollback()
+        app.logger.exception("Unhandled exception while processing request")
         return jsonify(error="server_error", message="An unexpected error occurred"), 500
 
     @app.route('/health', methods=['GET'])

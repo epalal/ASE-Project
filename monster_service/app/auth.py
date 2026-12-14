@@ -60,17 +60,22 @@ def require_jwt(fn):
 
     return wrapper
 
-def require_internal_secret(f):
-    """Protects internal routes (es. /internal/rewards) from unauthorized access."""
-    @wraps(f)
-    def decorated(*args, **kwargs):
-        expected_secret = os.environ.get("INTERNAL_SERVICE_SECRET")
-        provided_secret = request.headers.get("X-Internal-Secret")
-        if (
-            not expected_secret
-            or not provided_secret
-            or not hmac.compare_digest(provided_secret, expected_secret)
-        ):
-            return jsonify({"error": "forbidden", "message": "Access denied: invalid internal secret"}), 403
-        return f(*args, **kwargs)
-    return decorated
+def require_internal_secret(*secret_names):
+    """Protects an internal route using only the explicitly allowed service secrets."""
+    def decorator(f):
+        @wraps(f)
+        def decorated(*args, **kwargs):
+            provided_secret = request.headers.get("X-Internal-Secret", "").encode()
+            allowed = [
+                os.environ.get(name, "").encode()
+                for name in secret_names
+            ]
+            matched = False
+            for secret in allowed:
+                if secret:
+                    matched |= hmac.compare_digest(provided_secret, secret)
+            if not provided_secret or not matched:
+                return jsonify({"error": "forbidden", "message": "Access denied: invalid internal secret"}), 403
+            return f(*args, **kwargs)
+        return decorated
+    return decorator

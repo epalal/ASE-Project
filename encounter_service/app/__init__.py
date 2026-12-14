@@ -32,7 +32,8 @@ def _settings_from_environment():
         "SQLALCHEMY_DATABASE_URI": env.get("DATABASE_URL"),
         "JWT_PUBLIC_KEY": public_key,
         "MONSTER_SERVICE_URL": env.get("MONSTER_SERVICE_URL"),
-        "INTERNAL_SERVICE_SECRET": env.get("INTERNAL_SERVICE_SECRET"),
+        "SOCIAL_ENCOUNTER_SECRET": env.get("SOCIAL_ENCOUNTER_SECRET"),
+        "ENCOUNTER_MONSTER_SECRET": env.get("ENCOUNTER_MONSTER_SECRET"),
         "CA_CERT_PATH": env.get("CA_CERT_PATH"),
         # How often pending rewards are sent again; only the real service has it.
         "REWARD_RETRY_SECONDS": float(env.get("REWARD_RETRY_SECONDS") or DEFAULT_RETRY_SECONDS),
@@ -46,12 +47,15 @@ def _settings_from_environment():
         "DATABASE_URL": "SQLALCHEMY_DATABASE_URI",
         "JWT_PUBLIC_KEY (or JWT_PUBLIC_KEY_PATH)": "JWT_PUBLIC_KEY",
         "MONSTER_SERVICE_URL": "MONSTER_SERVICE_URL",
-        "INTERNAL_SERVICE_SECRET": "INTERNAL_SERVICE_SECRET",
+        "SOCIAL_ENCOUNTER_SECRET": "SOCIAL_ENCOUNTER_SECRET",
+        "ENCOUNTER_MONSTER_SECRET": "ENCOUNTER_MONSTER_SECRET",
         "DATA_KEY_PATH": "DATA_KEY",
     }
     missing = [name for name, key in required.items() if not settings[key]]
     if missing:
         raise StartupError("The Encounter Service cannot start. Missing settings: " + ", ".join(missing))
+    if settings["SOCIAL_ENCOUNTER_SECRET"] == settings["ENCOUNTER_MONSTER_SECRET"]:
+        raise StartupError("SOCIAL_ENCOUNTER_SECRET and ENCOUNTER_MONSTER_SECRET must be different")
     return settings
 
 
@@ -79,7 +83,7 @@ def create_app(test_config=None, monster_client=None, draw=None, clock=None):
 
         monster_client = HttpMonsterClient(
             app.config["MONSTER_SERVICE_URL"],
-            app.config["INTERNAL_SERVICE_SECRET"],
+            app.config["ENCOUNTER_MONSTER_SECRET"],
             ca_cert_path=app.config.get("CA_CERT_PATH"),
         )
     app.extensions["monster_client"] = monster_client

@@ -5,6 +5,7 @@ It answers the call the Social Service makes to the Encounter Service:
 """
 
 import os
+import hmac
 import time
 
 from flask import Flask, jsonify, request
@@ -12,7 +13,7 @@ from flask import Flask, jsonify, request
 
 def create_stub(internal_secret=None, slow_seconds=None):
     app = Flask(__name__)
-    secret = internal_secret or os.environ.get("INTERNAL_SERVICE_SECRET", "stub-secret")
+    secret = internal_secret or os.environ.get("SOCIAL_ENCOUNTER_SECRET", "stub-secret")
     delay = slow_seconds if slow_seconds is not None else float(os.environ.get("STUB_SLOW_SECONDS", "5"))
     calls = []
 
@@ -47,6 +48,9 @@ def create_stub(internal_secret=None, slow_seconds=None):
 
     @app.get("/internal/friend_team")
     def player_monsters():
+        provided = request.headers.get("X-Internal-Secret", "").encode()
+        if not provided or not hmac.compare_digest(provided, secret.encode()):
+            return jsonify(error="forbidden", message="Wrong internal secret."), 403
         friend_id = request.args.get("friend_id")
         failure = chosen_failure(friend_id)
         if failure:

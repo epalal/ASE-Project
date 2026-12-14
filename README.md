@@ -39,7 +39,7 @@ Every HTTP service exposes an OpenAPI specification (originals in service folder
 ## Implementation Status
 
 - **Player Service:** registration, login with per-account Redis brute-force lockout (5 attempts / 60s), bcrypt password hashing, RS256 JWT issuance (15-minute TTL), least-privilege PostgreSQL role (`player-db`).
-- **Monster Service:** seeds the 16-monster catalogue when the database is empty (and updates image URLs on startup); lazily initializes 3 starter monsters (`Sproutpaw`, `Drifin`, `Emberbun`); serves catalogue, details, and artwork; protects player collections with JWTs and internal collection/reward endpoints with a shared secret; applies rewards idempotently per `encounter_id`; stores `player_id` encrypted with Fernet and uses a keyed HMAC lookup index (`monster-db`).
+- **Monster Service:** seeds the 16-monster catalogue when the database is empty (and updates image URLs on startup); lazily initializes 3 starter monsters (`Sproutpaw`, `Drifin`, `Emberbun`); serves catalogue, details, and artwork; protects player collections with JWTs and applies per-service authorization to internal collection/reward endpoints; applies rewards idempotently per `encounter_id`; stores `player_id` encrypted with Fernet and uses a keyed HMAC lookup index (`monster-db`).
 - **Encounter Service:** team management (`GET`/`PUT /team`), 16 challenges, server-side encounter resolution (`attack`/`capture`/`escape`), 30s background retry for pending rewards, Fernet-encrypted snapshots at rest (`encounter-db`), per-player rate limit (`10/min` on `POST /encounters`).
 - **Social Service:** profile management (`GET`/`PUT /players/me`), friendlist and friend challenges.
 - **API Gateway:** single public HTTPS entry point (`https://localhost:5005`), Redis-backed per-IP rate limiting (`20/min` on `/account` and `/auth`, `30/min` on `/monsters` and `/collection`), JSON & path hardening, audit logging.
@@ -105,7 +105,7 @@ Copy-Item .env.example .env
 cp .env.example .env
 ```
 
-Open `.env` and replace every `change-me` placeholder (`PLAYER_DB_ADMIN_PASSWORD`, `PLAYER_DB_PASSWORD`, `PLAYER_REDIS_PASSWORD`, `MONSTER_DB_ADMIN_PASSWORD`, `MONSTER_DB_PASSWORD`, `ENCOUNTER_DB_ADMIN_PASSWORD`, `ENCOUNTER_DB_PASSWORD`, `INTERNAL_SERVICE_SECRET`). Use only letters, digits, `-`, and `_` (database passwords are embedded in connection URLs).
+Open `.env` and replace every `change-me` placeholder (`PLAYER_DB_ADMIN_PASSWORD`, `PLAYER_DB_PASSWORD`, `PLAYER_REDIS_PASSWORD`, `MONSTER_DB_ADMIN_PASSWORD`, `MONSTER_DB_PASSWORD`, `ENCOUNTER_DB_ADMIN_PASSWORD`, `ENCOUNTER_DB_PASSWORD`, `SOCIAL_ENCOUNTER_SECRET`, `ENCOUNTER_MONSTER_SECRET`, `SOCIAL_MONSTER_SECRET`). Give each internal secret a different random value. Use only letters, digits, `-`, and `_` (database passwords are embedded in connection URLs).
 
 ### 2. Build and Run the Backend Stack
 
@@ -230,12 +230,12 @@ docker compose -f compose.encounter.yaml up --build -d --wait
 docker compose -f compose.encounter.yaml cp encounter-service:/certs/ca.pem tests/bruno/ca.pem
 cd tests/bruno
 bru run encounter encounter-stub encounter-security --env encounter-component --cacert ca.pem \
-  --env-var "internalSecret=$(grep '^INTERNAL_SERVICE_SECRET=' ../../.env | cut -d= -f2-)"
+  --env-var "internalSecret=$(grep '^SOCIAL_ENCOUNTER_SECRET=' ../../.env | cut -d= -f2-)"
 cd ../..
 docker compose -f compose.encounter.yaml down -v
 ```
 
-The `--env-var` gives request `encounter/32`, which calls the internal route `/internal/friend_team`, the stack's `INTERNAL_SERVICE_SECRET` from `.env`. The secret is never written in the collection. See [tests/bruno/README.md](tests/bruno/README.md) for the Bruno app and for running inside a `node:22-alpine` container without a local Node installation.
+The `--env-var` gives request `encounter/32`, which calls the internal route `/internal/friend_team`, using `SOCIAL_ENCOUNTER_SECRET` from `.env`. The secret is never written in the collection. See [tests/bruno/README.md](tests/bruno/README.md) for the Bruno app and for running inside a `node:22-alpine` container without a local Node installation.
 
 #### B. Player Service (`compose.player.yaml`)
 

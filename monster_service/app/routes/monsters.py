@@ -110,7 +110,7 @@ def get_player_collection():
 
 # C9: Return the player's collection to the Encounter service
 @monsters_bp.route('/internal/players/<player_id>/monsters', methods=['GET'])
-@require_internal_secret
+@require_internal_secret("ENCOUNTER_MONSTER_SECRET", "SOCIAL_MONSTER_SECRET")
 def get_player_monsters(player_id):
     if not _is_valid_id(player_id):
         return _error("invalid_input", "player_id must be 1 to 64 printable characters", 400)
@@ -123,7 +123,7 @@ def get_player_monsters(player_id):
 
 # C10: Apply encounter rewards from the Encounter service
 @monsters_bp.route('/internal/rewards', methods=['POST'])
-@require_internal_secret
+@require_internal_secret("ENCOUNTER_MONSTER_SECRET")
 def grant_reward():
     data = _parse_json_object()
     if data is None:

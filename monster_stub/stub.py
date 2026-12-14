@@ -22,6 +22,7 @@ enough to win against any challenge, even with the highest roll:
   stub-refuse  (above) its rewards are refused
 """
 
+import hmac
 import os
 import time
 
@@ -73,7 +74,8 @@ def owned_monster(player_id, species_id):
 
 def create_stub(internal_secret=None, slow_seconds=None):
     app = Flask(__name__)
-    secret = internal_secret or os.environ.get("INTERNAL_SERVICE_SECRET", "stub-secret")
+    encounter_secret = internal_secret or os.environ.get("ENCOUNTER_MONSTER_SECRET", "stub-secret")
+    social_secret = os.environ.get("SOCIAL_MONSTER_SECRET", "")
     delay = slow_seconds if slow_seconds is not None else float(os.environ.get("STUB_SLOW_SECONDS", "5"))
     calls = []
 
@@ -99,8 +101,12 @@ def create_stub(internal_secret=None, slow_seconds=None):
         calls.clear()
         return "", 204
 
-    def refused_secret():
-        if request.headers.get("X-Internal-Secret") != secret:
+    def refused_secret(*secrets):
+        provided = request.headers.get("X-Internal-Secret", "").encode()
+        if not provided or not any(
+            secret and hmac.compare_digest(provided, secret.encode())
+            for secret in secrets
+        ):
             return jsonify(error="forbidden", message="Wrong internal secret."), 403
         return None
 
@@ -113,7 +119,7 @@ def create_stub(internal_secret=None, slow_seconds=None):
 
     @app.get("/internal/players/<player_id>/monsters")
     def player_monsters(player_id):
-        failure = refused_secret() or chosen_failure(player_id)
+        failure = refused_secret(encounter_secret, social_secret) or chosen_failure(player_id)
         if failure:
             return failure
         collection = [owned_monster(player_id, species_id) for species_id in STARTERS]
@@ -134,7 +140,7 @@ def create_stub(internal_secret=None, slow_seconds=None):
     def rewards():
         """Answers like Elena's C10: 200 for a stats reward, 201 for a capture."""
         body = request.get_json(silent=True) or {}
-        failure = refused_secret() or chosen_failure(body.get("player_id"))
+        failure = refused_secret(encounter_secret) or chosen_failure(body.get("player_id"))
         if failure:
             return failure
         if body.get("player_id") == "stub-refuse":

@@ -22,7 +22,7 @@ components:
       type: apiKey
       in: header
       name: X-Internal-Secret
-      description: Shared secret for internal communication between microservices. Must match the value of the environment variable INTERNAL_SERVICE_SECRET.
+      description: Route-specific service credential. Collection reads accept either service credential; rewards accept only the Encounter Service credential.
 
   schemas:
     Monster:
@@ -229,6 +229,7 @@ paths:
   /internal/players/{player_id}/monsters:
     get:
       summary: Returns the player's collection (C9)
+      description: Accepts the Encounter Service's ENCOUNTER_MONSTER_SECRET or the Social Service's SOCIAL_MONSTER_SECRET.
       tags: [Internal]
       security:
         - InternalSecretAuth: []
@@ -267,6 +268,7 @@ paths:
   /internal/rewards:
     post:
       summary: Applies a stats or capture reward from the Encounter service (C10)
+      description: Accepts only the Encounter Service's ENCOUNTER_MONSTER_SECRET; the Social Service's credential is not authorized.
       tags: [Internal Rewards]
       security:
         - InternalSecretAuth: []
@@ -290,7 +292,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-          description: Header X-Internal-Secret missing or invalid (not matching the environment variable INTERNAL_SERVICE_SECRET)
+          description: Header X-Internal-Secret missing or not authorized for this route
           content:
             application/json:
               schema:

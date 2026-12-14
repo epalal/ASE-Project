@@ -42,7 +42,7 @@ def token(expired):
 
 variables = [
     ("monsterUrl", "https://localhost:5002"),
-    ("internalSecret", env_value("INTERNAL_SERVICE_SECRET")),
+    ("internalSecret", env_value("ENCOUNTER_MONSTER_SECRET")),
     ("testToken", token(expired=False)),
     ("expiredToken", token(expired=True)),
 ]

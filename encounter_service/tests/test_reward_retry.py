@@ -101,7 +101,8 @@ def real_service(monkeypatch, tmp_path, player_service_keys, monster_service, di
     monkeypatch.setenv("JWT_PUBLIC_KEY", public_pem)
     monkeypatch.setenv("DATA_KEY_PATH", str(data_key_file))
     monkeypatch.setenv("MONSTER_SERVICE_URL", "https://monster-service:5002")  # the fake answers instead
-    monkeypatch.setenv("INTERNAL_SERVICE_SECRET", "not-used-by-the-fake")
+    monkeypatch.setenv("SOCIAL_ENCOUNTER_SECRET", "not-used-by-the-fake-social")
+    monkeypatch.setenv("ENCOUNTER_MONSTER_SECRET", "not-used-by-the-fake")
     monkeypatch.setenv("REWARD_RETRY_SECONDS", "0.1")
     service = create_app(monster_client=monster_service, draw=dice.roll)
     yield service

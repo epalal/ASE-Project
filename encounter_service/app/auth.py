@@ -49,16 +49,16 @@ def require_player(view):
 
 def require_internal_secret(view):
     """Only another service may call an /internal route (design rule 3): it must send the
-    service secret, the INTERNAL_SERVICE_SECRET this service reads once at start-up.
+    Social Service credential, SOCIAL_ENCOUNTER_SECRET, this service reads at start-up.
     The comparison takes constant time and works on bytes, so any header value is refused
     with 403 instead of crashing."""
 
     @wraps(view)
     def guarded(*args, **kwargs):
-        expected = current_app.config.get("INTERNAL_SERVICE_SECRET") or ""
+        expected = current_app.config.get("SOCIAL_ENCOUNTER_SECRET") or ""
         sent = request.headers.get("X-Internal-Secret", "")
         if not expected or not sent or not hmac.compare_digest(sent.encode(), expected.encode()):
-            return error("forbidden", "Only another Monster Tamers service may call this route.", 403)
+            return error("forbidden", "Only the Social Service may call this route.", 403)
         return view(*args, **kwargs)
 
     return guarded

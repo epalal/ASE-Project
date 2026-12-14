@@ -47,7 +47,7 @@ The arrow numbers are the ones in the "Where" column of section 3. The boxes are
 |---|---|---|
 | A1 | Fair results | The outcome of each encounter (chances, roll, result) and the reward it gives. |
 | A2 | The players' data | Each player's team and encounter history in encounter-db, including the snapshots of the monsters. |
-| A3 | Secrets | The encounter-db passwords, `INTERNAL_SERVICE_SECRET`, the data key and the service's TLS key. The token public key and the CA certificate must not be replaced. |
+| A3 | Secrets | The encounter-db passwords, distinct `SOCIAL_ENCOUNTER_SECRET` and `ENCOUNTER_MONSTER_SECRET`, the data key and the service's TLS key. The token public key and the CA certificate must not be replaced. |
 | A4 | Availability | The service answers the players. |
 | A5 | Evidence | The stored encounters, which say who played what, when, with which result and reward. |
 
@@ -60,7 +60,7 @@ The arrow numbers are the ones in the "Where" column of section 3. The boxes are
 | AS3 | encounter-db | On the Docker network, port 5432, not published. |
 | AS4 | The supply chain | The libraries, the base images, the repository and the CI pipeline. |
 | AS5 | The component-test setup | `compose.encounter.yaml` publishes port 5003 and the two stubs, only on `127.0.0.1` and only for tests. |
-| AS6 | The internal route `GET /internal/friend_team` | Only on the Docker network, never through the gateway. The Social Service calls it with the service secret to read a player's team. |
+| AS6 | The internal route `GET /internal/friend_team` | Only on the Docker network, never through the gateway. Only the Social Service has `SOCIAL_ENCOUNTER_SECRET` to read a player's team. |
 
 ### Trust boundaries: where the level of trust changes
 
@@ -68,10 +68,10 @@ The arrow numbers are the ones in the "Where" column of section 3. The boxes are
 |---|---|---|
 | TB1 | The internet and our system | Only the gateway is published, over HTTPS. |
 | TB2 | The gateway and the Encounter Service | The service does not rely on the gateway. It checks every token itself: the signature, RS256 only, `exp`, `iss`, `aud` and `sub`. |
-| TB3 | The Encounter Service and the Monster Service | HTTPS with certificates from our own authority, and `X-Internal-Secret` on the `/internal` calls. |
+| TB3 | The Encounter Service and the Monster Service | HTTPS with certificates from our own authority, and `ENCOUNTER_MONSTER_SECRET` on the `/internal` calls. |
 | TB4 | The Encounter Service and encounter-db | TLS with `verify-full`, the service's own login (`encounter_app`) instead of the administrator's, and encrypted snapshots. |
 | TB5 | The build and the running system | Secrets are made at start-up by tls-init and `.env`, never committed or put in an image. CI scans the code, the libraries, the images and the repository. |
-| TB6 | The Social Service and the Encounter Service | HTTPS with certificates from our own authority, and `X-Internal-Secret` on `/internal/friend_team`, read once at start-up and compared in constant time. |
+| TB6 | The Social Service and the Encounter Service | HTTPS with certificates from our own authority, and `SOCIAL_ENCOUNTER_SECRET` on `/internal/friend_team`, read once at start-up and compared in constant time. |
 
 ## 3. STRIDE threats
 
@@ -98,7 +98,7 @@ Each row is one threat, the arrow of the diagram where it happens, and the contr
 | 17 | Elevation of privilege | Arrows 4, 5, 6 | A player plays someone else's encounter, or puts someone else's monsters in their team. | Authorization by ownership: the team and the encounters belong to the player in the token, and the Monster Service confirms which monsters the player owns. There are no roles, because the requirements only have players. | Covered |
 | 18 | Elevation of privilege | Arrows 4, 5 | A stolen token is used until it expires. | Tokens last 15 minutes and `exp` is always checked (Lab 10). They cannot be revoked. | Partial |
 | 19 | Elevation of privilege | Encounter Service | Someone who takes over the service process, through a bug in the code or a library, writes files or gains more privileges. | The container runs as a normal user (`encounter`), never as root, and the code belongs to root, so the process cannot change it. Unlike the gateway and the Player Service, the container can still write to its filesystem (for example `/tmp`) and has no dropped capabilities or `no-new-privileges`. | Partial |
-| 20 | Information disclosure | Arrow 9 | A container on the Docker network, or anyone who reaches port 5003, reads any player's team through `/internal/friend_team`. | The gateway never routes `/internal` paths, and the route needs `X-Internal-Secret`: a missing or wrong secret gets 403 (design rule 3). The secret is shared by the services, so it does not say which service is calling. | Covered |
+| 20 | Information disclosure | Arrow 9 | A container on the Docker network, or anyone who reaches port 5003, reads any player's team through `/internal/friend_team`. | The gateway never routes `/internal` paths, and the route accepts only `SOCIAL_ENCOUNTER_SECRET`; the Monster credential is refused (design rule 3). | Covered |
 
 ### The tests behind each row
 
@@ -125,7 +125,7 @@ Test paths are relative to `encounter_service/`, and the Bruno requests are in `
 | 17 | `tests/test_action.py::test_a_player_cannot_play_someone_elses_encounter`, `tests/test_team.py::test_a_player_cannot_put_someone_elses_monster_in_their_team`. Bruno `encounter/08`, `17` |
 | 18 | `tests/test_team.py::test_an_expired_token_is_refused`. Bruno `encounter-security/15` |
 | 19 | `.github/workflows/ci.yml`, job `integration`, step "Verify all containers run as non-root" |
-| 20 | `tests/test_team.py`: `test_the_social_service_reads_a_players_team_with_the_service_secret`, `test_an_internal_route_without_the_service_secret_is_refused` (no secret, wrong secret), `test_a_service_secret_with_non_ascii_characters_is_refused_not_a_crash`. Bruno `encounter/32` to `34`, and `gateway/social/19`, `21` (the real call, through the full stack) |
+| 20 | `tests/test_team.py`: `test_the_social_service_reads_a_players_team_with_the_service_secret`, `test_encounter_to_monster_secret_cannot_call_social_only_route`, `test_an_internal_route_without_the_service_secret_is_refused`, `test_a_service_secret_with_non_ascii_characters_is_refused_not_a_crash`. Bruno `encounter/32` to `34`, and `gateway/social/19`, `21` (the real call, through the full stack) |
 
 ## 4. Ratings and decisions
 

@@ -6,7 +6,7 @@ variables:
     value: https://localhost:5004
   - name: playerStubUrl
     value: https://localhost:5001
-  # The INTERNAL_SERVICE_SECRET from .env, for encounter/32. Never commit it: pass it with
+  # The SOCIAL_ENCOUNTER_SECRET from .env, for encounter/32. Never commit it: pass it with
   # --env-var internalSecret=... or set it in the Bruno app (see tests/bruno/README.md).
   - name: internalSecret
     value: ""

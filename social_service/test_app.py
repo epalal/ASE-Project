@@ -147,7 +147,7 @@ class FakeSession:
         self.calls = []
 
     def get(self, url, params=None, headers=None, timeout=None):
-        self.calls.append((url, params))
+        self.calls.append({"url": url, "params": params, "headers": headers})
         return FakeResponse(self.responses[url])
 
 
@@ -236,6 +236,8 @@ def test_challenge_get_returns_not_found(client, monkeypatch):
 
 
 def test_challenge_get_resolves_pending_challenge(client, monkeypatch):
+    monkeypatch.setenv("SOCIAL_ENCOUNTER_SECRET", "social-encounter-test-secret")
+    monkeypatch.setenv("SOCIAL_MONSTER_SECRET", "social-monster-test-secret")
     session = FakeSession({
         "https://encounter-service:5003/internal/friend_team": {
             "monster_ids": ["1", "2", "3"]
@@ -284,6 +286,18 @@ def test_challenge_get_resolves_pending_challenge(client, monkeypatch):
     )
 
     assert response.status_code == 200
+    encounter_calls = [call for call in session.calls if "encounter-service" in call["url"]]
+    monster_calls = [call for call in session.calls if "monster-service" in call["url"]]
+    assert encounter_calls
+    assert monster_calls
+    assert all(
+        call["headers"]["X-Internal-Secret"] == "social-encounter-test-secret"
+        for call in encounter_calls
+    )
+    assert all(
+        call["headers"]["X-Internal-Secret"] == "social-monster-test-secret"
+        for call in monster_calls
+    )
 
     # The handler updates the database even though its response is built from
     # the row fetched before that update.

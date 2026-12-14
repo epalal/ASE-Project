@@ -56,7 +56,7 @@ flowchart LR
 | A2 | Friendship data: Friend relationships and associated player IDs. |
 | A3 | Challenge data: Participants, host, status, and winner. |
 | A4 | Team and monster data: Team membership and monster collections received from other services. |
-| A5 | Secrets: JWT signing private key, JWT verification public key, internal-service secret, TLS certificates and private keys, and database credentials. |
+| A5 | Secrets: JWT signing private key, JWT verification public key, `SOCIAL_ENCOUNTER_SECRET`, `SOCIAL_MONSTER_SECRET`, TLS certificates and private keys, and database credentials. |
 | A6 | Database credentials (`player_app`, `player_admin`) and the Redis password |
 | A7 | Data integrity: Correct ownership, friendships, teams, challenge outcomes, and database state. |
 | A8 | Availability: The API, database, and dependent services should remain responsive |
@@ -70,7 +70,7 @@ flowchart LR
 | AS2 | Authentication: Bearer tokens and JWT claims used to establish player identity. |
 | AS3 | Request data: JSON bodies, profile fields, friend IDs, and player IDs in URL paths. |
 | AS4 | Database: Reads and writes for profiles, friendships, and challenges, including concurrent requests. |
-| AS5 | Internal-service calls: Requests to the Encounter and Monster Services, their responses, and the shared internal-service secret. |
+| AS5 | Internal-service calls: Requests to the Encounter and Monster Services, their responses, and the distinct credentials for each destination. |
 | AS6 | Configuration and secrets: Environment variables and mounted files for the database path, JWT public key, internal secret, CA certificate, and server certificate and key. |
 | AS7 | Runtime and deployment: Application exposure, TLS configuration, network access, and access to service and database files |
 | AS8 | Runtime and deployment: Application exposure, TLS configuration, network access, and access to service and database files.
@@ -81,8 +81,8 @@ Dependencies and supply chain: Python packages, modules such as player_db, auth,
 |---|---|---|
 | TB0 | Internet/client | Player & Challenge Service: Incoming requests, tokens, path IDs, and JSON are untrusted until validated and authenticated. |
 | TB1 | JWT issuer | API authentication: The Player Service signs tokens; this service relies on its configured public key and validates token signatures and claims. |
-| TB2 | Social Service | Encounter Service: Team requests and responses cross a service boundary. The internal secret and TLS configuration help establish trust. |
-| TB4 | Social Service | Monster Service: Collection requests and responses cross a service boundary. Returned data should be validated. |
+| TB2 | Social Service | Encounter Service: Team requests and responses cross a service boundary. `SOCIAL_ENCOUNTER_SECRET` and TLS configuration help establish trust. |
+| TB4 | Social Service | Monster Service: Collection requests and responses cross a service boundary. `SOCIAL_MONSTER_SECRET` allows collection reads only; returned data should be validated. |
 | TB3 | Application code | Database: Route code accesses persistent storage. Authorization checks, queries, and transactions must protect data integrity. |
 | TB5 | Application | Challenge rules: Team data is passed to winner-calculation code; malformed or incomplete data should not produce an invalid result. |
 
@@ -95,7 +95,7 @@ Dependencies and supply chain: Python packages, modules such as player_db, auth,
 | 3 | R — Repudiation | Profile, friendship, and challenge changes | A player disputes having performed an action. | Application state is persisted, but no audit logging or immutable action history is shown. | Not covered by tests | 2 | 2 | 4 | Accepted |
 | 4 | I — Information disclosure | Challenge reads; API errors | A nonparticipant reads challenge details, or an internal failure exposes sensitive information. | The challenge `GET` route checks that the requester is a participant. Dependency responses are parsed without explicit status or schema validation. | `test_challenge_get_returns_not_found`; participant authorization is not covered by tests | 1 | 2 | 2 | Partially covered |
 | 5 | D — Denial of service | API; database; internal-service calls | Repeated requests or unavailable dependencies impair service availability. | Internal HTTP calls use a 5-second timeout. No rate limiting or request-size limit is shown. | Not covered by tests | 2 | 2 | 4 | Partially mitigated |
-| 6 | E — Elevation of privilege | Internal-service calls; configuration | A caller misuses the internal-service credential or gains unintended internal access. | Calls send `X-Internal-Secret` and configure TLS verification through `CA_PATH`. Credential enforcement by dependent services and production TLS configuration are outside the tests. | Not covered by tests | 2 | 3 | 6 | Configuration-dependent |
+| 6 | E — Elevation of privilege | Internal-service calls; configuration | A compromised Social Service uses its credentials to perform a Monster Service reward grant. | Social uses a distinct read-only credential at the Monster Service; the Monster Service denies that credential on `/internal/rewards`. Its separate credential to the Encounter Service cannot authenticate to Monster Service. | `monster_service/tests/test_monsters.py::test_social_secret_can_read_collections_but_cannot_grant_rewards`; `encounter_service/tests/test_team.py::test_encounter_to_monster_secret_cannot_call_social_only_route` | 2 | 3 | 6 | Mitigated |
 | 7 | T — Tampering | Challenge creation and resolution | Concurrent requests create inconsistent challenges or resolve a challenge more than once. | Challenge creation and resolution write to the database. Atomic state transitions and uniqueness constraints are not established by the code. | `test_challenge_post_creates_challenge`; `test_challenge_get_resolves_pending_challenge` (resolution is triggered by a `POST`) | 2 | 2 | 4 | Partially covered |
 | 8 | I — Information disclosure | Authentication responses and logs | Tokens, internal secrets, or sensitive player data are exposed. | Authentication failures return a generic message. Logging and secret redaction behavior are not established by the code or tests. | Authentication response cases are covered by `test_missing_token_is_unauthorized` and `test_invalid_token_is_unauthorized`; log handling is not covered | 1 | 3 | 3 | Partially covered |
 

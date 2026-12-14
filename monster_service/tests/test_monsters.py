@@ -25,13 +25,23 @@ _TEST_PUB_PEM = _TEST_PRIV_KEY.public_key().public_bytes(
 os.environ["JWT_PUBLIC_KEY"] = _TEST_PUB_PEM
 os.environ.pop("JWT_PUBLIC_KEY_PATH", None)
 
-INTERNAL_SECRET = "test-internal-secret-key"
+ENCOUNTER_SECRET = "test-encounter-monster-secret"
+SOCIAL_SECRET = "test-social-monster-secret"
 
 
-def test_missing_internal_secret_fails_app_startup(monkeypatch):
-    monkeypatch.delenv("INTERNAL_SERVICE_SECRET", raising=False)
+def test_missing_internal_secrets_fail_app_startup(monkeypatch):
+    monkeypatch.delenv("ENCOUNTER_MONSTER_SECRET", raising=False)
+    monkeypatch.delenv("SOCIAL_MONSTER_SECRET", raising=False)
 
-    with pytest.raises(RuntimeError, match="INTERNAL_SERVICE_SECRET must be set"):
+    with pytest.raises(RuntimeError, match="ENCOUNTER_MONSTER_SECRET, SOCIAL_MONSTER_SECRET"):
+        create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"})
+
+
+def test_shared_monster_secrets_fail_app_startup(monkeypatch):
+    monkeypatch.setenv("ENCOUNTER_MONSTER_SECRET", "same-secret")
+    monkeypatch.setenv("SOCIAL_MONSTER_SECRET", "same-secret")
+
+    with pytest.raises(RuntimeError, match="must be different"):
         create_app({"TESTING": True, "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"})
 
 
@@ -39,7 +49,8 @@ def test_missing_internal_secret_fails_app_startup(monkeypatch):
 @pytest.fixture
 def client(monkeypatch, tmp_path):
     monkeypatch.setenv("JWT_PUBLIC_KEY", _TEST_PUB_PEM)
-    monkeypatch.setenv("INTERNAL_SERVICE_SECRET", INTERNAL_SECRET)
+    monkeypatch.setenv("ENCOUNTER_MONSTER_SECRET", ENCOUNTER_SECRET)
+    monkeypatch.setenv("SOCIAL_MONSTER_SECRET", SOCIAL_SECRET)
     data_key_path = tmp_path / "data.key"
     data_key_path.write_bytes(Fernet.generate_key())
     monkeypatch.setenv("DATA_KEY_PATH", str(data_key_path))
@@ -159,7 +170,7 @@ def test_legacy_player_ids_are_encrypted_on_startup(client):
 
     response = client.get(
         "/internal/players/legacy_player/monsters",
-        headers={"X-Internal-Secret": INTERNAL_SECRET},
+        headers={"X-Internal-Secret": ENCOUNTER_SECRET},
     )
     assert response.status_code == 200
     assert response.get_json()["collection"][0]["player_id"] == "legacy_player"
@@ -181,7 +192,7 @@ def test_get_collection_unauthorized_invalid(client):
 # TEST C10: Capture reward from the Encounter service
 def test_grant_reward_valid_and_idempotent(client):
     """Test 2xx: Grant a reward for a valid monster and ensure idempotency."""
-    headers = {"X-Internal-Secret": INTERNAL_SECRET}
+    headers = {"X-Internal-Secret": ENCOUNTER_SECRET}
     payload = {
         "player_id": "player_winner",
         "captured_species_id": 7,  # Dolwhale
@@ -201,6 +212,26 @@ def test_grant_reward_valid_and_idempotent(client):
     col_res = client.get("/collection", headers={"Authorization": f"Bearer {token}"})
     assert col_res.get_json()["count"] == 4
 
+
+def test_social_secret_can_read_collections_but_cannot_grant_rewards(client):
+    collection = client.get(
+        "/internal/players/social-player/monsters",
+        headers={"X-Internal-Secret": SOCIAL_SECRET},
+    )
+    reward = client.post(
+        "/internal/rewards",
+        json={
+            "player_id": "social-player",
+            "captured_species_id": 7,
+            "encounter_id": "social-encounter",
+        },
+        headers={"X-Internal-Secret": SOCIAL_SECRET},
+    )
+
+    assert collection.status_code == 200
+    assert reward.status_code == 403
+
+
 # TEST C10: Invalid inputs for granting a reward
 def test_grant_reward_invalid_inputs(client):
     """Test 4xx: Call without internal secret (403), payload incomplete (400) or non-existent monster (404)."""
@@ -208,7 +239,7 @@ def test_grant_reward_invalid_inputs(client):
     res_forbidden = client.post("/internal/rewards", json={"player_id": "p1", "captured_species_id": 1, "encounter_id": "e1"})
     assert res_forbidden.status_code == 403
 
-    headers = {"X-Internal-Secret": INTERNAL_SECRET}
+    headers = {"X-Internal-Secret": ENCOUNTER_SECRET}
     # 2. Payload without encounter_id -> 400 Bad Request
     res_bad_req = client.post("/internal/rewards", json={"player_id": "p1", "captured_species_id": 1}, headers=headers)
     assert res_bad_req.status_code == 400
@@ -233,7 +264,7 @@ def test_grant_reward_invalid_inputs(client):
 
 # TEST C10: Stats reward applies capped bonuses
 def test_stats_reward_applies_capped_bonuses(client):
-    headers = {"X-Internal-Secret": INTERNAL_SECRET}
+    headers = {"X-Internal-Secret": ENCOUNTER_SECRET}
     token = make_token("player_stats")
     collection = client.get("/collection", headers={"Authorization": f"Bearer {token}"}).get_json()["collection"]
     owned_id = collection[0]["ownership_id"]
@@ -257,7 +288,7 @@ def test_stats_reward_applies_capped_bonuses(client):
 def test_get_internal_player_monsters(client):
     """Test C9: Verifica che il Dev 3 possa leggere la collezione con il secret interno."""
     response = client.get('/internal/players/test_player_01/monsters', headers={
-        "X-Internal-Secret": "test-internal-secret-key"
+        "X-Internal-Secret": ENCOUNTER_SECRET
     })
     assert response.status_code == 200
     data = response.get_json()
@@ -341,11 +372,11 @@ def test_audit_log_never_leaks_tokens_or_secrets(client, caplog):
     client.post(
         "/internal/rewards",
         json={"player_id": "p1", "captured_species_id": 1, "encounter_id": "enc_audit_1"},
-        headers={"X-Internal-Secret": INTERNAL_SECRET},
+        headers={"X-Internal-Secret": ENCOUNTER_SECRET},
     )
 
     assert token not in caplog.text
-    assert INTERNAL_SECRET not in caplog.text
+    assert ENCOUNTER_SECRET not in caplog.text
 
 
 def test_audit_log_no_newline_injection(caplog):
@@ -400,7 +431,7 @@ def test_grant_reward_rejects_hostile_json_and_control_chars(client, raw_body):
         "/internal/rewards",
         data=raw_body,
         content_type="application/json",
-        headers={"X-Internal-Secret": INTERNAL_SECRET},
+        headers={"X-Internal-Secret": ENCOUNTER_SECRET},
     )
     assert res.status_code == 400
     body = res.get_json()
@@ -419,10 +450,39 @@ def test_monster_service_errors_follow_standard_json_shape(client):
         "/internal/rewards",
         data=huge,
         content_type="application/json",
-        headers={"X-Internal-Secret": INTERNAL_SECRET},
+        headers={"X-Internal-Secret": ENCOUNTER_SECRET},
     )
     assert too_large.status_code == 413
     assert too_large.get_json()["error"] == "request_entity_too_large"
+
+
+def test_unexpected_error_is_logged_without_leaking_details_to_client(client, caplog):
+    exception_message = "private database detail"
+
+    def fail():
+        raise RuntimeError(exception_message)
+
+    client.application.add_url_rule(
+        "/test/unexpected-error",
+        "test_unexpected_error",
+        fail,
+    )
+    caplog.set_level(logging.ERROR, logger=client.application.logger.name)
+
+    response = client.get("/test/unexpected-error")
+
+    assert response.status_code == 500
+    assert response.get_json() == {
+        "error": "server_error",
+        "message": "An unexpected error occurred",
+    }
+    assert exception_message not in response.get_data(as_text=True)
+    assert any(
+        record.getMessage() == "Unhandled exception while processing request"
+        and record.exc_info
+        and exception_message in caplog.text
+        for record in caplog.records
+    )
 
 
 @pytest.mark.parametrize(
@@ -440,7 +500,7 @@ def test_grant_reward_rejects_integer_overflow_and_huge_batches_with_400(client,
     res = client.post(
         "/internal/rewards",
         json=payload,
-        headers={"X-Internal-Secret": INTERNAL_SECRET},
+        headers={"X-Internal-Secret": ENCOUNTER_SECRET},
     )
     assert res.status_code == 400
     assert res.get_json()["error"] == "invalid_input"
@@ -451,14 +511,14 @@ def test_grant_reward_rejects_overflow_float_in_json(client):
         "/internal/rewards",
         data='{"player_id": "overflow_p", "captured_species_id": 1e309, "encounter_id": "e_flt"}',
         content_type="application/json",
-        headers={"X-Internal-Secret": INTERNAL_SECRET},
+        headers={"X-Internal-Secret": ENCOUNTER_SECRET},
     )
     assert res.status_code == 400
     assert res.get_json()["error"] == "invalid_input"
 
 
 def test_grant_reward_invalid_payload_does_not_create_starters(client):
-    headers = {"X-Internal-Secret": INTERNAL_SECRET}
+    headers = {"X-Internal-Secret": ENCOUNTER_SECRET}
     fresh_player = "fresh_invalid_reward_player"
 
     res_bad = client.post(
@@ -486,7 +546,7 @@ def test_audit_log_records_grant_reward_user_and_encounter(client, caplog):
     res = client.post(
         "/internal/rewards",
         json={"player_id": "reward_audit_user", "captured_species_id": 11, "encounter_id": "enc_audit_rew"},
-        headers={"X-Internal-Secret": INTERNAL_SECRET},
+        headers={"X-Internal-Secret": ENCOUNTER_SECRET},
     )
     assert res.status_code == 201
 
@@ -499,4 +559,4 @@ def test_audit_log_records_grant_reward_user_and_encounter(client, caplog):
     assert reward_events[0]["outcome"] == "success"
     assert reward_events[0]["reward_type"] == "capture"
     assert request_events[-1]["user"] == "reward_audit_user"
-    assert INTERNAL_SECRET not in caplog.text
+    assert ENCOUNTER_SECRET not in caplog.text

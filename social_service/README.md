@@ -58,7 +58,8 @@ The machine-readable specification is in [`openapi.yaml`](./openapi.yaml).
 |---|---|
 | `JWT_PUBLIC_KEY_PATH` | Path to the RS256 public key PEM (default `/certs/jwt_public.pem`) |
 | `CA_PATH` | Path to the certificate authority (default `/certs/ca.pem`) |
-| `INTERNAL_SERVICE_SECRET` | The secret token to authenticate the service in the Encounter and Monster Service /internal calls. |
+| `SOCIAL_ENCOUNTER_SECRET` | Social Service's credential for the Encounter Service's internal team route. |
+| `SOCIAL_MONSTER_SECRET` | Social Service's read-only credential for the Monster Service's internal collection route. |
 
 ## Running & Testing
 

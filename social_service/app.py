@@ -61,8 +61,8 @@ def player_route():
         return jsonify(error="Missing required field: name."), 400
     if "avatar" not in data:
         return jsonify(error="Missing required field: avatar."), 400
-    if type(data["name"]) != str or len(data["name"]) or \
-        not data["name"].isprintable() or any(ch.isspace() for ch in data["name"]) > 24:
+    if type(data["name"]) != str or len(data["name"]) > 24 or \
+        not data["name"].isprintable() or any(ch.isspace() for ch in data["name"]):
         return jsonify(error="Invalid name."), 400
     if type(data["avatar"]) != str or len(data["avatar"]) > 2 or not data["avatar"].isdigit():
         return jsonify(error="Invalid avatar."), 400

@@ -393,13 +393,13 @@ The pipeline in [.github/workflows/ci.yml](.github/workflows/ci.yml) (copied to 
 | Job | What it runs | Expected outcome |
 |---|---|---|
 | `unit` | `pytest -q` for `encounter_service`, `monster_service`, `player_service`, `social_service`, `gateway` (with PostgreSQL 17 & Redis 7 service containers) | All unit suites pass |
-| `component-encounter` | Starts `compose.encounter.yaml`, runs Bruno `encounter`, `encounter-stub`, `encounter-py -m pip install pip-audit==2.9.0security` | All requests/assertions pass |
+| `component-encounter` | Starts `compose.encounter.yaml`, runs Bruno `encounter`, `encounter-stub`, and `encounter-security` | All requests/assertions pass |
 | `component-player` | Starts `compose.player.yaml`, runs Bruno `player` and `pytest -m stack` | All Bruno assertions & TLS/least-privilege stack checks pass |
 | `component-monster` | Starts `compose.monster.yaml`, generates the `monster-component` environment, runs Bruno `monster -r` | All requests/assertions pass |
 | `component-social` | Starts `compose.social.yaml`, generates the `social-component` environment, runs Bruno `social -r` | All requests/assertions pass |
-| `integration` | Validates all 4 OpenAPI files (`openapi-spec-validator`), starts root `docker-compose.yaml` + standalone HTTPS frontend, checks all containers are non-root (`uid != 0`), checks network isolation of `player-service` & container lockdown (`ReadonlyRootfs`, `CapDrop: ALL`, `no-new-privileges`), runs Python E2E flow & Bruno `gateway -r --env integration` | All security, E2E, and Bruno assertions pass |
+| `integration` | Validates all 5 OpenAPI files (`openapi-spec-validator`), starts root `docker-compose.yaml` + standalone HTTPS frontend, checks all containers are non-root (`uid != 0`), checks network isolation of `player-service` & container lockdown (`ReadonlyRootfs`, `CapDrop: ALL`, `no-new-privileges`), runs Python E2E flow & Bruno `gateway -r --env integration` | All security, E2E, and Bruno assertions pass |
 | `security` | `bandit` (fail on medium/high) + `pip-audit` on every service folder | Zero medium/high SAST findings and zero vulnerable packages |
-| `images` | `docker build --pull` + Trivy image (`CRITICAL,HIGH`, `--ignore-unfixed`) + Trivy Dockerfile config scan across all 11 images | Zero fixable critical/high CVEs and zero Dockerfile misconfigurations |
+| `images` | `docker build --pull` + Trivy image (`CRITICAL,HIGH`, `--ignore-unfixed`) + Trivy Dockerfile config scan across all 12 Dockerfile-based images; the two inline Redis images are scanned by `images-redis` | Zero fixable critical/high CVEs and zero Dockerfile misconfigurations |
 | `secrets` | Trivy repository secret scan with `trivy-secret.yaml` | Zero committed secrets |
 
 ---

@@ -273,10 +273,10 @@ jobs:
       - name: Install requests
         run: pip install requests==2.33.0
 
-      - name: Check all four OpenAPIs
+      - name: Check all five OpenAPIs
         run: |
             pip install openapi-spec-validator==0.9.0
-            openapi-spec-validator gateway/openapi.yaml player_service/openapi.yaml monster_service/openapi.yaml encounter_service/openapi.yaml
+            openapi-spec-validator gateway/openapi.yaml player_service/openapi.yaml monster_service/openapi.yaml encounter_service/openapi.yaml social_service/openapi.yaml
 
       - name: Make throwaway secrets for this run
         run: |

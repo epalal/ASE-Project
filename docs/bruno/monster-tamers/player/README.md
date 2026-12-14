@@ -1,6 +1,6 @@
 # Player Service - Bruno component tests
 
-26 requests that call the Player Service directly (`POST /account`, `POST /auth`, `GET /health`) and check every answer. Environment: `player-component` (`playerUrl` = `https://localhost:5001`).
+27 requests that call the Player Service directly (`POST /account`, `POST /auth`, `GET /health`) and check every answer. Environment: `player-component` (`playerUrl` = `https://localhost:5001`).
 
 The run order is the file number. Later requests use variables set by earlier ones (`usernameP`, `passwordP`, `playerId`, `lockUser`, `lockPassword`, ...), so run the whole folder, not a single request. Every run creates NEW random players, so the collection can run again without resetting the database. Nothing secret is stored in the files.
 
@@ -52,6 +52,7 @@ docker compose -f compose.player.yaml down -v
 | 15 to 18 | `POST /auth` refused: a wrong password gives `401`; an unknown user gets exactly the same answer; a username of 65 characters or a missing password gives `400` |
 | 19 to 25 | Login lockout, on a new player: four wrong passwords give `401`, the fifth gives `429`, and then even the right password is refused (`429`) |
 | 26 | An unknown path answers `404` with the same JSON format as the other errors |
+| 27 | An invalid `GET /health` answers `405` with the same JSON format as the other errors |
 
 ## Notes
 

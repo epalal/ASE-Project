@@ -1,4 +1,4 @@
-import random
+import secrets
 
 BEATS = {
     "fire": "dark",
@@ -28,6 +28,7 @@ def extract_winner(team_1, team_2):
     s2 = strength(team_2, team_1)
 
     if s1 == 0 and s2 == 0:
-        return random.choice((1, 2))
+        return 1 if secrets.randbelow(2) == 0 else 2
 
-    return random.choices((1, 2), weights=(s1, s2), k=1)[0]
+    pick = secrets.SystemRandom().uniform(0, s1 + s2)
+    return 1 if pick < s1 else 2

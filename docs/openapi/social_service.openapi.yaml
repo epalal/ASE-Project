@@ -6,6 +6,25 @@ info:
 servers:
 - url: https://localhost:5006
 paths:
+  /health:
+    get:
+      operationId: socialHealth
+      summary: Liveness check
+      responses:
+        '200':
+          description: The service is running
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                - service
+                properties:
+                  status:
+                    type: string
+                  service:
+                    type: string
   /players/me:
     get:
       operationId: getMyPlayer
@@ -240,6 +259,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '502':
+          description: Encounter or Monster Service unavailable or returned an error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: Encounter or Monster Service did not respond in time
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     PlayerToken:
@@ -295,4 +326,6 @@ components:
       - error
       properties:
         error:
+          type: string
+        message:
           type: string

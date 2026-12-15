@@ -4,19 +4,21 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     DATABASE_PATH=/data/players.db
 
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
-
 COPY app.py player_db.py auth.py rules.py ./
-RUN mkdir -p /data
 
-# The code stays owned by root: appuser can read it but not change it.
-RUN useradd -m -r appuser
-ENV PYTHONDONTWRITEBYTECODE=1
+# The code stays owned by root: appuser (10001:10000) can read it but not change it.
+# /data is owned by appuser so the named volume is writable without a root init container.
+RUN groupadd --gid 10000 certs && \
+    useradd --uid 10001 --gid certs -m -r appuser && \
+    mkdir -p /data && \
+    chown -R appuser:certs /data
 
 USER appuser
 

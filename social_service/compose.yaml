@@ -2,16 +2,6 @@ x-certificate-group: &certificate-group
   group_add: ["10000"]
 
 services:
-  db-init:
-    build: .
-    user: "0:0"
-    entrypoint:
-      - /bin/sh
-      - -c
-      - "mkdir -p /data && python3 -c \"import sqlite3; db=sqlite3.connect('/data/players.db'); db.execute('PRAGMA user_version'); db.close()\" && chown -R 10001:10000 /data"
-    volumes:
-      - player_data:/data
-
   social-service:
     build: .
     user: "10001:10000"
@@ -21,7 +11,7 @@ services:
       - social-service-certs:/certs:ro
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import ssl, socket; ssl.create_default_context(cafile='/certs/ca.pem').wrap_socket(socket.create_connection(('localhost', 5006), 2), server_hostname='localhost').close()"]
+      test: ["CMD", "python", "-c", "import ssl, urllib.request; urllib.request.urlopen('https://localhost:5006/health', context=ssl.create_default_context(cafile='/certs/ca.pem'), timeout=2)"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -31,8 +21,6 @@ services:
       SOCIAL_ENCOUNTER_SECRET: ${SOCIAL_ENCOUNTER_SECRET:?set it in .env}
       SOCIAL_MONSTER_SECRET: ${SOCIAL_MONSTER_SECRET:?set it in .env}
     depends_on:
-      db-init:
-        condition: service_completed_successfully
       tls-init:
         condition: service_completed_successfully
 

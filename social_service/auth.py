@@ -3,9 +3,6 @@ import os
 
 import jwt
 from flask import g, jsonify, request
-import logging
-
-logging.getLogger().setLevel(logging.DEBUG)
 
 
 with open(os.getenv("JWT_PUBLIC_KEY_PATH", "/certs/jwt_public.pem"), encoding="utf-8") as key_file:

@@ -1,11 +1,13 @@
 import json
-import random
+import os
+from urllib.parse import quote
+
 from flask import Flask, g, jsonify, request
 import requests
+from werkzeug.exceptions import HTTPException
+
 from player_db import PlayerDatabase
 from auth import require_player
-import os
-
 import rules
 
 app = Flask(__name__)
@@ -13,6 +15,72 @@ app = Flask(__name__)
 DATABASE = os.environ.get("DATABASE_PATH", "/data/players.db")
 ENCOUNTER_URL = "https://encounter-service:5003"
 MONSTER_URL = "https://monster-service:5002"
+REQUEST_TIMEOUT = 3
+MAX_BODY_BYTES = 10_000
+app.config["MAX_CONTENT_LENGTH"] = MAX_BODY_BYTES
+
+
+class UpstreamServiceTimeout(Exception):
+    """An internal service did not respond in time."""
+
+
+class UpstreamServiceUnavailable(Exception):
+    """An internal service could not be reached or returned an error."""
+
+
+@app.errorhandler(HTTPException)
+def handle_http_error(exc):
+    return jsonify(error=exc.name.lower().replace(" ", "_"), message=exc.description), exc.code
+
+
+@app.errorhandler(UpstreamServiceTimeout)
+def handle_upstream_timeout(_exc):
+    return jsonify(error="upstream_timeout", message="An internal service did not respond in time."), 504
+
+
+@app.errorhandler(UpstreamServiceUnavailable)
+def handle_upstream_unavailable(_exc):
+    return jsonify(error="upstream_error", message="An internal service request failed."), 502
+
+
+@app.errorhandler(Exception)
+def handle_unexpected_error(_exc):
+    return jsonify(error="server_error", message="An unexpected error occurred."), 500
+
+
+@app.get("/health")
+def health():
+    return jsonify(status="ok", service="social_service"), 200
+
+
+def _get_json(session, url, *, allow_400=False, **kwargs):
+    try:
+        response = session.get(url, timeout=REQUEST_TIMEOUT, **kwargs)
+    except requests.Timeout as exc:
+        raise UpstreamServiceTimeout() from exc
+    except requests.RequestException as exc:
+        raise UpstreamServiceUnavailable() from exc
+
+    status_code = getattr(response, "status_code", 200)
+    if status_code >= 400 and not (allow_400 and status_code == 400):
+        raise UpstreamServiceUnavailable()
+
+    try:
+        payload = json.loads(response.content)
+    except ValueError as exc:
+        raise UpstreamServiceUnavailable() from exc
+    if not isinstance(payload, dict):
+        raise UpstreamServiceUnavailable()
+    return payload
+
+
+def _extract_team_data(team, collection):
+    monster_ids = team.get("monster_ids")
+    owned_list = collection.get("collection")
+    if not isinstance(monster_ids, list) or not isinstance(owned_list, list):
+        raise UpstreamServiceUnavailable()
+    owned_by_id = {str(m.get("ownership_id")): m for m in owned_list if isinstance(m, dict)}
+    return [owned_by_id[str(mid)] for mid in monster_ids if str(mid) in owned_by_id]
 
 
 def get_db():
@@ -46,7 +114,7 @@ def player_route():
         if player is None:
             db.set_player(
                 player_id=g.player_id,
-                name=g.username,
+                name=g.username or g.player_id,
                 avatar="1",
                 faction="red",
             )
@@ -61,7 +129,7 @@ def player_route():
         return jsonify(error="Missing required field: name."), 400
     if "avatar" not in data:
         return jsonify(error="Missing required field: avatar."), 400
-    if type(data["name"]) != str or len(data["name"]) > 24 or \
+    if type(data["name"]) != str or not 1 <= len(data["name"]) <= 24 or \
         not data["name"].isprintable() or any(ch.isspace() for ch in data["name"]):
         return jsonify(error="Invalid name."), 400
     if type(data["avatar"]) != str or len(data["avatar"]) > 2 or not data["avatar"].isdigit():
@@ -92,8 +160,16 @@ def friends_route():
     if error:
         return error
 
+    friend_id = data.get("friend_id")
+    if (
+        not isinstance(friend_id, str)
+        or not 1 <= len(friend_id.strip()) <= 64
+        or friend_id != friend_id.strip()
+        or not friend_id.isprintable()
+    ):
+        return jsonify(error="Invalid friend_id."), 400
+
     try:
-        friend_id = data.get("friend_id")
         added = db.add_friend(g.player_id, friend_id)
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
@@ -157,66 +233,58 @@ def challenge_route(player_2_id):
             # print(data.get("winner"), data.get("host"), g.player_id)
             if not data.get("winner") and data.get("host") != g.player_id:
                 # Both player are waiting: resolving the challenge
-                # b'{"monster_ids":["4","2","3"]}\n'
-                # b'{"error":"invalid_input","message":"Send a valid friend_id."}\n'
-                team_1 = json.loads(session.get(
+                team_1 = _get_json(
+                    session,
                     ENCOUNTER_URL + "/internal/friend_team",
+                    allow_400=True,
                     params={"friend_id": data["player_1"]},
-                    headers = {"X-Internal-Secret": os.getenv("SOCIAL_ENCOUNTER_SECRET")},
-                    timeout=5
-                ).content)
-                team_2 = json.loads(session.get(
+                    headers={"X-Internal-Secret": os.getenv("SOCIAL_ENCOUNTER_SECRET")},
+                )
+                team_2 = _get_json(
+                    session,
                     ENCOUNTER_URL + "/internal/friend_team",
+                    allow_400=True,
                     params={"friend_id": data["player_2"]},
-                    headers = {"X-Internal-Secret": os.getenv("SOCIAL_ENCOUNTER_SECRET")},
-                    timeout=5
-                ).content)
+                    headers={"X-Internal-Secret": os.getenv("SOCIAL_ENCOUNTER_SECRET")},
+                )
                 if "monster_ids" not in team_1 or "monster_ids" not in team_2:
                     return jsonify(error="Setup a team first."), 400
-                collection_1 = json.loads(session.get(
-                    MONSTER_URL + "/internal/players/" + data["player_1"] + "/monsters",
-                    headers = {"X-Internal-Secret": os.getenv("SOCIAL_MONSTER_SECRET")},
-                    timeout=5
-                ).content)
-                collection_2 = json.loads(session.get(
-                    MONSTER_URL + "/internal/players/" + data["player_2"] + "/monsters",
-                    headers = {"X-Internal-Secret": os.getenv("SOCIAL_MONSTER_SECRET")},
-                    timeout=5
-                ).content)
+                collection_1 = _get_json(
+                    session,
+                    MONSTER_URL + "/internal/players/" + quote(data["player_1"], safe="") + "/monsters",
+                    headers={"X-Internal-Secret": os.getenv("SOCIAL_MONSTER_SECRET")},
+                )
+                collection_2 = _get_json(
+                    session,
+                    MONSTER_URL + "/internal/players/" + quote(data["player_2"], safe="") + "/monsters",
+                    headers={"X-Internal-Secret": os.getenv("SOCIAL_MONSTER_SECRET")},
+                )
                 # print(team_1, team_2, collection_1, collection_2)
 
-                team_1_data = []
-                for team_member_id in team_1["monster_ids"]:
-                    for owned_monster in collection_1["collection"]:
-                        if owned_monster["ownership_id"] == int(team_member_id):
-                            team_1_data.append(owned_monster)
-                
-                team_2_data = []
-                for team_member_id in team_2["monster_ids"]:
-                    for owned_monster in collection_2["collection"]:
-                        if owned_monster["ownership_id"] == int(team_member_id):
-                            team_2_data.append(owned_monster)
+                team_1_data = _extract_team_data(team_1, collection_1)
+                team_2_data = _extract_team_data(team_2, collection_2)
 
                 winner = rules.extract_winner(team_1_data, team_2_data)
                 winner = data["player_1"] if winner == 1 else data["player_2"]
-                # print("Winner:", winner)
-                # except: winner = random.choice([data["player_1"], data["player_2"]])
                 cursor = db.conn.execute("""
                     UPDATE Challenge
                     SET winner=?
-                    WHERE challenge_id=?
+                    WHERE challenge_id=? AND winner IS NULL
                 """, (winner, data["challenge_id"]))
                 db.conn.commit()
+                if cursor.rowcount == 0:
+                    return jsonify(error="Challenge has already been resolved."), 409
                 data["status"] = "completed"
                 data["winner"] = winner
                 return jsonify(data), 200
         # Create a new challenge
-        team = json.loads(session.get(
+        team = _get_json(
+            session,
             ENCOUNTER_URL + "/internal/friend_team",
+            allow_400=True,
             params={"friend_id": g.player_id},
-            headers = {"X-Internal-Secret": os.getenv("SOCIAL_ENCOUNTER_SECRET")},
-            timeout=5
-        ).content)
+            headers={"X-Internal-Secret": os.getenv("SOCIAL_ENCOUNTER_SECRET")},
+        )
         if "monster_ids" not in team:
             return jsonify(error="Setup a team first."), 400
         try:

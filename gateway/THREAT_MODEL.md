@@ -69,10 +69,10 @@ flowchart LR
 
 **Trust boundaries**
 
-| ID | Boundary | What changes |
+| ID | Boundary | Why it is a boundary |
 |---|---|---|
 | TB1 | Browser to gateway | Everything that arrives is untrusted, and the caller is unknown until a service checks its token |
-| TB2 | Gateway to the services and to Redis | The gateway checks each service's certificate against our CA; the services trust nothing the gateway says about the player, only the JWT. The Player Service shares a network only with the gateway; the Social, Monster and Encounter Services share the `default` network with each other and with their databases |
+| TB2 | Gateway to the services and to Redis | The gateway is a separate process that talks to the services over the network, so a service cannot trust what the gateway says about the player, only the JWT. The services are on different networks: the Player Service shares one only with the gateway, while the Social, Monster and Encounter Services share the `default` network with each other and with their databases |
 | TB3 | Containers to the host | Whoever controls Docker or the host controls the keys and the logs |
 | TB4 | Build to runtime | Third-party code enters the image |
 
@@ -103,12 +103,12 @@ The 18 rows are the threats with the highest impact on the players and on the ga
 
 ## 4. Accepted and partial risks: decisions
 
-Of the 18 rows, 13 are Covered, 5 are Partial. Of Partial rows (number 3, 11, 13, 14, and 18), each Accepted one is a risk that is left on purpose; the last column says when to look at it again. The remaining Partial row has a mitigation that is chosen and not done yet; the last column says when it is done.
+Of the 18 rows, 13 are Covered, 5 are Partial. Of Partial rows, some have a mitigation that is not done yet and some are accepted. In the following table decisions regarding them are explained.
 
 | # | Status | L | I | Reason | Decision | Look at it again when |
 |---|---|---|---|---|---|---|
-| 3 | Accepted | 2 | 2 | A token has to be stolen first (TLS protects it in transit), and it works for 15 minutes at most. | **Accept:** short tokens limit the damage; a revocation list is not needed for this project. | A service needs instant logout. |
-| 11 | Accepted | 1 | 3 | Needs control of Docker or the host, or of the gateway process itself, which must read its own key. The volumes and file modes of `tls-init` keep the other services out, but no test checks them. | **Accept** for this project. | `tls-init` or a `/certs` mount is changed, the stack is shared, or the certificates are close to one year old (they must then be made again). |
-| 13 | Accepted | 3 | 2 | Anyone with a script; the block ends one minute after the script stops, and every client of a local deployment is the same address. | **Accept** for a local deployment. | Any shared deployment: put the gateway behind a known proxy, use the forwarded client address and add a global limit. |
+| 3 | Partial | 2 | 2 | A token has to be stolen first (TLS protects it in transit), and it works for 15 minutes at most. | **Accept:** short tokens limit the damage; a revocation list is not needed for this project. | A service needs instant logout. |
+| 11 | Partial | 1 | 3 | Needs control of Docker or the host, or of the gateway process itself, which must read its own key. The volumes and file modes of `tls-init` keep the other services out, but no test checks them. | **Accept** for this project. | `tls-init` or a `/certs` mount is changed, the stack is shared, or the certificates are close to one year old (they must then be made again). |
+| 13 | Partial | 3 | 2 | Anyone with a script; the block ends one minute after the script stops, and every client of a local deployment is the same address. | **Accept** for a local deployment. | Any shared deployment: put the gateway behind a known proxy, use the forwarded client address and add a global limit. |
 | 14 | Partial | 3 | 2 | Anyone can send many requests; the stop ends when the flood ends. | **Mitigate:** a default limit per address for every route, sized with the Locust run (`locustfile.py`), and CPU and memory limits for the container. The timeouts and workers of the Social Service are to be raised with its owner. | Done when the default limit is set and `test_rate_limits.py` has a test for a route without its own limit. |
-| 18 | Accepted | 2 | 3 | Needs a compromised package or image; known vulnerabilities are already caught in CI. | **Accept** for this project. | Before a shared deployment: pin the base image by digest and add pip hashes. |
+| 18 | Partial | 2 | 3 | Needs a compromised package or image; known vulnerabilities are already caught in CI. | **Accept** for this project. | Before a shared deployment: pin the base image by digest and add pip hashes. |

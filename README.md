@@ -105,7 +105,7 @@ Copy-Item .env.example .env
 cp .env.example .env
 ```
 
-Open `.env` and replace every `change-me` placeholder (`PLAYER_DB_ADMIN_PASSWORD`, `PLAYER_DB_PASSWORD`, `PLAYER_REDIS_PASSWORD`, `MONSTER_DB_ADMIN_PASSWORD`, `MONSTER_DB_PASSWORD`, `ENCOUNTER_DB_ADMIN_PASSWORD`, `ENCOUNTER_DB_PASSWORD`, `SOCIAL_ENCOUNTER_SECRET`, `ENCOUNTER_MONSTER_SECRET`, `SOCIAL_MONSTER_SECRET`, `GATEWAY_REDIS_PASSWORD`). Give each internal secret a different random value. Use only letters, digits, `-`, and `_` (database passwords are embedded in connection URLs).
+Open `.env` and replace every `change-me` placeholder (`PLAYER_DB_ADMIN_PASSWORD`, `PLAYER_DB_PASSWORD`, `PLAYER_REDIS_PASSWORD`, `GATEWAY_REDIS_PASSWORD`, `MONSTER_DB_ADMIN_PASSWORD`, `MONSTER_DB_PASSWORD`, `ENCOUNTER_DB_ADMIN_PASSWORD`, `ENCOUNTER_DB_PASSWORD`, `SOCIAL_ENCOUNTER_SECRET`, `ENCOUNTER_MONSTER_SECRET`, `SOCIAL_MONSTER_SECRET`). Give each internal secret a different random value. Use only letters, digits, `-`, and `_` (database passwords are embedded in connection URLs).
 
 ### 2. Build and Run the Backend Stack
 

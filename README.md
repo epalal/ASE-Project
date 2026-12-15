@@ -396,7 +396,7 @@ The pipeline in [.github/workflows/ci.yml](.github/workflows/ci.yml) (copied to 
 | `component-encounter` | Starts `compose.encounter.yaml`, runs Bruno `encounter`, `encounter-stub`, and `encounter-security` | All requests/assertions pass |
 | `component-player` | Starts `compose.player.yaml`, runs Bruno `player` and `pytest -m stack` | All Bruno assertions & TLS/least-privilege stack checks pass |
 | `component-monster` | Starts `compose.monster.yaml`, generates the `monster-component` environment, runs Bruno `monster -r` | All requests/assertions pass |
-| `component-social` | Starts `compose.social.yaml`, generates the `social-component` environment, runs Bruno `social -r` | All requests/assertions pass |
+| `component-social` | Starts `compose.social.yaml`, uses the committed `social-component` environment, runs Bruno `social` (14 requests) | All requests/assertions pass |
 | `integration` | Validates all 5 OpenAPI files (`openapi-spec-validator`), starts root `docker-compose.yaml` + standalone HTTPS frontend, checks all containers are non-root (`uid != 0`), checks network isolation of `player-service` & container lockdown (`ReadonlyRootfs`, `CapDrop: ALL`, `no-new-privileges`), runs Python E2E flow & Bruno `gateway -r --env integration` | All security, E2E, and Bruno assertions pass |
 | `security` | `bandit` (fail on medium/high) + `pip-audit` on every service folder | Zero medium/high SAST findings and zero vulnerable packages |
 | `images` | `docker build --pull` + Trivy image (`CRITICAL,HIGH`, `--ignore-unfixed`) + Trivy Dockerfile config scan across all 12 Dockerfile-based images; the two inline Redis images are scanned by `images-redis` | Zero fixable critical/high CVEs and zero Dockerfile misconfigurations |
@@ -426,6 +426,7 @@ The pipeline in [.github/workflows/ci.yml](.github/workflows/ci.yml) (copied to 
 
 ## Deliverables & Documents
 
+- **Final Report (PDF):** [docs/Final Report - Monster Tamer - ETHE.pdf](docs/Final%20Report%20-%20Monster%20Tamer%20-%20ETHE.pdf)
 - **Architecture & Database Design:** [docs/architecture.md](docs/architecture.md), [docs/architecture.png](docs/architecture.png), [docs/databases.png](docs/databases.png)
 - **User Stories & Backlog:** [docs/User Stories & Dependencies.pdf](docs/User%20Stories%20%26%20Dependencies.pdf)
 - **OpenAPI Specifications:** [docs/openapi/](docs/openapi/)
@@ -434,9 +435,9 @@ The pipeline in [.github/workflows/ci.yml](.github/workflows/ci.yml) (copied to 
 - **CI Workflow YAML:** [docs/ci/ci.yml](docs/ci/ci.yml)
 - **Service Threat Models:** [gateway/THREAT_MODEL.md](gateway/THREAT_MODEL.md), [player_service/THREAT_MODEL.md](player_service/THREAT_MODEL.md), [monster_service/THREAT_MODEL.md](monster_service/THREAT_MODEL.md), [encounter_service/THREAT_MODEL.md](encounter_service/THREAT_MODEL.md)
 
-The documents we edit together (the files in `docs/` are the copies we hand in):
+The documents we edit together:
 
-- Final report (Google Doc): https://docs.google.com/document/d/10YjBH_y9rScUEVnfK8wCnw4OUDXKQEFp2CdtwUJVclc/edit
+- Final report working document (Google Doc): https://docs.google.com/document/d/10YjBH_y9rScUEVnfK8wCnw4OUDXKQEFp2CdtwUJVclc/edit
 - User stories and backlog (Google Sheet): https://docs.google.com/spreadsheets/d/1n1LCP2W7xMwLvVTNbPtSIBRUSwD_GZDaspnIldx8m-4/edit?usp=sharing
 - Presentation (Google Slides): https://docs.google.com/presentation/d/1hwFVqbLTSIAy_W3j63UvVDcWr2Wxn_53_uNvN8ClWSE/edit
 

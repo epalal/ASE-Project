@@ -112,7 +112,7 @@ The 18 rows are the threats with the highest impact on the players and on the se
 
 ## 4. Accepted and partial risks: decisions
 
-Of the 18 rows, 11 are Covered, 7 are Partial. Of Partial rows, some have a possible mitigation that is not done yet or is accepted, the following table describes the decisions taken regarding them.
+Of the 18 rows, 11 are Covered, 7 are Partial. Of Partial rows, some have a possible mitigation that is not done yet or some are accepted. The following table describes the decisions taken regarding them.
 
 | # | Status | L | I | Reason | Decision | Look at it again when / Done when |
 |---|---|---|---|---|---|---|

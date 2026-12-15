@@ -268,7 +268,7 @@ docker compose -f compose.monster.yaml down -v
 
 #### D. Social Service (`compose.social.yaml`)
 
-Starts `social-service`:
+Starts `social-service`, `encounter_stub`, `monster_stub`, and `player_stub`:
 
 ```bash
 docker compose -f compose.social.yaml up --build -d --wait
@@ -352,7 +352,7 @@ locust -f locustfile.py RateLimitProbe --headless -u 1 -r 1 -t 3m
 
    ```bash
    pip install bandit==1.8.3 pip-audit==2.9.0
-   for dir in encounter_service player_service monster_service social_service gateway tls_init monster_stub player_stub frontend_service; do
+   for dir in encounter_service player_service monster_service social_service gateway tls_init encounter_stub monster_stub player_stub frontend_service; do
      bandit -r "$dir" -x "$dir/tests,$dir/.venv" --severity-level medium
    done
    ```
@@ -399,7 +399,7 @@ The pipeline in [.github/workflows/ci.yml](.github/workflows/ci.yml) (copied to 
 | `component-social` | Starts `compose.social.yaml`, uses the committed `social-component` environment, runs Bruno `social` (14 requests) | All requests/assertions pass |
 | `integration` | Validates all 5 OpenAPI files (`openapi-spec-validator`), starts root `docker-compose.yaml` + standalone HTTPS frontend, checks all containers are non-root (`uid != 0`), checks network isolation of `player-service` & container lockdown (`ReadonlyRootfs`, `CapDrop: ALL`, `no-new-privileges`), runs Python E2E flow & Bruno `gateway -r --env integration` | All security, E2E, and Bruno assertions pass |
 | `security` | `bandit` (fail on medium/high) + `pip-audit` on every service folder | Zero medium/high SAST findings and zero vulnerable packages |
-| `images` | `docker build --pull` + Trivy image (`CRITICAL,HIGH`, `--ignore-unfixed`) + Trivy Dockerfile config scan across all 12 Dockerfile-based images; the two inline Redis images are scanned by `images-redis` | Zero fixable critical/high CVEs and zero Dockerfile misconfigurations |
+| `images` | `docker build --pull` + Trivy image (`CRITICAL,HIGH`, `--ignore-unfixed`) + Trivy Dockerfile config scan across all 13 Dockerfile-based images; the two inline Redis images are scanned by `images-redis` | Zero fixable critical/high CVEs and zero Dockerfile misconfigurations |
 | `secrets` | Trivy repository secret scan with `trivy-secret.yaml` | Zero committed secrets |
 
 ---
@@ -419,7 +419,7 @@ The pipeline in [.github/workflows/ci.yml](.github/workflows/ci.yml) (copied to 
   - Re-copy `ca.pem` from the currently running stack (`docker compose cp ...`) and pass `--cacert ca.pem` in CLI or select it in Bruno Desktop **Preferences > General > Use custom CA Certificate**.
 - **Bruno `gateway/account` or `player/account` returns `409` on a second run:**
   - Those two static tests create `test_Bruno_0` expecting `201` on a clean DB; run `docker compose down -v` (or `compose.player.yaml down -v`) before re-running them.
-- **Port already in use (`5001`, `5002`, `5003`, `5005`, `8080`):**
+- **Port already in use (`5001`, `5002`, `5003`, `5005`, `5006`, `8080`):**
   - Stop any conflicting component or full stack before starting another one sharing the same host port.
 
 ---
@@ -430,10 +430,10 @@ The pipeline in [.github/workflows/ci.yml](.github/workflows/ci.yml) (copied to 
 - **Architecture & Database Design:** [docs/architecture.md](docs/architecture.md), [docs/architecture.png](docs/architecture.png), [docs/databases.png](docs/databases.png)
 - **User Stories & Backlog:** [docs/User Stories & Dependencies.pdf](docs/User%20Stories%20%26%20Dependencies.pdf)
 - **OpenAPI Specifications:** [docs/openapi/](docs/openapi/)
-- **Bruno Collection:** [docs/bruno/monster-tamers/](docs/bruno/monster-tamers/) (Player, Encounter, Monster and full-stack gateway tests). Open the folder in Bruno with Open Collection; [tests/bruno/README.md](tests/bruno/README.md) explains the environments and the certificate. It is a copy of the collection in `tests/bruno`, which CI runs.
+- **Bruno Collection:** [docs/bruno/monster-tamers/](docs/bruno/monster-tamers/) (Player, Encounter, Monster, Social, and full-stack gateway tests). Open the folder in Bruno with Open Collection; [tests/bruno/README.md](tests/bruno/README.md) explains the environments and the certificate. It is a copy of the collection in `tests/bruno`, which CI runs.
 - **Locust Performance Script:** [docs/locust/locustfile.py](docs/locust/locustfile.py)
 - **CI Workflow YAML:** [docs/ci/ci.yml](docs/ci/ci.yml)
-- **Service Threat Models:** [gateway/THREAT_MODEL.md](gateway/THREAT_MODEL.md), [player_service/THREAT_MODEL.md](player_service/THREAT_MODEL.md), [monster_service/THREAT_MODEL.md](monster_service/THREAT_MODEL.md), [encounter_service/THREAT_MODEL.md](encounter_service/THREAT_MODEL.md)
+- **Service Threat Models:** [gateway/THREAT_MODEL.md](gateway/THREAT_MODEL.md), [player_service/THREAT_MODEL.md](player_service/THREAT_MODEL.md), [monster_service/THREAT_MODEL.md](monster_service/THREAT_MODEL.md), [encounter_service/THREAT_MODEL.md](encounter_service/THREAT_MODEL.md), [social_service/THREAT_MODEL.md](social_service/THREAT_MODEL.md)
 
 The documents we edit together:
 
@@ -459,6 +459,6 @@ Shared parts:
 | Folder | What it is |
 |---|---|
 | `tls_init/` | Generates the development CA, TLS certificates, JWT keys, and Fernet data keys at `docker compose up` |
-| `monster_stub/`, `player_stub/` | Stand-ins for the Monster and Player services in component tests |
-| `tests/bruno/` | Shared Bruno collection for `encounter`, `encounter-stub`, `encounter-security`, `player`, `monster`, and gateway tests |
+| `encounter_stub/`, `monster_stub/`, `player_stub/` | Stand-ins for the Encounter, Monster, and Player services in component tests |
+| `tests/bruno/` | Shared Bruno collection for `encounter`, `encounter-stub`, `encounter-security`, `player`, `monster`, `social`, and gateway tests |
 | `tests/bruno/monster/` | Bruno component tests for `monster_service` in the shared collection |

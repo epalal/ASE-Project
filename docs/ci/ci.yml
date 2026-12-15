@@ -1,6 +1,6 @@
 # Universal CI pipeline for the entire Monster Tamers project:
 #   - unit:       pytest suites for every Python service and the API Gateway
-#   - component:  Bruno component suites for Encounter, Player, and Monster services
+#   - component:  Bruno component suites for Encounter, Player, Monster, and Social services
 #   - integration: full root backend stack + standalone non-root frontend E2E check
 #   - security:   Bandit (SAST) + pip-audit (dependency vulnerabilities)
 #   - images:     Trivy image vulnerability scan + Dockerfile config scan
@@ -306,7 +306,7 @@ jobs:
         run: |
           probe='import ssl, urllib.request; urllib.request.urlopen("https://player-service:5001/health", context=ssl.create_default_context(cafile="/certs/ca.pem"), timeout=3)'
           docker compose exec -T gateway python -c "$probe"
-          for other in monster-service encounter-service; do
+          for other in monster-service encounter-service social-service; do
             if docker compose exec -T "$other" python -c "$probe" 2>/dev/null; then
               echo "$other can reach the Player Service"; exit 1
             fi
@@ -403,7 +403,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        folder: [encounter_service, player_service, monster_service, gateway, tls_init, monster_stub, player_stub, social_service, frontend_service]
+        folder: [encounter_service, player_service, monster_service, gateway, tls_init, encounter_stub, monster_stub, player_stub, social_service, frontend_service]
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
@@ -443,6 +443,7 @@ jobs:
           - gateway
           - frontend_service
           - tls_init
+          - encounter_stub
           - monster_stub
           - player_stub
     steps:

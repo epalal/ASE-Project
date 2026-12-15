@@ -3,7 +3,7 @@
 # in place of the Monster Service and the Player Service. Only the ports the tests
 # need are published, and only on this computer.
 #
-#   cp .env.example .env        then set the three values
+#   cp .env.example .env        then set the four values
 #   docker compose -f compose.encounter.yaml up --build -d --wait
 #   Bruno: folders encounter and encounter-stub, environment encounter-component (tests/bruno/README.md)
 #   docker compose -f compose.encounter.yaml down -v     (-v also deletes the data and certificates)

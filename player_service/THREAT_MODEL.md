@@ -74,14 +74,14 @@ flowchart LR
 
 **Trust boundaries**
 
-| ID | Boundary | What changes |
+| ID | Boundary | Why it is a boundary |
 |---|---|---|
-| TB0 | Client (browser, Bruno, Locust) to the gateway | The attacker's side. The gateway checks the limits and passes the request on; its own threat model covers this hop. The Player Service never sees the client, only the gateway |
-| TB1 | Caller, to the service process | Input is untrusted; the caller is not authenticated as a service |
-| TB2 | Gateway to service, and service to database, on separate Compose networks (`gateway-player-net`, `player-db-net`) | A network position alone must not give access to data; the other services of the project are outside both networks |
-| TB3 | Containers to host-managed secrets, data and logs | Whoever controls the host or Docker controls these |
+| TB0 | Client (browser, Bruno, Locust) to the gateway | The client is the attacker's side and outside our control. The Player Service never sees the client, only the gateway |
+| TB1 | Caller, to the service process | Everything that arrives is untrusted input, and the caller is not authenticated as a service |
+| TB2 | Gateway to service, and service to database, on separate Compose networks (`gateway-player-net`, `player-db-net`) | Each hop is a separate network with its own allowed peers, so being on one network gives no access to the next. The other services of the project are outside both networks |
+| TB3 | Containers to host-managed secrets, data and logs | These are managed by the host, so whoever controls the host or Docker controls them |
 | TB4 | Build, to what runs | Third-party code enters the image |
-| TB5 | Service to Redis, on the Compose network | The service trusts the counters it reads; Redis asks for a password and the traffic is encrypted (TLS, the certificate is checked against the project CA) |
+| TB5 | Service to Redis, on the Compose network | The service trusts the counters it reads from Redis, which is a separate process reached over the network |
 
 ## 3. STRIDE Threat Model
 
@@ -112,14 +112,14 @@ The 18 rows are the threats with the highest impact on the players and on the se
 
 ## 4. Accepted and partial risks: decisions
 
-Of the 18 rows, 11 are Covered, 7 are Partial. Of Partial rows (number 3, 6, 8, 11, 14, 17, and 18), each Accepted one is a risk that is left on purpose; the last column says when to look at it again. The remaining Partial rows have a mitigation that is chosen and not done yet; the last column says when it is done. 
+Of the 18 rows, 11 are Covered, 7 are Partial. Of Partial rows, some have a possible mitigation that is not done yet or is accepted, the following table describes the decisions taken regarding them.
 
 | # | Status | L | I | Reason | Decision | Look at it again when / Done when |
 |---|---|---|---|---|---|---|
 | 3 | Partial | 1 | 3 | The pair is made once by `tls-init`; there is no `kid` and no rotation. A leak is serious, but needs access to Docker or the host. | **Mitigate:** add a `kid` to the token header and let the services accept two public keys during a rotation. Review and describe `tls-init` in the report. | Done when a test shows a token with an unknown `kid` is refused and one signed by the old key is accepted during the rotation. |
 | 6 | Partial | 2 | 2 | The `ip` in the audit log is the gateway's, and the two logs are matched by time and name. | **Mitigate:** the gateway creates a request id, sends it in a header and both audit logs record it. | Done when both audit logs have the field and a test checks it. |
-| 8 | Accepted | 3 | 1 | `/account` must tell that a name is taken: the API contract needs it. A list of usernames helps little without the passwords. | **Accept:** it is a normal property of registration, and the gateway slows scripts down. | Usernames become private (for example, the name is an email address). |
-| 11 | Accepted | 2 | 2 | Anyone who knows a username can lock that player out, again and again; the lockout is short and does not extend. | **Accept** for this lab. | Lockouts are reported by real players: lock per username and source address, or use growing delays. |
+| 8 | Partial | 3 | 1 | `/account` must tell that a name is taken: the API contract needs it. A list of usernames helps little without the passwords. | **Accept:** it is a normal property of registration, and the gateway slows scripts down. | Usernames become private (for example, the name is an email address). |
+| 11 | Partial | 2 | 2 | Anyone who knows a username can lock that player out, again and again; the lockout is short and does not extend. | **Accept** for this lab. | Lockouts are reported by real players: lock per username and source address, or use growing delays. |
 | 14 | Partial | 2 | 2 | A stolen token works for up to 15 minutes; the lifetime is already short and tested. There is no revocation. | **Mitigate:** lower the default `TOKEN_TTL_SECONDS` to 5 minutes; add a revocation list only if a service needs instant logout. | Done when the default lifetime is 300 s and a test checks it. |
 | 17 | Partial | 2 | 3 | Needs a compromised package, base image or action. Known vulnerabilities are already caught by CI. Images are pinned by tag, not by digest. | **Mitigate:** pin base images and actions by digest or commit, and add pip hashes. | Done when a CI step fails on an image or action that is not pinned, and `requirements.txt` has hashes. |
 | 18 | Partial | 1 | 3 | Needs code execution in the container and a further weakness. `player-service` is locked down and tested. The official PostgreSQL and Redis images start as root and need some capabilities to switch to their own user, so a blanket `cap_drop: ALL` was not applied without testing it on the stack. | **Mitigate:** test `cap_drop`, `no-new-privileges` and CPU and memory limits on `player-db` and `player-redis`, and apply what the stack accepts. | Done when `test_deployment_files.py` checks these settings for the three containers and the stack tests still pass. |
